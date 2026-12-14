@@ -38,6 +38,7 @@ python3 -m http.server 8000
 ```
 
 Open <http://localhost:8000/experiments/accident-detection/frontend/>. The backend listens only on `127.0.0.1:3000` by default.
+The browser walkthrough includes the same collision, hard-braking, sensor-drop, and pothole scenarios used by the simulator.
 
 ### Safety boundary
 

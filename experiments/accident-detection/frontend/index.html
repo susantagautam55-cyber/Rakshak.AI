@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <title>Rakshak — Sensor Simulation</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="../../../favicon.svg" type="image/svg+xml" />
 
   <!-- MAIN CSS -->
   <link rel="stylesheet" href="css/main.css">
@@ -18,8 +19,18 @@
 
   <!-- IDLE -->
   <div class="card" id="idle">
+    <label for="scenarioSelect">Simulated sensor scenario</label>
+    <select id="scenarioSelect" aria-describedby="scenarioDescription">
+      <option value="collision">Collision-like impact</option>
+      <option value="hardBrake">Hard braking</option>
+      <option value="sensorDrop">Dropped sensor</option>
+      <option value="pothole">Pothole-like bump</option>
+    </select>
+    <p class="scenario-description" id="scenarioDescription">
+      Strong impact, abrupt speed loss, and high tilt.
+    </p>
     <button class="btn-primary" id="simulateBtn">
-      Run collision scenario
+      Run selected scenario
     </button>
   </div>
 
@@ -71,6 +82,8 @@
   const countdown = document.getElementById("countdown");
   const emergency = document.getElementById("emergency");
 
+  const scenarioSelect = document.getElementById("scenarioSelect");
+  const scenarioDescription = document.getElementById("scenarioDescription");
   const simulateBtn = document.getElementById("simulateBtn");
   const cancelSimulationBtn = document.getElementById("cancelSimulationBtn");
   const analyzeNowBtn = document.getElementById("analyzeNowBtn");
@@ -85,6 +98,45 @@
   let timer = 10;
   let interval;
   let silent = false;
+
+  const SCENARIOS = {
+    collision: {
+      description: "Strong impact, abrupt speed loss, and high tilt.",
+      sourceId: "simulation:collision",
+      accelerationX: 170.63571,
+      previousSpeed: 88,
+      speed: 8,
+      tilt: 68
+    },
+    hardBrake: {
+      description: "Hard braking without strong impact or high tilt.",
+      sourceId: "simulation:hard-brake",
+      accelerationX: 17.65197,
+      previousSpeed: 90,
+      speed: 28,
+      tilt: 3
+    },
+    sensorDrop: {
+      description: "Large impact while the simulated vehicle is stationary.",
+      sourceId: "simulation:sensor-drop",
+      accelerationX: 178.48103,
+      previousSpeed: 0,
+      speed: 0,
+      tilt: 87
+    },
+    pothole: {
+      description: "Moderate bump with little speed change or tilt.",
+      sourceId: "simulation:pothole",
+      accelerationX: 62.76256,
+      previousSpeed: 45,
+      speed: 43,
+      tilt: 7
+    }
+  };
+
+  scenarioSelect.onchange = () => {
+    scenarioDescription.textContent = SCENARIOS[scenarioSelect.value].description;
+  };
 
   function show(screen) {
     idle.classList.add("hidden");
@@ -163,17 +215,18 @@
     emergencyStatus.textContent = "Analyzing simulated readings — no services will be contacted";
 
     try {
+      const scenario = SCENARIOS[scenarioSelect.value];
       const res = await fetch("http://localhost:3000/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           schema_version: 1,
           timestamp: new Date().toISOString(),
-          acceleration_mps2: { x: 170.63571, y: 0, z: 0 },
-          previous_speed_kph: 88,
-          speed_kph: 8,
-          tilt_degrees: 68,
-          source_id: "simulation:collision",
+          acceleration_mps2: { x: scenario.accelerationX, y: 0, z: 0 },
+          previous_speed_kph: scenario.previousSpeed,
+          speed_kph: scenario.speed,
+          tilt_degrees: scenario.tilt,
+          source_id: scenario.sourceId,
           is_simulated: true
         })
       });

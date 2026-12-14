@@ -24,3 +24,26 @@ searchForm.addEventListener("submit", (event) => {
     ? `${visibleCount} planned care option${visibleCount === 1 ? "" : "s"} found. This prototype does not provide services.`
     : "Search the planned care options below.";
 });
+
+const refillForm = document.querySelector("#refill-form");
+const refillResult = document.querySelector("#refill-result");
+const prescriptionSelect = document.querySelector("#demo-prescription");
+const areaSelect = document.querySelector("#demo-area");
+const resetRefillButton = document.querySelector("#reset-refill");
+
+refillForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  if (!refillForm.reportValidity()) return;
+
+  document.querySelector("#result-prescription").textContent = prescriptionSelect.value;
+  document.querySelector("#result-area").textContent = areaSelect.value;
+  refillResult.hidden = false;
+  document.querySelector("#result-title").focus();
+});
+
+resetRefillButton.addEventListener("click", () => {
+  refillForm.reset();
+  refillResult.hidden = true;
+  prescriptionSelect.focus();
+});

@@ -9,6 +9,7 @@
     >
     <meta name="theme-color" content="#f6f8f4">
     <title>Rakshak — care, connected</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="styles.css">
     <script src="app.js" defer></script>
   </head>
@@ -82,6 +83,7 @@
             <p class="card-label">01 / Medicine access</p>
             <h3>Find a nearby pharmacy</h3>
             <p>Explore a future service for locating medicine and coordinating delivery through verified pharmacies.</p>
+            <a class="card-action" href="#refill-demo">Try the refill demo <span aria-hidden="true">→</span></a>
             <span class="card-status"><span aria-hidden="true"></span> Planned</span>
           </article>
           <article class="service-card card-doctor" data-search="doctor clinician patient health records history consent">
@@ -107,6 +109,56 @@
           </article>
         </div>
         <p class="empty-state" id="empty-state" hidden>No planned care options match that search. Try another word.</p>
+
+        <section class="refill-demo" id="refill-demo" aria-labelledby="refill-title">
+          <div class="refill-intro">
+            <p class="eyebrow">A first product experiment</p>
+            <h2 id="refill-title">Try a refill request</h2>
+            <p>Walk through how a patient might ask their care team to review a refill. Use only the fictional examples below.</p>
+            <p class="demo-notice"><strong>Prototype only:</strong> this does not order medicine or contact a doctor, pharmacy, or delivery service. Your selections stay in this page and are not saved.</p>
+          </div>
+
+          <form class="refill-form" id="refill-form">
+            <div class="form-field">
+              <label for="demo-prescription">Choose a sample prescription</label>
+              <select id="demo-prescription" name="prescription" required>
+                <option value="">Select a fictional example</option>
+                <option value="Sample prescription A">Sample prescription A</option>
+                <option value="Sample prescription B">Sample prescription B</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="demo-area">Choose a sample area</label>
+              <select id="demo-area" name="area" required>
+                <option value="">Select a fictional area</option>
+                <option value="Sample area North">Sample area North</option>
+                <option value="Sample area South">Sample area South</option>
+              </select>
+            </div>
+            <label class="consent-option">
+              <input id="demo-consent" name="consent" type="checkbox" required>
+              <span>I understand this is a simulation. Nothing is sent to a real care provider, and this demo does not grant real access to health information.</span>
+            </label>
+            <button class="button button-primary refill-submit" type="submit">Preview the request <span aria-hidden="true">→</span></button>
+          </form>
+
+          <div class="refill-result" id="refill-result" aria-live="polite" hidden>
+            <div class="result-heading">
+              <span class="result-check" aria-hidden="true">✓</span>
+              <div>
+                <p class="card-label">Demo only · Nothing was sent</p>
+                <h3 id="result-title" tabindex="-1">Request preview</h3>
+              </div>
+            </div>
+            <dl class="request-summary">
+              <div><dt>Sample prescription</dt><dd id="result-prescription"></dd></div>
+              <div><dt>Sample area</dt><dd id="result-area"></dd></div>
+              <div><dt>Next step in a real service</dt><dd>A verified clinician would review the request before any pharmacy action.</dd></div>
+            </dl>
+            <p class="result-next">This preview is not a prescription, approval, medicine order, or delivery confirmation.</p>
+            <button class="button button-secondary" id="reset-refill" type="button">Start over</button>
+          </div>
+        </section>
       </section>
 
       <section class="how-section" id="how-it-works" aria-labelledby="how-title">

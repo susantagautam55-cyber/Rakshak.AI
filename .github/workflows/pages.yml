@@ -31,7 +31,7 @@ jobs:
       - name: Prepare website files
         run: |
           mkdir _site
-          cp index.html styles.css app.js _site/
+          cp index.html styles.css app.js favicon.svg _site/
 
       - name: Upload website artifact
         uses: actions/upload-pages-artifact@v3

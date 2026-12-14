@@ -9,6 +9,7 @@ This contract applies to the website and the accident-detection experiment. It i
 3. Analysis may recommend manual review only. The API reports `automatedDispatch: false` and `notificationSent: false`; it must not send SMS, WhatsApp, emergency calls, pages, or other external alerts.
 4. Gemini is optional and receives only validated, derived values from simulated sensor readings. It must not receive patient records, names, contact details, or location. Its output is untrusted, schema-validated, and falls back to local rules when invalid or unavailable.
 5. No prototype page may claim that an emergency service was contacted, that help is on the way, or that a medical profile is active.
+6. The analysis API is a local-demo-only endpoint. Browser requests are accepted only from `http://localhost:8000` and `http://127.0.0.1:8000`; the backend binds to loopback by default.
 
 ## Enforcement
 

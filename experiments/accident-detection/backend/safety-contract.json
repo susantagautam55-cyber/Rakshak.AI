@@ -39,6 +39,14 @@
     },
     {
       "file": "experiments/accident-detection/backend/server.js",
+      "pattern": "CORS_ALLOWED_ORIGINS"
+    },
+    {
+      "file": "experiments/accident-detection/backend/server.js",
+      "pattern": "res\\.status\\(403\\)"
+    },
+    {
+      "file": "experiments/accident-detection/backend/server.js",
       "pattern": "confidenceContext\\s*:\\s*[\"']demonstration_only[\"']"
     },
     {

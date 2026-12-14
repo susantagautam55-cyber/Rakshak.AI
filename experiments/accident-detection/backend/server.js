@@ -11,7 +11,19 @@ const { analyzeWithFallback, validateSensorReading } = require("./analysis");
 dotenv.config({ path: path.join(__dirname, "../../../.env") });
 
 const app = express();
-app.use(cors());
+const CORS_ALLOWED_ORIGINS = [
+  "http://localhost:8000",
+  "http://127.0.0.1:8000",
+];
+app.locals.corsAllowedOrigins = CORS_ALLOWED_ORIGINS;
+app.use((req, res, next) => {
+  const origin = req.get("origin");
+  if (origin && !CORS_ALLOWED_ORIGINS.includes(origin)) {
+    return res.status(403).json({ error: "Origin is not allowed by the local demo API" });
+  }
+  next();
+});
+app.use(cors({ origin: CORS_ALLOWED_ORIGINS }));
 app.use(express.json({ limit: "10kb" }));
 
 app.use("/analyze", rateLimit({
@@ -81,7 +93,11 @@ app.get("/health", (_req, res) => {
 
 const HOST = process.env.HOST || "127.0.0.1";
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, HOST, () => {
-  console.log(`Rakshak simulation backend listening on http://${HOST}:${PORT}`);
-  console.log("Prototype mode: no emergency contacts or services are notified.");
-});
+if (require.main === module) {
+  app.listen(PORT, HOST, () => {
+    console.log(`Rakshak simulation backend listening on http://${HOST}:${PORT}`);
+    console.log("Prototype mode: no emergency contacts or services are notified.");
+  });
+}
+
+module.exports = app;

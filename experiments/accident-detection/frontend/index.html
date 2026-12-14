@@ -92,8 +92,10 @@
 </div>
 
 <script src="js/simulated-monitor.js"></script>
+<script src="js/countdown.js"></script>
 <script>
   const { createSample } = window.RakshakDemoMonitor;
+  const { startCountdown } = window.RakshakDemoCountdown;
   const idle = document.getElementById("idle");
   const countdown = document.getElementById("countdown");
   const emergency = document.getElementById("emergency");
@@ -119,7 +121,7 @@
   const resultLog = document.getElementById("resultLog");
 
   let timer = 10;
-  let interval;
+  let activeCountdown = null;
   let monitorInterval;
   let monitoringActive = false;
   let sampleSequence = 0;
@@ -190,7 +192,8 @@
     if (!monitoringActive) return;
     monitoringActive = false;
     clearInterval(monitorInterval);
-    clearInterval(interval);
+    activeCountdown?.cancel();
+    activeCountdown = null;
     startMonitorBtn.disabled = false;
     stopMonitorBtn.disabled = true;
     simulateBtn.disabled = true;
@@ -221,6 +224,7 @@
 
   simulateBtn.onclick = () => {
     if (!monitoringActive) return;
+    activeCountdown?.cancel();
     timer = 10;
     timerEl.textContent = timer;
     statusText.textContent = "Running a simulated incident countdown";
@@ -229,36 +233,40 @@
     speak("This is a sensor simulation. You can cancel or run the demo analysis.");
     vibrate([200,100,200]);
 
-    interval = setInterval(() => {
-      timer--;
-      timerEl.textContent = timer;
-
-      if (timer === 5) {
-        speak("Five seconds remain in the simulation. You can still cancel.");
-      }
-
-      if (timer <= 0) {
-        clearInterval(interval);
+    activeCountdown = startCountdown({
+      seconds: timer,
+      onTick: (remaining) => {
+        timer = remaining;
+        timerEl.textContent = timer;
+        if (timer === 5) {
+          speak("Five seconds remain in the simulation. You can still cancel.");
+        }
+      },
+      onComplete: () => {
+        activeCountdown = null;
         speak("Simulation countdown complete. Running the local analysis.");
         sendData();
-      }
-    }, 1000);
+      },
+    });
   };
 
   cancelSimulationBtn.onclick = () => {
-    clearInterval(interval);
+    activeCountdown?.cancel();
+    activeCountdown = null;
     statusText.textContent = monitoringActive ? "Event simulation cancelled; demo monitoring remains active" : "Simulation cancelled";
     vibrate([100]);
     show(idle);
   };
 
   analyzeNowBtn.onclick = () => {
-    clearInterval(interval);
+    activeCountdown?.cancel();
+    activeCountdown = null;
     sendData();
   };
 
   resetBtn.onclick = () => {
-    clearInterval(interval);
+    activeCountdown?.cancel();
+    activeCountdown = null;
     statusText.textContent = monitoringActive ? "Demo monitoring active" : "Ready to run a simulated sensor scenario";
     show(idle);
   };

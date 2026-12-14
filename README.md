@@ -33,7 +33,7 @@ npm start
 
 `npm run validate` prints the fixed negative-set metrics and known HIGH scenarios for CI review. It does not declare the system pilot-ready or impose a medically meaningful pass threshold.
 
-Gemini is optional. Unless both `GEMINI_API_KEY` and `GEMINI_MODEL` are configured, the backend uses local demo rules. To try the Gemini analysis path, add a key and a currently available model name for your account to `.env`; API use may consume your account's quota. Malformed or unavailable model output falls back to local rules. Do not put keys in source control.
+Gemini is optional. Unless both `GEMINI_API_KEY` and `GEMINI_MODEL` are configured, the backend uses local demo rules. To try the Gemini analysis path, add a key and a currently available model name for your account to `.env`; API use may consume your account's quota. Gemini requests time out after 15 seconds, and timed-out, malformed, or unavailable model output falls back to local rules. Do not put keys in source control.
 
 In another terminal, from the repository root, serve the frontend:
 

@@ -11,6 +11,7 @@ const { createLogger } = require("./logger");
 
 dotenv.config({ path: path.join(__dirname, "../../../.env") });
 
+const GEMINI_REQUEST_TIMEOUT_MS = 15_000;
 const app = express();
 const logger = createLogger();
 const CORS_ALLOWED_ORIGINS = [
@@ -37,6 +38,8 @@ app.use("/analyze", rateLimit({
 const model = process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL
   ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY).getGenerativeModel({
     model: process.env.GEMINI_MODEL,
+  }, {
+    timeout: GEMINI_REQUEST_TIMEOUT_MS,
   })
   : null;
 

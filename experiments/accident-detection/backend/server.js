@@ -6,9 +6,9 @@ const dotenv = require("dotenv");
 const path = require("path");
 const rateLimit = require("express-rate-limit");
 const { GoogleGenerativeAI } = require("@google/generative-ai");
-const { analyzeWithRules, normalizeSensorPayload, parseGeminiAnalysis } = require("./analysis");
+const { analyzeWithFallback, validateSensorReading } = require("./analysis");
 
-dotenv.config({ path: path.join(__dirname, "../.env") });
+dotenv.config({ path: path.join(__dirname, "../../../.env") });
 
 const app = express();
 app.use(cors());
@@ -35,34 +35,33 @@ Use REVIEW when readings are ambiguous, including isolated impacts or a stationa
 Sensor readings:`;
 
 app.post("/analyze", async (req, res) => {
-  let readings;
+  let analysisReadings;
   try {
-    readings = normalizeSensorPayload(req.body);
+    analysisReadings = validateSensorReading(req.body);
   } catch (error) {
     return res.status(400).json({ error: error.message });
   }
 
-  let analysis;
-  let source;
-  if (model) {
-    try {
+  const geminiText = model
+    ? async () => {
       const result = await model.generateContent(
-        `${GEMINI_PROMPT}\n${JSON.stringify(readings)}`,
+        `${GEMINI_PROMPT}\n${JSON.stringify(analysisReadings)}`,
       );
-      analysis = parseGeminiAnalysis(result.response.text());
-      source = "gemini";
-    } catch (error) {
-      console.error("Gemini analysis unavailable; using local rules:", error.message);
-      analysis = analyzeWithRules(readings);
-      source = "rules_fallback";
+      return result.response.text();
     }
-  } else {
-    analysis = analyzeWithRules(readings);
-    source = "rules";
+    : null;
+  const outcome = await analyzeWithFallback(analysisReadings, geminiText);
+  if (outcome.fallbackReason) {
+    console.error("Gemini analysis unavailable; using local rules:", outcome.fallbackReason);
   }
 
   res.json({
-    analysis: { ...analysis, source },
+    sensorSchemaVersion: 1,
+    analysis: {
+      ...outcome.analysis,
+      source: outcome.source,
+      confidenceContext: "demonstration_only",
+    },
     safety: {
       automatedDispatch: false,
       notificationSent: false,

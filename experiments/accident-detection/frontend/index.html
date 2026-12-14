@@ -167,10 +167,14 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          impactG: 17.4,
-          speedBeforeKph: 88,
-          speedAfterKph: 8,
-          tiltDegrees: 68
+          schema_version: 1,
+          timestamp: new Date().toISOString(),
+          acceleration_mps2: { x: 170.63571, y: 0, z: 0 },
+          previous_speed_kph: 88,
+          speed_kph: 8,
+          tilt_degrees: 68,
+          source_id: "simulation:collision",
+          is_simulated: true
         })
       });
 
@@ -182,6 +186,7 @@
       timeline.textContent = "Simulated sensor event · Analysis complete · No emergency services contacted";
       resultLog.textContent = [
         `Reasoning: ${analysis.reasoning}`,
+        `Next step: ${analysis.recommendedAction}`,
         `Confidence: ${Math.round(analysis.confidence * 100)}% (${safety.confidenceNote})`,
         `Analysis source: ${analysis.source}`,
         "No alert was sent or dispatched."

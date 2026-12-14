@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "simulate": "node simulate-sensors.js"
+    "simulate": "node simulate-sensors.js",
+    "check:safety": "node check-safety-contract.js"
   },
   "repository": {
     "type": "git",

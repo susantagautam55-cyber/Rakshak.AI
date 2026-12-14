@@ -5,12 +5,20 @@ on:
     branches:
       - main
     paths:
-      - "backend/**"
-      - ".github/workflows/backend-tests.yml"
+      - "app.js"
+      - "index.html"
+      - "styles.css"
+      - ".github/workflows/**"
+      - "experiments/accident-detection/backend/**"
+      - "experiments/accident-detection/frontend/**"
   pull_request:
     paths:
-      - "backend/**"
-      - ".github/workflows/backend-tests.yml"
+      - "app.js"
+      - "index.html"
+      - "styles.css"
+      - ".github/workflows/**"
+      - "experiments/accident-detection/backend/**"
+      - "experiments/accident-detection/frontend/**"
   workflow_dispatch:
 
 permissions:
@@ -28,16 +36,20 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: experiments/accident-detection/backend/package-lock.json
 
       - name: Install backend dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
-        working-directory: backend
+        working-directory: experiments/accident-detection/backend
 
       - name: Run backend tests
         run: npm test
-        working-directory: backend
+        working-directory: experiments/accident-detection/backend
+
+      - name: Enforce the safety contract
+        run: npm run check:safety
+        working-directory: experiments/accident-detection/backend
 
       - name: Run sensor scenarios
         run: npm run simulate
-        working-directory: backend
+        working-directory: experiments/accident-detection/backend

@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "codePaths": [
+    "app.js",
+    "index.html",
+    "styles.css",
+    ".github/workflows",
+    "experiments/accident-detection/backend",
+    "experiments/accident-detection/frontend"
+  ],
+  "extensions": [".js", ".cjs", ".mjs", ".jsx", ".ts", ".tsx", ".html", ".css", ".json", ".yml", ".yaml"],
+  "ignoredFileNames": ["safety-contract.json", "package-lock.json"],
+  "ignoredDirectoryNames": ["node_modules", "test"],
+  "forbiddenPatterns": [
+    {
+      "id": "messaging-provider",
+      "pattern": "\\b(?:twilio|whatsapp|messagebird|vonage|nexmo)\\b",
+      "description": "Messaging provider integrations are not enabled in the prototype."
+    },
+    {
+      "id": "notification-action",
+      "pattern": "\\b(?:sendSMS|sendSms|sendEmergencySMS|sendWhatsApp|sendPushNotification|dispatchEmergency|notifyEmergency)\\b|\\.messages\\s*\\.create\\s*\\(",
+      "description": "Automated notification and dispatch actions are prohibited."
+    },
+    {
+      "id": "emergency-service-url",
+      "pattern": "https?:\\/\\/[^\\s\"'<>]*(?:emergency|dispatch|ambulance)",
+      "description": "Hard-coded emergency-service endpoints are prohibited."
+    }
+  ],
+  "requiredMarkers": [
+    {
+      "file": "experiments/accident-detection/backend/server.js",
+      "pattern": "automatedDispatch\\s*:\\s*false"
+    },
+    {
+      "file": "experiments/accident-detection/backend/server.js",
+      "pattern": "notificationSent\\s*:\\s*false"
+    },
+    {
+      "file": "experiments/accident-detection/backend/server.js",
+      "pattern": "confidenceContext\\s*:\\s*[\"']demonstration_only[\"']"
+    },
+    {
+      "file": "experiments/accident-detection/backend/analysis.js",
+      "pattern": "schema_version\\s*!==\\s*SENSOR_SCHEMA_VERSION"
+    },
+    {
+      "file": "experiments/accident-detection/backend/analysis.js",
+      "pattern": "is_simulated\\s*!==\\s*true"
+    }
+  ]
+}

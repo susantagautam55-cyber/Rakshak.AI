@@ -10,19 +10,22 @@ The public-facing concept site and fictional refill-request walkthrough are publ
 
 Accident detection is the project's first technical experiment. The local demo uses simulated impact, speed, and tilt readings to compare four scenarios: collision-like impact, hard braking, a dropped sensor, and a pothole-like bump. It is an educational prototype, not a validated detector.
 
-The legacy browser walkthrough is in [`frontend/`](frontend/). Its analysis backend is in [`backend/`](backend/). Run both locally to try the timed, cancellable simulation; neither sends notifications or contacts emergency services.
+The demonstration is structurally separated under [`experiments/accident-detection/`](experiments/accident-detection/): the browser walkthrough is in its `frontend/` directory and the analysis backend is in `backend/`. Run both locally to try the timed, cancellable simulation; neither sends notifications or contacts emergency services.
+
+The backend validates a versioned sensor-reading schema and rejects readings not explicitly marked simulated. Its scenario output reports the high-severity false-positive rate over the hard-braking, sensor-drop, and pothole negative cases; `REVIEW` is not counted as high severity.
 
 ### Run the backend and tests
 
 Requires Node.js 18 or newer.
 
 ```sh
-cd backend
+cd experiments/accident-detection/backend
 npm ci
 npm test
+npm run check:safety
 npm run simulate
 npm run simulate -- sensorDrop
-cp .env.example ../.env
+cp .env.example ../../../.env
 npm start
 ```
 
@@ -34,7 +37,7 @@ In another terminal, from the repository root, serve the frontend:
 python3 -m http.server 8000
 ```
 
-Open <http://localhost:8000/frontend/>. The backend listens on port 3000 by default.
+Open <http://localhost:8000/experiments/accident-detection/frontend/>. The backend listens only on `127.0.0.1:3000` by default.
 
 ### Safety boundary
 
@@ -42,11 +45,13 @@ The sensor thresholds and confidence values are unvalidated demonstrations; conf
 
 No real patient records, location lookups, medicine requests, providers, or emergency services are connected. This project is not for real-world emergency use. If you need help now, contact your local emergency services directly.
 
+The executable invariants are in [`SAFETY_CONTRACT.md`](SAFETY_CONTRACT.md), with patterns and required API markers in [`safety-contract.json`](experiments/accident-detection/backend/safety-contract.json). See also the [hardware-interface draft](experiments/accident-detection/HARDWARE_INTERFACE.md), [regulatory questions](REGULATORY_NOTES.md), and [contribution safety review](CONTRIBUTING.md).
+
 ## Website deployment
 
 The `Deploy website to GitHub Pages` workflow publishes only the root website assets (`index.html`, `styles.css`, `app.js`, and `favicon.svg`). It does not publish the separate emergency-detection walkthrough or backend.
 
-The `Backend simulation tests` workflow runs the Node.js tests and all four sensor scenarios when backend files change.
+The `Backend simulation tests` workflow runs the Node.js tests, safety-contract scanner, and all four sensor scenarios when experiment backend files change.
 
 Repository settings currently mark push-triggered workflow runs as `action_required`. If a push does not start a workflow, open **Actions**, select **Backend simulation tests** or **Deploy website to GitHub Pages**, choose **Run workflow**, and wait for it to succeed. The public site is updated only after its Pages deployment completes.
 

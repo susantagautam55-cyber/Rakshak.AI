@@ -1,0 +1,17 @@
+# Rakshak safety contract
+
+This contract applies to the website and the accident-detection experiment. It is an engineering guardrail for a learning prototype, not evidence that the system is safe or ready for real-world use.
+
+## Invariants
+
+1. The accident-analysis API accepts only `schema_version: 1` readings marked `is_simulated: true`. Real hardware readings are not accepted by this prototype endpoint.
+2. Every user-facing confidence score is tagged `confidenceContext: "demonstration_only"`. It is an uncalibrated heuristic or model estimate—not a probability, diagnosis, or measure of real-world risk.
+3. Analysis may recommend manual review only. The API reports `automatedDispatch: false` and `notificationSent: false`; it must not send SMS, WhatsApp, emergency calls, pages, or other external alerts.
+4. Gemini is optional and receives only validated, derived values from simulated sensor readings. It must not receive patient records, names, contact details, or location. Its output is untrusted, schema-validated, and falls back to local rules when invalid or unavailable.
+5. No prototype page may claim that an emergency service was contacted, that help is on the way, or that a medical profile is active.
+
+## Enforcement
+
+`experiments/accident-detection/backend/check-safety-contract.js` checks the machine-readable `safety-contract.json`. CI runs it alongside the unit tests and sensor scenarios. The scanner checks known messaging SDKs/actions and hard-coded emergency-service endpoints, and verifies the API's safety markers.
+
+Static scanning cannot prove the absence of every unsafe behavior. Any change affecting sensor inputs, severity/confidence, Gemini, external network requests, user data, or notifications still needs human safety review. Do not enable live alerts in this prototype.

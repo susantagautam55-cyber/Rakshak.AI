@@ -12,7 +12,7 @@ Accident detection is the project's first technical experiment. The local demo u
 
 The demonstration is structurally separated under [`experiments/accident-detection/`](experiments/accident-detection/): the browser walkthrough is in its `frontend/` directory and the analysis backend is in `backend/`. Run both locally to try the timed, cancellable simulation; neither sends notifications or contacts emergency services.
 
-The backend validates a versioned sensor-reading schema and rejects readings not explicitly marked simulated. Its scenario output reports the high-severity false-positive rate over the hard-braking, sensor-drop, and pothole negative cases; `REVIEW` is not counted as high severity.
+The backend validates a versioned sensor-reading schema and rejects readings not explicitly marked simulated. A fixed regression set covers 25 synthetic negatives across hard braking, potholes, sensor drops, phone drops, and speed bumps. The current heuristic marks 4/25 (16%) as HIGH, and recommends manual review for 18/25 (72%). Those are results on hand-authored fixtures—not real-world performance estimates—and the HIGH cases are intentionally visible rather than tuned away. See the [pilot exit criteria](PILOT_EXIT_CRITERIA.md).
 
 ### Run the backend and tests
 
@@ -25,9 +25,12 @@ npm test
 npm run check:safety
 npm run simulate
 npm run simulate -- sensorDrop
+npm run validate
 cp .env.example ../../../.env
 npm start
 ```
+
+`npm run validate` prints the fixed negative-set metrics and known HIGH scenarios for CI review. It does not declare the system pilot-ready or impose a medically meaningful pass threshold.
 
 Gemini is optional. Unless both `GEMINI_API_KEY` and `GEMINI_MODEL` are configured, the backend uses local demo rules. To try the Gemini analysis path, add a key and a currently available model name for your account to `.env`; API use may consume your account's quota. Malformed or unavailable model output falls back to local rules. Do not put keys in source control.
 
@@ -52,7 +55,7 @@ The executable invariants are in [`SAFETY_CONTRACT.md`](SAFETY_CONTRACT.md), wit
 
 The `Deploy website to GitHub Pages` workflow publishes only the root website assets (`index.html`, `styles.css`, `app.js`, and `favicon.svg`). It does not publish the separate emergency-detection walkthrough or backend.
 
-The `Backend simulation tests` workflow runs the Node.js tests, safety-contract scanner, and all four sensor scenarios when experiment backend files change.
+The `Backend simulation tests` workflow runs Node.js tests, the safety-contract scanner, the four interactive scenarios, and the fixed 25-case negative-set metric. The negative-set report is a synthetic regression check, not a pilot-readiness claim.
 
 Repository settings currently mark push-triggered workflow runs as `action_required`. If a push does not start a workflow, open **Actions**, select **Backend simulation tests** or **Deploy website to GitHub Pages**, choose **Run workflow**, and wait for it to succeed. The public site is updated only after its Pages deployment completes.
 

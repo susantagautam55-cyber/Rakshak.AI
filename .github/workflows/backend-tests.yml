@@ -53,3 +53,7 @@ jobs:
       - name: Run sensor scenarios
         run: npm run simulate
         working-directory: experiments/accident-detection/backend
+
+      - name: Report fixed negative-set metrics
+        run: npm run validate
+        working-directory: experiments/accident-detection/backend

@@ -8,7 +8,11 @@ const {
   parseGeminiAnalysis,
   validateSensorReading,
 } = require("../analysis");
-const { measureNegativeSet, SCENARIOS } = require("../sensor-scenarios");
+const {
+  measureNegativeSet,
+  NEGATIVE_FIXTURES,
+  SCENARIOS,
+} = require("../sensor-scenarios");
 
 function analyzeScenario(name) {
   return analyzeWithRules(validateSensorReading(SCENARIOS[name].reading));
@@ -119,14 +123,39 @@ test("Gemini failures use local rules and disclose the fallback source", async (
   assert.equal(outcome.fallbackReason, "simulated API failure");
 });
 
-test("negative-set metric stays at zero high-severity false positives", () => {
-  const results = Object.entries(SCENARIOS).map(([scenario, value]) => ({
-    scenario,
-    analysis: analyzeScenario(scenario),
+test("fixed negative fixture set reports known high-severity confounders and review load", () => {
+  const results = NEGATIVE_FIXTURES.map((fixture) => ({
+    scenario: fixture.id,
+    category: fixture.category,
+    analysis: analyzeWithRules(validateSensorReading(fixture.reading)),
   }));
-  assert.deepEqual(measureNegativeSet(results), {
-    negativeScenarioCount: 3,
-    highSeverityFalsePositives: 0,
-    highSeverityFalsePositiveRate: 0,
-  });
+  const metrics = measureNegativeSet(results);
+  const fixtureIds = NEGATIVE_FIXTURES.map(({ id }) => id);
+
+  assert.equal(NEGATIVE_FIXTURES.length, 25);
+  assert.equal(new Set(fixtureIds).size, 25);
+  assert.deepEqual(Object.keys(metrics.byCategory).sort(), [
+    "hard_braking",
+    "phone_drop",
+    "pothole",
+    "sensor_drop",
+    "speed_bump",
+  ]);
+  assert.ok(Object.values(metrics.byCategory).every((category) => category.scenarioCount === 5));
+  assert.equal(metrics.negativeScenarioCount, 25);
+  assert.equal(metrics.highSeverityFalsePositives, 4);
+  assert.equal(metrics.highSeverityFalsePositiveRate, 0.16);
+  assert.equal(metrics.manualReviewCount, 18);
+  assert.equal(metrics.manualReviewRate, 0.72);
+  assert.equal(metrics.byCategory.speed_bump.highSeverityFalsePositives, 2);
+
+  const falsePositiveNames = results
+    .filter(({ analysis }) => analysis.severity === "HIGH" || analysis.severity === "CRITICAL")
+    .map(({ scenario }) => scenario);
+  assert.deepEqual(falsePositiveNames, [
+    "pothole-braking-combined",
+    "phone-drop-braking",
+    "speed-bump-sharp",
+    "speed-bump-high-speed",
+  ]);
 });

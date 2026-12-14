@@ -1,6 +1,28 @@
 # Rakshak
 
+[![Backend workflow](https://github.com/susantagautam55-cyber/Rakshak.AI/actions/workflows/backend-tests.yml/badge.svg?branch=main)](https://github.com/susantagautam55-cyber/Rakshak.AI/actions/workflows/backend-tests.yml)
+
 Rakshak's long-term vision is a connected-care platform: help patients reach clinicians, medicine providers, hospitals, blood donors, and emergency support, with patient-controlled health information. The website and accident-detection experiment are two parts of that same vision—not integrated care services.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Visitor[Visitor] --> Site[Root concept website<br/>GitHub Pages]
+  Visitor --> Demo[Local accident-detection demo]
+  Demo --> Monitor[Explicitly started<br/>synthetic monitor]
+  Monitor --> Countdown[10-second countdown<br/>cancel or analyze now]
+  Countdown -->|one simulated reading| API[Local backend<br/>POST /analyze]
+  API --> Validate[Versioned schema validation<br/>simulated input only]
+  Validate --> Rules[Deterministic local rules]
+  Validate -->|optional, 15-second timeout| Gemini[Gemini analysis]
+  Gemini -->|valid structured result| Review[Manual-review result]
+  Gemini -->|failure or invalid output| Rules
+  Rules --> Review
+  Review --> NoDispatch[No notifications or dispatch]
+```
+
+The concept site and demo share the connected-care vision, but are not integrated services. The synthetic monitor never reads hardware; analysis is requested only after a user starts a scenario and lets the countdown finish or selects **Run demo analysis now**.
 
 ## Live website
 

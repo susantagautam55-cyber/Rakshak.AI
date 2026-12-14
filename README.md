@@ -12,6 +12,8 @@ python3 -m http.server 8000
 
 Then visit <http://localhost:8000>.
 
+The `Deploy website to GitHub Pages` workflow publishes only `index.html`, `styles.css`, and `app.js` when changes are pushed to `main`. GitHub Pages must be enabled for this repository with **GitHub Actions** selected as the build and deployment source in repository Settings → Pages.
+
 ## Existing emergency-detection demo
 
 The earlier accident-detection experiment remains under `frontend/`, with its Node.js backend under `backend/`. It is a prototype, not a validated emergency-response service. Its current interface and backend have not been integrated with the website prototype.

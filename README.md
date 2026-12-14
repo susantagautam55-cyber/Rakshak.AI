@@ -56,3 +56,7 @@ The `Backend simulation tests` workflow runs the Node.js tests, safety-contract 
 Repository settings currently mark push-triggered workflow runs as `action_required`. If a push does not start a workflow, open **Actions**, select **Backend simulation tests** or **Deploy website to GitHub Pages**, choose **Run workflow**, and wait for it to succeed. The public site is updated only after its Pages deployment completes.
 
 Before any real-world pilot, Rakshak needs patient and clinician feedback in a defined region, verified provider partnerships, regulatory review, privacy and security controls, and independent safety validation. Live alerts, hospital matching, patient records, and radio messaging remain future research—not enabled features.
+
+## License
+
+The project source is licensed under the [MIT License](LICENSE).

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="Rakshak is a care-access concept bringing patients, clinicians, pharmacies, and emergency support together."
+    >
+    <meta name="theme-color" content="#f6f8f4">
+    <title>Rakshak — care, connected</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <a class="brand" href="#top" aria-label="Rakshak home">
+        <span class="brand-mark" aria-hidden="true">R</span>
+        <span>rakshak</span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="#services">Care services</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#privacy">Your privacy</a>
+      </nav>
+      <a class="header-link" href="#services">Explore the vision <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main id="main">
+      <section class="hero page-width" id="top" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span> A care network in progress</p>
+          <h1 id="hero-title">Care should find you <span>wherever you are.</span></h1>
+          <p class="hero-description">
+            Rakshak imagines one place to reach a doctor, find medicine, and get help when every minute matters.
+            Built around people, connected across care.
+          </p>
+          <a class="button button-primary" href="#services">Explore care options <span aria-hidden="true">↓</span></a>
+          <p class="hero-caption">A project in its early stages. No services are live yet.</p>
+        </div>
+        <div class="hero-art" aria-label="Illustration of connected care services" role="img">
+          <div class="orbit orbit-one"></div>
+          <div class="orbit orbit-two"></div>
+          <div class="orbit orbit-three"></div>
+          <div class="orbit-center"><span aria-hidden="true">✳</span><strong>Care<br>connected</strong></div>
+          <div class="orbit-node node-doctor"><span aria-hidden="true">+</span><span>Doctor</span></div>
+          <div class="orbit-node node-medicine"><span aria-hidden="true">✚</span><span>Medicine</span></div>
+          <div class="orbit-node node-help"><span aria-hidden="true">♥</span><span>Urgent help</span></div>
+          <div class="orbit-node node-community"><span aria-hidden="true">◎</span><span>Community</span></div>
+        </div>
+      </section>
+
+      <section class="safety-strip page-width" aria-label="Important safety information">
+        <span class="safety-icon" aria-hidden="true">!</span>
+        <p><strong>Need emergency help now?</strong> Rakshak is not an emergency service. Contact your local emergency number or go to the nearest emergency department.</p>
+      </section>
+
+      <section class="services section-width" id="services" aria-labelledby="services-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">One connected care journey</p>
+            <h2 id="services-title">What care could look like</h2>
+          </div>
+          <p class="section-intro">Explore the parts of the vision. These are plans for the product, not services you can request today.</p>
+        </div>
+
+        <form class="service-search" role="search">
+          <label for="service-query">Find a care option</label>
+          <div class="search-control">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="service-query" name="q" type="search" placeholder="Try “medicine”, “doctor”, or “blood”" autocomplete="off">
+            <button type="submit">Search</button>
+          </div>
+          <p class="search-hint" id="search-status" aria-live="polite">Search the planned care options below.</p>
+        </form>
+
+        <div class="service-grid" id="service-grid">
+          <article class="service-card card-medicine" data-search="medicine pharmacy delivery refill prescription">
+            <div class="card-icon" aria-hidden="true">✚</div>
+            <p class="card-label">01 / Medicine access</p>
+            <h3>Find a nearby pharmacy</h3>
+            <p>Explore a future service for locating medicine and coordinating delivery through verified pharmacies.</p>
+            <span class="card-status"><span aria-hidden="true"></span> Planned</span>
+          </article>
+          <article class="service-card card-doctor" data-search="doctor clinician patient health records history consent">
+            <div class="card-icon" aria-hidden="true">＋</div>
+            <p class="card-label">02 / Care team</p>
+            <h3>Stay connected to your doctor</h3>
+            <p>Give patients and clinicians a shared place to coordinate care, with health information controlled by the patient.</p>
+            <span class="card-status"><span aria-hidden="true"></span> Planned</span>
+          </article>
+          <article class="service-card card-blood" data-search="blood donation donor hospital request">
+            <div class="card-icon" aria-hidden="true">♥</div>
+            <p class="card-label">03 / Community</p>
+            <h3>Connect blood donors</h3>
+            <p>Help hospitals and communities coordinate blood donation requests with trusted local partners.</p>
+            <span class="card-status"><span aria-hidden="true"></span> Planned</span>
+          </article>
+          <article class="service-card card-emergency" data-search="ambulance emergency accident urgent response hospital">
+            <div class="card-icon" aria-hidden="true">⌁</div>
+            <p class="card-label">04 / Urgent support</p>
+            <h3>Reach help in an emergency</h3>
+            <p>Explore ways to connect people with nearby emergency services, hospitals, and ambulance providers.</p>
+            <span class="card-status"><span aria-hidden="true"></span> Planned</span>
+          </article>
+        </div>
+        <p class="empty-state" id="empty-state" hidden>No planned care options match that search. Try another word.</p>
+      </section>
+
+      <section class="how-section" id="how-it-works" aria-labelledby="how-title">
+        <div class="section-width how-content">
+          <div class="how-heading">
+            <p class="eyebrow">Designed around people</p>
+            <h2 id="how-title">A better-connected path to care.</h2>
+            <p>Good care takes more than an app. It takes clear consent, trusted local partners, and systems that work when people need them.</p>
+          </div>
+          <ol class="steps">
+            <li><span>01</span><div><h3>Tell us what you need</h3><p>Patients choose a care option and decide what information to share.</p></div></li>
+            <li><span>02</span><div><h3>Connect with the right people</h3><p>With the right partnerships, Rakshak could help connect patients to nearby providers.</p></div></li>
+            <li><span>03</span><div><h3>Keep care in the loop</h3><p>Patients and authorized clinicians can coordinate next steps with permission.</p></div></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="privacy-section section-width" id="privacy" aria-labelledby="privacy-title">
+        <div class="privacy-mark" aria-hidden="true">⌑</div>
+        <div>
+          <p class="eyebrow">Privacy is part of care</p>
+          <h2 id="privacy-title">Your health information belongs to you.</h2>
+          <p>The long-term vision is patient-controlled health records: only the patient and people they authorize should have access. This prototype does not collect or store health information.</p>
+        </div>
+        <span class="privacy-tag">Privacy-first by design</span>
+      </section>
+
+      <section class="next-section">
+        <div class="section-width next-content">
+          <div>
+            <p class="eyebrow">Starting with the essentials</p>
+            <h2>One step at a time.<br><span>Built with care.</span></h2>
+          </div>
+          <p>Rakshak is an early concept. Reliable healthcare, emergency response, and medicine delivery require verified providers, local regulations, and careful testing before launch.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="#top"><span class="brand-mark" aria-hidden="true">R</span><span>rakshak</span></a>
+      <p>Care, connected. A project in progress.</p>
+      <a href="#top">Back to top ↑</a>
+    </footer>
+  </body>
+</html>

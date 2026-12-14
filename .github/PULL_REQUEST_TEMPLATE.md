@@ -2,6 +2,8 @@
 
 Describe the change and its user-visible effect.
 
+Safety contract checks passing does not mean a security review passed; changes involving Gemini, network access, or user data still require human review.
+
 ## Verification
 
 - [ ] Tests pass.

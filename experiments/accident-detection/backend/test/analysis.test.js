@@ -123,6 +123,25 @@ test("Gemini failures use local rules and disclose the fallback source", async (
   assert.equal(outcome.fallbackReason, "simulated API failure");
 });
 
+test("Gemini timeout, malformed JSON, and empty output all use the local-rule fallback", async (t) => {
+  const readings = validateSensorReading(SCENARIOS.collision.reading);
+  const rulesResult = analyzeWithRules(readings);
+  const failures = [
+    ["timeout", async () => { throw new Error("Gemini request timed out"); }],
+    ["malformed JSON", async () => "{not valid JSON"],
+    ["empty response", async () => ""],
+  ];
+
+  for (const [name, generateGeminiText] of failures) {
+    await t.test(name, async () => {
+      const outcome = await analyzeWithFallback(readings, generateGeminiText);
+      assert.deepEqual(outcome.analysis, rulesResult);
+      assert.equal(outcome.source, "rules_fallback");
+      assert.ok(outcome.fallbackReason);
+    });
+  }
+});
+
 test("fixed negative fixture set reports known high-severity confounders and review load", () => {
   const results = NEGATIVE_FIXTURES.map((fixture) => ({
     scenario: fixture.id,

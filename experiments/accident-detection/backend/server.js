@@ -4,13 +4,15 @@ const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
 const path = require("path");
-const rateLimit = require("express-rate-limit");
+const { rateLimit } = require("express-rate-limit");
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 const { analyzeWithFallback, validateSensorReading } = require("./analysis");
+const { createLogger } = require("./logger");
 
 dotenv.config({ path: path.join(__dirname, "../../../.env") });
 
 const app = express();
+const logger = createLogger();
 const CORS_ALLOWED_ORIGINS = [
   "http://localhost:8000",
   "http://127.0.0.1:8000",
@@ -47,25 +49,48 @@ Use REVIEW when readings are ambiguous, including isolated impacts or a stationa
 Sensor readings:`;
 
 app.post("/analyze", async (req, res) => {
+  const analysisStartedAt = Date.now();
   let analysisReadings;
   try {
     analysisReadings = validateSensorReading(req.body);
   } catch (error) {
+    logger.warn("analysis.rejected", { reasonCode: "invalid_sensor_reading" });
     return res.status(400).json({ error: error.message });
   }
 
   const geminiText = model
     ? async () => {
-      const result = await model.generateContent(
-        `${GEMINI_PROMPT}\n${JSON.stringify(analysisReadings)}`,
-      );
-      return result.response.text();
+      const requestStartedAt = Date.now();
+      logger.info("gemini.request.started");
+      try {
+        const result = await model.generateContent(
+          `${GEMINI_PROMPT}\n${JSON.stringify(analysisReadings)}`,
+        );
+        logger.info("gemini.request.completed", {
+          durationMs: Date.now() - requestStartedAt,
+        });
+        return result.response.text();
+      } catch (error) {
+        logger.warn("gemini.request.failed", {
+          durationMs: Date.now() - requestStartedAt,
+          errorType: error instanceof Error ? error.name : "UnknownError",
+        });
+        throw error;
+      }
     }
     : null;
   const outcome = await analyzeWithFallback(analysisReadings, geminiText);
   if (outcome.fallbackReason) {
-    console.error("Gemini analysis unavailable; using local rules:", outcome.fallbackReason);
+    logger.warn("gemini.analysis.fallback", {
+      reasonCode: "invalid_or_unavailable_response",
+    });
   }
+  logger.info("analysis.completed", {
+    durationMs: Date.now() - analysisStartedAt,
+    recommendedAction: outcome.analysis.recommendedAction,
+    severity: outcome.analysis.severity,
+    source: outcome.source,
+  });
 
   res.json({
     sensorSchemaVersion: 1,
@@ -95,8 +120,11 @@ const HOST = process.env.HOST || "127.0.0.1";
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
   app.listen(PORT, HOST, () => {
-    console.log(`Rakshak simulation backend listening on http://${HOST}:${PORT}`);
-    console.log("Prototype mode: no emergency contacts or services are notified.");
+    logger.info("server.started", {
+      host: HOST,
+      port: Number(PORT),
+      mode: model ? "gemini_with_rules_fallback" : "rules_only",
+    });
   });
 }
 

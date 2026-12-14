@@ -21,6 +21,7 @@ Requires Node.js 18 or newer.
 ```sh
 cd experiments/accident-detection/backend
 npm ci
+npm audit --audit-level=moderate
 npm test
 npm run check:safety
 npm run simulate
@@ -49,15 +50,15 @@ The sensor thresholds and confidence values are unvalidated demonstrations; conf
 
 No real patient records, location lookups, medicine requests, providers, or emergency services are connected. This project is not for real-world emergency use. If you need help now, contact your local emergency services directly.
 
-The executable invariants are in [`SAFETY_CONTRACT.md`](SAFETY_CONTRACT.md), with patterns and required API markers in [`safety-contract.json`](experiments/accident-detection/backend/safety-contract.json). See also the [hardware-interface draft](experiments/accident-detection/HARDWARE_INTERFACE.md), [regulatory questions](REGULATORY_NOTES.md), and [contribution safety review](CONTRIBUTING.md).
+The executable invariants are in [`SAFETY_CONTRACT.md`](SAFETY_CONTRACT.md), with patterns and required API markers in [`safety-contract.json`](experiments/accident-detection/backend/safety-contract.json). See also the [sensor-test coverage table](SENSOR_TEST_COVERAGE.md), [hardware-interface draft](experiments/accident-detection/HARDWARE_INTERFACE.md), [regulatory questions](REGULATORY_NOTES.md), [security reporting policy](SECURITY.md), and [contribution safety review](CONTRIBUTING.md).
 
 ## Website deployment
 
 The `Deploy website to GitHub Pages` workflow publishes the root concept pages (`index.html`, `safety.html`, `research.html`, `data-privacy.html`), shared root assets (`styles.css`, `app.js`, and `favicon.svg`). It does not publish the separate emergency-detection walkthrough or backend.
 
-The `Backend simulation tests` workflow runs Node.js tests, the safety-contract scanner, the four interactive scenarios, and the fixed 25-case negative-set metric. The negative-set report is a synthetic regression check, not a pilot-readiness claim.
+The `Backend simulation tests` workflow is configured for every push and pull request. It runs the lockfile audit, Node.js tests, the safety-contract scanner, the four interactive scenarios, and the fixed 25-case negative-set metric. The negative-set report is a synthetic regression check, not a pilot-readiness claim.
 
-Repository settings currently mark push-triggered workflow runs as `action_required`. If a push does not start a workflow, open **Actions**, select **Backend simulation tests** or **Deploy website to GitHub Pages**, choose **Run workflow**, and wait for it to succeed. The public site is updated only after its Pages deployment completes.
+Push-triggered runs have been observed as `action_required` with no jobs, while manually dispatched runs succeed. The YAML now triggers on every push and pull request; the remaining gate is at repository/organization Actions policy level, which this session cannot inspect or change (GitHub API returns 403). A repository admin should inspect the affected run and review **Settings → Actions → General** plus any organization policy governing workflow approvals. Until fixed, open **Actions**, select **Backend simulation tests** or **Deploy website to GitHub Pages**, choose **Run workflow**, and confirm success. The public site is updated only after its Pages deployment completes. The static site includes a restrictive Content Security Policy meta policy; GitHub Pages does not let this repository configure arbitrary HTTP response headers.
 
 Before any real-world pilot, Rakshak needs patient and clinician feedback in a defined region, verified provider partnerships, regulatory review, privacy and security controls, and independent safety validation. Live alerts, hospital matching, patient records, and radio messaging remain future research—not enabled features.
 

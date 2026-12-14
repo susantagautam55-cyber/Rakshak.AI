@@ -25,6 +25,23 @@ h1 {
   opacity: 0.85;
 }
 
+.safety-notice {
+  padding: 12px;
+  border: 1px solid #876c3e;
+  border-radius: 8px;
+  background: #3a2c15;
+  color: #ffe4ad;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.demo-location {
+  color: #c0c9d8;
+  font-size: 13px;
+  text-align: center;
+}
+
 .hidden { display: none; }
 
 .card {
@@ -52,26 +69,6 @@ button {
   font-size: 36px;
   text-align: center;
   font-weight: bold;
-}
-
-.slider-wrap {
-  margin-top: 14px;
-}
-
-#slideTrack {
-  background: #1c2a4a;
-  height: 56px;
-  border-radius: 40px;
-}
-
-#slideThumb {
-  background: #2e7d32;
-  height: 56px;
-  width: 65%;
-  border-radius: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .timeline {

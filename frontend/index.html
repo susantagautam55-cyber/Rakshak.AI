@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Rakshak AI – Emergency Detection</title>
+  <title>Rakshak — Sensor Simulation</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
   <!-- MAIN CSS -->
@@ -12,59 +12,47 @@
 <body>
 <div class="app">
 
-  <h1>🚨 Rakshak AI</h1>
-  <p class="status" id="statusText">Monitoring for accidents</p>
+  <h1>Rakshak</h1>
+  <p class="safety-notice">Simulation only — this demo cannot contact emergency services. If you need help now, call your local emergency number.</p>
+  <p class="status" id="statusText">Ready to run a simulated sensor scenario</p>
 
   <!-- IDLE -->
   <div class="card" id="idle">
     <button class="btn-primary" id="simulateBtn">
-      Test Emergency System
-    </button>
-
-    <button class="btn-secondary" onclick="openProfile()">
-      Medical Profile
+      Run collision scenario
     </button>
   </div>
 
   <!-- COUNTDOWN -->
   <div class="card hidden" id="countdown">
-    <p class="status">Possible crash detected</p>
+    <p class="status">Simulated incident sequence</p>
     <div class="countdown" id="timer">10</div>
 
-    <!-- SLIDE TO CANCEL -->
-    <div class="slider-wrap">
-      <div id="slideTrack">
-        <div id="slideThumb">→ Slide to Cancel</div>
-      </div>
-    </div>
+    <button class="btn-secondary" id="cancelSimulationBtn">
+      Cancel simulation
+    </button>
 
-    <button class="btn-danger" id="sosBtn">
-      SOS — Get Help Now
+    <button class="btn-primary" id="analyzeNowBtn">
+      Run demo analysis now
     </button>
   </div>
 
   <!-- EMERGENCY -->
   <div class="card hidden" id="emergency">
-    <p class="status" id="emergencyStatus">
-      Help is being contacted — stay calm
-    </p>
+    <p class="status" id="emergencyStatus">Simulation assessment</p>
 
     <div class="timeline" id="timeline">
-      • Impact detected<br>
-      • Severity verified<br>
-      • Emergency services notified
+      Simulated sensor event<br>
+      Demo assessment<br>
+      No services contacted
     </div>
 
-    <div class="map">
-      <img id="mapImage" alt="Accident location map">
-    </div>
-
-    <div class="medical-card" id="medicalCard"></div>
+    <p class="demo-location">Location lookup and patient records are disabled in this demo.</p>
 
     <div class="log" id="resultLog"></div>
 
     <button class="btn-safe" onclick="alertBystander()">
-      I am helping this person
+    Emergency safety reminder
     </button>
 
     <button class="btn-secondary" onclick="toggleSilent()">
@@ -84,7 +72,8 @@
   const emergency = document.getElementById("emergency");
 
   const simulateBtn = document.getElementById("simulateBtn");
-  const sosBtn = document.getElementById("sosBtn");
+  const cancelSimulationBtn = document.getElementById("cancelSimulationBtn");
+  const analyzeNowBtn = document.getElementById("analyzeNowBtn");
   const resetBtn = document.getElementById("resetBtn");
 
   const statusText = document.getElementById("statusText");
@@ -92,8 +81,6 @@
   const emergencyStatus = document.getElementById("emergencyStatus");
   const timeline = document.getElementById("timeline");
   const resultLog = document.getElementById("resultLog");
-  const mapImage = document.getElementById("mapImage");
-  const medicalCard = document.getElementById("medicalCard");
 
   let timer = 10;
   let interval;
@@ -118,23 +105,13 @@
     if ("vibrate" in navigator) navigator.vibrate(pattern);
   }
 
-  function renderMedicalCard() {
-    medicalCard.innerHTML = `
-      <h3>🩺 Medical Information</h3>
-      <p><span class="label">Name:</span> ${localStorage.getItem("rakshak_name") || "Not set"}</p>
-      <p><span class="label">Blood Group:</span> ${localStorage.getItem("rakshak_blood") || "Not set"}</p>
-      <p><span class="label">Allergies:</span> ${localStorage.getItem("rakshak_allergies") || "None"}</p>
-      <p><span class="label">Emergency Contact:</span> ${localStorage.getItem("rakshak_contact") || "Not set"}</p>
-    `;
-  }
-
   simulateBtn.onclick = () => {
     timer = 10;
     timerEl.textContent = timer;
-    statusText.textContent = "Assessing possible incident…";
+    statusText.textContent = "Running a simulated incident countdown";
     show(countdown);
 
-    speak("Possible crash detected. Please respond if you are okay.");
+    speak("This is a sensor simulation. You can cancel or run the demo analysis.");
     vibrate([200,100,200]);
 
     interval = setInterval(() => {
@@ -142,36 +119,37 @@
       timerEl.textContent = timer;
 
       if (timer === 5) {
-        speak("Emergency services will be contacted in five seconds.");
+        speak("Five seconds remain in the simulation. You can still cancel.");
       }
 
       if (timer <= 0) {
         clearInterval(interval);
-        speak("No response detected. Contacting emergency services now.");
+        speak("Simulation countdown complete. Running the local analysis.");
         sendData();
       }
     }, 1000);
   };
 
-  document.getElementById("slideThumb").onclick = () => {
+  cancelSimulationBtn.onclick = () => {
     clearInterval(interval);
-    statusText.textContent = "Alert cancelled — monitoring resumed";
+    statusText.textContent = "Simulation cancelled";
     vibrate([100]);
     show(idle);
   };
 
-  sosBtn.onclick = () => {
+  analyzeNowBtn.onclick = () => {
     clearInterval(interval);
     sendData();
   };
 
   resetBtn.onclick = () => {
-    statusText.textContent = "Monitoring for accidents";
+    clearInterval(interval);
+    statusText.textContent = "Ready to run a simulated sensor scenario";
     show(idle);
   };
 
   function alertBystander() {
-    speak("Emergency services have been contacted. Please stay nearby and follow instructions.");
+    speak("This is only a simulation. In a real emergency, contact your local emergency services directly.");
   }
 
   function toggleSilent() {
@@ -182,43 +160,40 @@
   async function sendData() {
     show(emergency);
     vibrate([500]);
-
-    renderMedicalCard();
-
-    const locationText = "Sector 128, Nepal";
-    mapImage.src =
-      "https://maps.googleapis.com/maps/api/staticmap" +
-      "?center=" + encodeURIComponent(locationText) +
-      "&zoom=15&size=400x200&markers=color:red|" +
-      encodeURIComponent(locationText);
+    emergencyStatus.textContent = "Analyzing simulated readings — no services will be contacted";
 
     try {
       const res = await fetch("http://localhost:3000/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          impact: 14.2,
-          speed: 88,
-          tilt: 90,
-          location: locationText
+          impactG: 17.4,
+          speedBeforeKph: 88,
+          speedAfterKph: 8,
+          tiltDegrees: 68
         })
       });
 
-      const data = await res.json();
-      emergencyStatus.textContent = "Help is on the way";
-      resultLog.textContent =
-        "Why this alert was triggered:\n\n" +
-        data.data.summary +
-        "\n\nSeverity: " + data.data.severity;
+      if (!res.ok) throw new Error(`Analysis failed (${res.status})`);
+      const { analysis, safety } = await res.json();
+      if (!analysis || !safety) throw new Error("Analysis response was incomplete");
+
+      emergencyStatus.textContent = `Simulation result: ${analysis.severity} — no services contacted`;
+      timeline.textContent = "Simulated sensor event · Analysis complete · No emergency services contacted";
+      resultLog.textContent = [
+        `Reasoning: ${analysis.reasoning}`,
+        `Confidence: ${Math.round(analysis.confidence * 100)}% (${safety.confidenceNote})`,
+        `Analysis source: ${analysis.source}`,
+        "No alert was sent or dispatched."
+      ].join("\n\n");
 
     } catch {
-      emergencyStatus.textContent = "Network issue — please call emergency services manually";
+      emergencyStatus.textContent = "Analysis backend unavailable — no services were contacted";
+      timeline.textContent = "Simulation could not be analyzed · No emergency services contacted";
+      resultLog.textContent = "This demo is not an emergency service. Contact your local emergency number if you need help.";
     }
   }
 
-  function openProfile() {
-    window.location.href = "profile.html";
-  }
 </script>
 </body>
 </html>

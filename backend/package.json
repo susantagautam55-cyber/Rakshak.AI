@@ -1,10 +1,12 @@
 {
   "name": "rakshak.ai",
   "version": "1.0.0",
-  "description": "An IoT-based accident detection system that uses Gemini AI to analyze sensor data, reduce false alarms, and trigger intelligent emergency responses in critical situations.\r # Rakshak AI – Intelligent Accident Detection & Emergency Response",
-  "main": "index.js",
+  "description": "Local sensor-simulation prototype for the Rakshak connected-care project",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "test": "node --test",
+    "simulate": "node simulate-sensors.js"
   },
   "repository": {
     "type": "git",
@@ -23,7 +25,6 @@
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
-    "express-rate-limit": "^8.2.1",
-    "twilio": "^5.11.2"
+    "express-rate-limit": "^8.2.1"
   }
 }

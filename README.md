@@ -1,25 +1,51 @@
 # Rakshak
 
-Rakshak is a healthcare and emergency-support project in progress. The long-term vision is to connect patients with clinicians, medicine providers, blood donors, hospitals, and emergency services, while keeping health information under patient control. Offline communication during outages is a separate research goal.
+Rakshak's long-term vision is a connected-care platform: help patients reach clinicians, medicine providers, hospitals, blood donors, and emergency support, with patient-controlled health information. The website and accident-detection experiment are two parts of that same vision—not integrated care services.
 
-## Website prototype
+## Live website
 
-The repository root contains a static public-facing overview of the care-network vision and a mock refill-request flow. The demo uses fictional selections, keeps them in page memory only, and never contacts a care provider or sends or saves the selections. The service search also runs in the browser without transmitting the query. No dependencies or build step are needed; open `index.html` directly or run:
+The public-facing concept site and fictional refill-request walkthrough are published at <https://susantagautam55-cyber.github.io/Rakshak.AI/>.
+
+## First technical experiment: sensor simulation
+
+Accident detection is the project's first technical experiment. The local demo uses simulated impact, speed, and tilt readings to compare four scenarios: collision-like impact, hard braking, a dropped sensor, and a pothole-like bump. It is an educational prototype, not a validated detector.
+
+The legacy browser walkthrough is in [`frontend/`](frontend/). Its analysis backend is in [`backend/`](backend/). Run both locally to try the timed, cancellable simulation; neither sends notifications or contacts emergency services.
+
+### Run the backend and tests
+
+Requires Node.js 18 or newer.
+
+```sh
+cd backend
+npm ci
+npm test
+npm run simulate
+npm run simulate -- sensorDrop
+cp .env.example ../.env
+npm start
+```
+
+Gemini is optional. Unless both `GEMINI_API_KEY` and `GEMINI_MODEL` are configured, the backend uses local demo rules. To try the Gemini analysis path, add a key and a currently available model name for your account to `.env`; API use may consume your account's quota. Malformed or unavailable model output falls back to local rules. Do not put keys in source control.
+
+In another terminal, from the repository root, serve the frontend:
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Then visit <http://localhost:8000>.
+Open <http://localhost:8000/frontend/>. The backend listens on port 3000 by default.
 
-The `Deploy website to GitHub Pages` workflow publishes only the website files (`index.html`, `styles.css`, `app.js`, and `favicon.svg`) when changes are pushed to `main`. GitHub Pages must be enabled for this repository with **GitHub Actions** selected as the build and deployment source in repository Settings → Pages.
+### Safety boundary
 
-## Existing emergency-detection demo
+The sensor thresholds and confidence values are unvalidated demonstrations; confidence is not a probability or a medical assessment. Gemini output is schema-checked but is not a safety authority. Every result is for manual review only. The backend has no SMS/WhatsApp integration and never dispatches, pages, or contacts anyone. The countdown and cancel control are part of the local demonstration only.
 
-The earlier accident-detection experiment remains under `frontend/`, with its Node.js backend under `backend/`. It is a prototype, not a validated emergency-response service. Its current interface and backend have not been integrated with the website prototype.
+No real patient records, location lookups, medicine requests, providers, or emergency services are connected. This project is not for real-world emergency use. If you need help now, contact your local emergency services directly.
 
-## Important safety and privacy limits
+## Website deployment
 
-Neither the website prototype nor the emergency-detection demo should be relied on for medical advice, medicine orders or delivery, emergency dispatch, or real-world patient records. In an emergency, contact local emergency services directly. The website itself does not connect doctors, pharmacies, hospitals, donors, or emergency providers and does not store patient information.
+The `Deploy website to GitHub Pages` workflow publishes only the root website assets (`index.html`, `styles.css`, `app.js`, and `favicon.svg`). It does not publish the separate emergency-detection walkthrough or backend.
 
-Before any real-world pilot, Rakshak needs verified provider partnerships, appropriate local regulatory review, patient-consent and access controls, security and safety testing, and clear operational responsibility. Offline or radio messaging also requires feasibility testing and review of applicable communications rules.
+The `Backend simulation tests` workflow runs the Node.js tests and all four sensor scenarios when backend files change.
+
+Before any real-world pilot, Rakshak needs patient and clinician feedback in a defined region, verified provider partnerships, regulatory review, privacy and security controls, and independent safety validation. Live alerts, hospital matching, patient records, and radio messaging remain future research—not enabled features.

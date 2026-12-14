@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Rakshak data and privacy posture before a database or real pilot exists.">
+    <title>Data &amp; Privacy — Rakshak</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body class="trust-page">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="index.html" aria-label="Rakshak home">
+        <span class="brand-mark" aria-hidden="true">R</span><span>rakshak</span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="index.html#services">Care services</a>
+        <a href="safety.html">Safety</a>
+        <a href="research.html">Research</a>
+      </nav>
+      <a class="header-link" href="index.html">Back to home <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main class="trust-main" id="main">
+      <section class="trust-hero page-width" aria-labelledby="page-title">
+        <p class="eyebrow">Data &amp; privacy</p>
+        <h1 id="page-title">No patient database exists in this prototype.</h1>
+        <p class="trust-lead">The public concept and simulation intentionally collect less, not more. This posture describes present behavior and proposed boundaries before any persistence is added.</p>
+        <span class="trust-status">Collection status: none for health or location data</span>
+      </section>
+
+      <section class="trust-content section-width" aria-label="Data and privacy posture">
+        <article class="trust-card">
+          <h2>What is collected now</h2>
+          <p>The refill demo keeps selections only in the open browser page. It does not save them, submit them, or send them to a server. The accident simulation sends only synthetic versioned sensor values to the local analysis endpoint when a demo event is explicitly started.</p>
+        </article>
+
+        <article class="trust-card">
+          <h2>What is excluded</h2>
+          <ul>
+            <li>Real patient records and medical history</li>
+            <li>Names, accounts, passwords, and contact details</li>
+            <li>Real GPS or location records</li>
+            <li>Provider identities or verified credentials</li>
+            <li>Physical device sensor streams</li>
+          </ul>
+        </article>
+
+        <article class="trust-card">
+          <h2>Retention intended for future pilot work</h2>
+          <p>Any future store should retain the minimum derived incident and review information needed for an approved review process. Raw sensor and location data should not be a default field or default retention target. Retention, deletion, and backups must be defined before any database is introduced.</p>
+        </article>
+
+        <article class="trust-card">
+          <h2>Access posture</h2>
+          <p>Future pilot access should be limited to authorized, documented reviewer roles. A patient or clinician data model must not be added until consent, role boundaries, auditability, incident response, and jurisdiction-specific controls have been reviewed.</p>
+        </article>
+
+        <article class="trust-card full">
+          <h2>Database decision</h2>
+          <p>No database is added today. The first legitimate persistence trigger would be a specific human-review workflow, and the initial store should remain behind a thin API. It should not begin by storing raw sensor, location, or health records.</p>
+          <div class="trust-links">
+            <a href="https://github.com/susantagautam55-cyber/Rakshak.AI/blob/main/PILOT_EXIT_CRITERIA.md">Pilot persistence gate</a>
+            <a href="https://github.com/susantagautam55-cyber/Rakshak.AI/blob/main/SAFETY_CONTRACT.md">Safety contract</a>
+            <a href="https://github.com/susantagautam55-cyber/Rakshak.AI/blob/main/SECURITY.md">Security reporting</a>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="index.html"><span class="brand-mark" aria-hidden="true">R</span><span>rakshak</span></a>
+      <p>Care, connected. A project in progress.</p>
+      <a href="index.html">Back to home ↑</a>
+    </footer>
+  </body>
+</html>

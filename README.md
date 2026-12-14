@@ -53,7 +53,7 @@ The executable invariants are in [`SAFETY_CONTRACT.md`](SAFETY_CONTRACT.md), wit
 
 ## Website deployment
 
-The `Deploy website to GitHub Pages` workflow publishes only the root website assets (`index.html`, `styles.css`, `app.js`, and `favicon.svg`). It does not publish the separate emergency-detection walkthrough or backend.
+The `Deploy website to GitHub Pages` workflow publishes the root concept pages (`index.html`, `safety.html`, `research.html`, `data-privacy.html`), shared root assets (`styles.css`, `app.js`, and `favicon.svg`). It does not publish the separate emergency-detection walkthrough or backend.
 
 The `Backend simulation tests` workflow runs Node.js tests, the safety-contract scanner, the four interactive scenarios, and the fixed 25-case negative-set metric. The negative-set report is a synthetic regression check, not a pilot-readiness claim.
 

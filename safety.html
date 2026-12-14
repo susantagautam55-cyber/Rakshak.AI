@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Rakshak safety, validation, and human-review posture for the accident-detection experiment.">
+    <title>Safety &amp; Validation — Rakshak</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body class="trust-page">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="index.html" aria-label="Rakshak home">
+        <span class="brand-mark" aria-hidden="true">R</span><span>rakshak</span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="index.html#services">Care services</a>
+        <a href="research.html">Research</a>
+        <a href="data-privacy.html">Data &amp; privacy</a>
+      </nav>
+      <a class="header-link" href="index.html">Back to home <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main class="trust-main" id="main">
+      <section class="trust-hero page-width" aria-labelledby="page-title">
+        <p class="eyebrow">Safety &amp; validation</p>
+        <h1 id="page-title">Human review is the only response.</h1>
+        <p class="trust-lead">This experiment may classify synthetic readings for demonstration, but it is not a detector, diagnosis, or emergency-service authorization. The project has not reached a pilot.</p>
+        <span class="trust-status">Status: blocked for real-world pilot</span>
+      </section>
+
+      <section class="trust-content section-width" aria-label="Safety details">
+        <article class="trust-card">
+          <h2>What the demo does</h2>
+          <ul>
+            <li>Displays synthetic sensor fluctuations only after explicit activation.</li>
+            <li>Evaluates four selected demonstration scenarios locally or through an optional Gemini fallback.</li>
+            <li>Returns severity, confidence context, reasoning, and a manual-review suggestion.</li>
+            <li>Runs fixed regression fixtures and reports false-positive and review-load metrics.</li>
+          </ul>
+        </article>
+
+        <article class="trust-card">
+          <h2>What it does not do</h2>
+          <ul>
+            <li>It does not read physical device sensors.</li>
+            <li>It does not send periodic readings or contact emergency services.</li>
+            <li>It does not dispatch, page, text, call, or notify anyone.</li>
+            <li>It does not receive patient records or real location data.</li>
+          </ul>
+        </article>
+
+        <article class="trust-card full">
+          <h2>Current fixed-synthetic baseline</h2>
+          <p>Version 1 contains 25 hand-authored negative fixtures across five categories. These are regression cases, not independent observations or real-world evidence.</p>
+          <div class="metric-grid" aria-label="Synthetic negative-set metrics">
+            <div class="metric"><strong>25</strong><span>fixed negative cases</span></div>
+            <div class="metric"><strong>16%</strong><span>4/25 currently marked HIGH</span></div>
+            <div class="metric"><strong>72%</strong><span>18/25 currently recommend manual review</span></div>
+          </div>
+        </article>
+
+        <article class="trust-card">
+          <h2>How false positives are handled</h2>
+          <p>The local rules can label ambiguous readings as REVIEW or LOW instead of taking action. Gemini, if configured, is untrusted and always falls back to local rules if malformed or unavailable. Neither source can issue an alert.</p>
+        </article>
+
+        <article class="trust-card">
+          <h2>What manual review means</h2>
+          <p>A human must inspect the demo result and surrounding evidence, decide whether it is relevant, and explicitly reject or escalate through a separately authorized process. This prototype has no built-in reviewer queue or automated dispatch.</p>
+        </article>
+
+        <article class="trust-card full">
+          <h2>Pilot is blocked</h2>
+          <p>A pilot requires independent clinical and emergency-response review, jurisdiction and regulatory analysis, representative held-out data, actual hardware validation, and documented independent safety review. Synthetic results alone do not satisfy these conditions.</p>
+          <div class="trust-links">
+            <a href="https://github.com/susantagautam55-cyber/Rakshak.AI/blob/main/PILOT_EXIT_CRITERIA.md">Read pilot exit criteria</a>
+            <a href="https://github.com/susantagautam55-cyber/Rakshak.AI/blob/main/SAFETY_CONTRACT.md">Read the safety contract</a>
+            <a href="research.html">Review limitations</a>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="index.html"><span class="brand-mark" aria-hidden="true">R</span><span>rakshak</span></a>
+      <p>Care, connected. A project in progress.</p>
+      <a href="index.html">Back to home ↑</a>
+    </footer>
+  </body>
+</html>

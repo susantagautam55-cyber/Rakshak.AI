@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Rakshak accident-detection research limitations, scenarios, known failure modes, and evidence gaps.">
+    <title>Research &amp; Limitations — Rakshak</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body class="trust-page">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="index.html" aria-label="Rakshak home">
+        <span class="brand-mark" aria-hidden="true">R</span><span>rakshak</span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="index.html#services">Care services</a>
+        <a href="safety.html">Safety</a>
+        <a href="data-privacy.html">Data &amp; privacy</a>
+      </nav>
+      <a class="header-link" href="index.html">Back to home <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main class="trust-main" id="main">
+      <section class="trust-hero page-width" aria-labelledby="page-title">
+        <p class="eyebrow">Research &amp; limitations</p>
+        <h1 id="page-title">Simulation is evidence of behavior, not real-world performance.</h1>
+        <p class="trust-lead">This page describes what the experiment has tested, what remains unknown, and why fixed synthetic fixtures are not enough for a pilot.</p>
+        <span class="trust-status">Evidence status: preliminary</span>
+      </section>
+
+      <section class="trust-content section-width" aria-label="Research limitations">
+        <article class="trust-card">
+          <h2>Tested scenario groups</h2>
+          <ul>
+            <li>Hard braking: 5 fixtures</li>
+            <li>Potholes: 5 fixtures</li>
+            <li>Sensor drops: 5 fixtures</li>
+            <li>Phone drops: 5 fixtures</li>
+            <li>Speed bumps: 5 fixtures</li>
+          </ul>
+        </article>
+
+        <article class="trust-card">
+          <h2>Current known confounders</h2>
+          <ul>
+            <li>Pothole impact combined with braking</li>
+            <li>Phone drop combined with braking</li>
+            <li>Sharp speed bumps</li>
+            <li>High-speed bumps with deceleration</li>
+          </ul>
+        </article>
+
+        <article class="trust-card">
+          <h2>Known failure modes</h2>
+          <p>The heuristic may overclassify impact-plus-deceleration patterns; may miss rare real events; and may be confused by mounting, road quality, braking, occupants, sensor placement, missing data, or model fallback behavior. The fixture set cannot capture these distributions.</p>
+        </article>
+
+        <article class="trust-card">
+          <h2>Evidence still missing</h2>
+          <ul>
+            <li>Independent, representative, labeled real-world data</li>
+            <li>Positive and negative case prevalence</li>
+            <li>Uncertainty intervals and subgroup results</li>
+            <li>Hardware, mounting, calibration, sampling, and battery validation</li>
+            <li>Clinician and emergency-dispatch reviewer feedback</li>
+          </ul>
+        </article>
+
+        <article class="trust-card full">
+          <h2>What must not be inferred</h2>
+          <p>Passing the fixed fixture set does not establish accuracy, safety, sensitivity, specificity, fitness for purpose, or regulatory acceptance. It only protects known behavior from accidental change. The current 16% high-severity synthetic result is a regression baseline, not a published real-world false-positive claim.</p>
+          <div class="trust-links">
+            <a href="https://github.com/susantagautam55-cyber/Rakshak.AI/blob/main/PILOT_EXIT_CRITERIA.md">Pilot exit criteria</a>
+            <a href="https://github.com/susantagautam55-cyber/Rakshak.AI/blob/main/experiments/accident-detection/HARDWARE_INTERFACE.md">Hardware interface draft</a>
+            <a href="safety.html">Safety &amp; validation</a>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="index.html"><span class="brand-mark" aria-hidden="true">R</span><span>rakshak</span></a>
+      <p>Care, connected. A project in progress.</p>
+      <a href="index.html">Back to home ↑</a>
+    </footer>
+  </body>
+</html>

@@ -1111,6 +1111,138 @@ h2 {
   }
 }
 
+.trust-page .site-header {
+  border-bottom: 1px solid var(--line);
+}
+
+.trust-main {
+  min-height: calc(100vh - 155px);
+}
+
+.trust-hero {
+  max-width: 800px;
+  padding-block: 58px 34px;
+}
+
+.trust-hero h1 {
+  max-width: 800px;
+  margin-bottom: 14px;
+  font-size: clamp(38px, 5vw, 54px);
+}
+
+.trust-lead {
+  max-width: 720px;
+  color: var(--muted);
+  line-height: 1.75;
+}
+
+.trust-status {
+  display: inline-flex;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid #e4ba72;
+  border-radius: 999px;
+  background: #fff8e9;
+  color: #665126;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.trust-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  padding-bottom: 64px;
+}
+
+.trust-card {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+}
+
+.trust-card.full {
+  grid-column: 1 / -1;
+}
+
+.trust-card h2 {
+  margin-bottom: 12px;
+  font-size: 21px;
+  letter-spacing: -0.5px;
+}
+
+.trust-card p,
+.trust-card li {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.trust-card ul,
+.trust-card ol {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.metric {
+  padding: 14px;
+  border-radius: 10px;
+  background: #edf5ef;
+}
+
+.metric strong {
+  display: block;
+  color: var(--green);
+  font-size: 25px;
+}
+
+.metric span {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.trust-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.trust-links a {
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 620px) {
+  .trust-content,
+  .metric-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .trust-card.full {
+    grid-column: auto;
+  }
+
+  .trust-hero {
+    padding-block: 42px 28px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -2,6 +2,8 @@
 
 Rakshak is an early learning project. Contributions should keep the distinction between the care-network vision and the non-production accident-detection experiment clear.
 
+All contributors are expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Before opening a pull request
 
 - Run the accident-detection tests and safety-contract check from `experiments/accident-detection/backend/`.

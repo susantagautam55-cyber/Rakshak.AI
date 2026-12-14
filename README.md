@@ -38,7 +38,7 @@ python3 -m http.server 8000
 ```
 
 Open <http://localhost:8000/experiments/accident-detection/frontend/>. The backend listens only on `127.0.0.1:3000` by default.
-The browser walkthrough includes the same collision, hard-braking, sensor-drop, and pothole scenarios used by the simulator.
+The browser walkthrough requires an explicit **Start simulated monitoring** action before event scenarios are enabled. It displays a synthetic signal only; it does not read hardware sensors or send periodic data to the backend. After activation, you can test the same collision, hard-braking, sensor-drop, and pothole scenarios used by the simulator. Real sensor monitoring belongs in a permissioned device service, not this browser demo.
 
 ### Safety boundary
 

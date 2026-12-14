@@ -10,9 +10,10 @@ This contract applies to the website and the accident-detection experiment. It i
 4. Gemini is optional and receives only validated, derived values from simulated sensor readings. It must not receive patient records, names, contact details, or location. Its output is untrusted, schema-validated, and falls back to local rules when invalid or unavailable.
 5. No prototype page may claim that an emergency service was contacted, that help is on the way, or that a medical profile is active.
 6. The analysis API is a local-demo-only endpoint. Browser requests are accepted only from `http://localhost:8000` and `http://127.0.0.1:8000`; the backend binds to loopback by default.
+7. Browser monitoring is synthetic and begins only after the user activates it. It must not access physical device sensor APIs, run event detection over the synthetic signal, or send periodic readings to the backend. A selected demo event is submitted only after the user explicitly starts its simulation.
 
 ## Enforcement
 
-`experiments/accident-detection/backend/check-safety-contract.js` checks the machine-readable `safety-contract.json`. CI runs it alongside the unit tests and sensor scenarios. The scanner checks known messaging SDKs/actions and hard-coded emergency-service endpoints, and verifies the API's safety markers.
+`experiments/accident-detection/backend/check-safety-contract.js` checks the machine-readable `safety-contract.json`. CI runs it alongside the unit tests and sensor scenarios. The scanner checks known messaging SDKs/actions, hard-coded emergency-service endpoints, browser device-sensor APIs, and required API safety markers.
 
 Static scanning cannot prove the absence of every unsafe behavior. Any change affecting sensor inputs, severity/confidence, Gemini, external network requests, user data, or notifications still needs human safety review. Do not enable live alerts in this prototype.

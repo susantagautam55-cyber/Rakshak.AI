@@ -2,6 +2,12 @@
 
 **Status:** No physical hardware is supported. The current backend accepts only version 1 simulated readings. Sampling rates and device identifiers are intentionally unspecified until hardware, mounting, environment, and validation needs are selected.
 
+## Monitoring boundary and future direction
+
+The browser walkthrough has an explicit start/stop control for a synthetic signal. It does not read hardware sensors, detect events in the signal, or send periodic data to the backend. A user must explicitly start one selected scenario before its sample is analyzed.
+
+If physical sensing is explored later, it should run in a permissioned mobile or embedded device service with an explicit user-controlled active state; the browser should remain a display and consent surface, not a background sensor daemon. Define sampling, buffering, battery, privacy, and interruption behavior only after selecting hardware and completing safety review. The current endpoint must not be used for real readings.
+
 ## Version 1 simulated reading
 
 The backend validates this JSON shape before analysis:

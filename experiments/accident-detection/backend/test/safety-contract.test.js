@@ -22,3 +22,14 @@ test("safety scanner rejects emergency-service URLs but allows the local analysi
     contract.forbiddenPatterns,
   ).length, 0);
 });
+
+test("safety scanner rejects browser device-sensor APIs", () => {
+  assert.ok(findForbiddenMatches(
+    "window.addEventListener('devicemotion', handler)",
+    contract.forbiddenPatterns,
+  ).length > 0);
+  assert.ok(findForbiddenMatches(
+    "new Accelerometer({ frequency: 10 })",
+    contract.forbiddenPatterns,
+  ).length > 0);
+});

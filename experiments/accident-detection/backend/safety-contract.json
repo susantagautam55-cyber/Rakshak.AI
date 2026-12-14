@@ -26,6 +26,11 @@
       "id": "emergency-service-url",
       "pattern": "https?:\\/\\/[^\\s\"'<>]*(?:emergency|dispatch|ambulance)",
       "description": "Hard-coded emergency-service endpoints are prohibited."
+    },
+    {
+      "id": "device-sensor-access",
+      "pattern": "\\b(?:DeviceMotionEvent|DeviceOrientationEvent|device(?:motion|orientation)|Accelerometer|Gyroscope|LinearAccelerationSensor|AbsoluteOrientationSensor|RelativeOrientationSensor)\\b",
+      "description": "This browser experiment must not access physical device sensors."
     }
   ],
   "requiredMarkers": [
@@ -56,6 +61,14 @@
     {
       "file": "experiments/accident-detection/backend/analysis.js",
       "pattern": "is_simulated\\s*!==\\s*true"
+    },
+    {
+      "file": "experiments/accident-detection/frontend/index.html",
+      "pattern": "id=\"simulateBtn\" disabled"
+    },
+    {
+      "file": "experiments/accident-detection/frontend/index.html",
+      "pattern": "if\\s*\\(!monitoringActive\\)\\s*return"
     }
   ]
 }

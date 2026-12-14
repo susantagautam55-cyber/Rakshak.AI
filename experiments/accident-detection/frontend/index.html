@@ -17,6 +17,20 @@
   <p class="safety-notice">Simulation only — this demo cannot contact emergency services. If you need help now, call your local emergency number.</p>
   <p class="status" id="statusText">Ready to run a simulated sensor scenario</p>
 
+  <section class="card monitor-card" aria-labelledby="monitorHeading">
+    <h2 id="monitorHeading">Demo sensor monitor</h2>
+    <p class="monitor-explanation">This control starts a synthetic signal only. It does not access device sensors, detect real events, or send periodic data to the analysis API.</p>
+    <p id="monitorState" class="monitor-state" role="status" aria-live="polite">Stopped — no readings are being sampled.</p>
+    <dl class="reading-grid" aria-live="off">
+      <div><dt>Sample</dt><dd id="sampleCount">—</dd></div>
+      <div><dt>Acceleration</dt><dd id="accelerationReading">—</dd></div>
+      <div><dt>Speed</dt><dd id="speedReading">—</dd></div>
+      <div><dt>Tilt</dt><dd id="tiltReading">—</dd></div>
+    </dl>
+    <button class="btn-primary" id="startMonitorBtn">Start simulated monitoring</button>
+    <button class="btn-secondary" id="stopMonitorBtn" disabled>Stop monitoring</button>
+  </section>
+
   <!-- IDLE -->
   <div class="card" id="idle">
     <label for="scenarioSelect">Simulated sensor scenario</label>
@@ -29,8 +43,8 @@
     <p class="scenario-description" id="scenarioDescription">
       Strong impact, abrupt speed loss, and high tilt.
     </p>
-    <button class="btn-primary" id="simulateBtn">
-      Run selected scenario
+    <button class="btn-primary" id="simulateBtn" disabled>
+      Start monitoring to enable event simulation
     </button>
   </div>
 
@@ -77,19 +91,28 @@
 
 </div>
 
+<script src="js/simulated-monitor.js"></script>
 <script>
+  const { createSample } = window.RakshakDemoMonitor;
   const idle = document.getElementById("idle");
   const countdown = document.getElementById("countdown");
   const emergency = document.getElementById("emergency");
 
   const scenarioSelect = document.getElementById("scenarioSelect");
   const scenarioDescription = document.getElementById("scenarioDescription");
+  const startMonitorBtn = document.getElementById("startMonitorBtn");
+  const stopMonitorBtn = document.getElementById("stopMonitorBtn");
   const simulateBtn = document.getElementById("simulateBtn");
   const cancelSimulationBtn = document.getElementById("cancelSimulationBtn");
   const analyzeNowBtn = document.getElementById("analyzeNowBtn");
   const resetBtn = document.getElementById("resetBtn");
 
   const statusText = document.getElementById("statusText");
+  const monitorState = document.getElementById("monitorState");
+  const sampleCount = document.getElementById("sampleCount");
+  const accelerationReading = document.getElementById("accelerationReading");
+  const speedReading = document.getElementById("speedReading");
+  const tiltReading = document.getElementById("tiltReading");
   const timerEl = document.getElementById("timer");
   const emergencyStatus = document.getElementById("emergencyStatus");
   const timeline = document.getElementById("timeline");
@@ -97,6 +120,9 @@
 
   let timer = 10;
   let interval;
+  let monitorInterval;
+  let monitoringActive = false;
+  let sampleSequence = 0;
   let silent = false;
 
   const SCENARIOS = {
@@ -138,6 +164,42 @@
     scenarioDescription.textContent = SCENARIOS[scenarioSelect.value].description;
   };
 
+  function updateDemoSample() {
+    const sample = createSample(sampleSequence);
+    sampleSequence++;
+    sampleCount.textContent = String(sample.sequence);
+    accelerationReading.textContent = `${sample.accelerationG.toFixed(2)} g`;
+    speedReading.textContent = `${sample.speedKph.toFixed(1)} km/h`;
+    tiltReading.textContent = `${sample.tiltDegrees.toFixed(1)}°`;
+  }
+
+  startMonitorBtn.onclick = () => {
+    if (monitoringActive) return;
+    monitoringActive = true;
+    startMonitorBtn.disabled = true;
+    stopMonitorBtn.disabled = false;
+    simulateBtn.disabled = false;
+    simulateBtn.textContent = "Run selected simulated event";
+    statusText.textContent = "Demo monitoring active";
+    monitorState.textContent = "Active — displaying synthetic demo fluctuations only.";
+    updateDemoSample();
+    monitorInterval = setInterval(updateDemoSample, 1000);
+  };
+
+  stopMonitorBtn.onclick = () => {
+    if (!monitoringActive) return;
+    monitoringActive = false;
+    clearInterval(monitorInterval);
+    clearInterval(interval);
+    startMonitorBtn.disabled = false;
+    stopMonitorBtn.disabled = true;
+    simulateBtn.disabled = true;
+    simulateBtn.textContent = "Start monitoring to enable event simulation";
+    monitorState.textContent = "Stopped — no readings are being sampled.";
+    statusText.textContent = "Demo monitoring stopped";
+    show(idle);
+  };
+
   function show(screen) {
     idle.classList.add("hidden");
     countdown.classList.add("hidden");
@@ -158,6 +220,7 @@
   }
 
   simulateBtn.onclick = () => {
+    if (!monitoringActive) return;
     timer = 10;
     timerEl.textContent = timer;
     statusText.textContent = "Running a simulated incident countdown";
@@ -184,7 +247,7 @@
 
   cancelSimulationBtn.onclick = () => {
     clearInterval(interval);
-    statusText.textContent = "Simulation cancelled";
+    statusText.textContent = monitoringActive ? "Event simulation cancelled; demo monitoring remains active" : "Simulation cancelled";
     vibrate([100]);
     show(idle);
   };
@@ -196,7 +259,7 @@
 
   resetBtn.onclick = () => {
     clearInterval(interval);
-    statusText.textContent = "Ready to run a simulated sensor scenario";
+    statusText.textContent = monitoringActive ? "Demo monitoring active" : "Ready to run a simulated sensor scenario";
     show(idle);
   };
 
@@ -210,6 +273,7 @@
   }
 
   async function sendData() {
+    if (!monitoringActive) return;
     show(emergency);
     vibrate([500]);
     emergencyStatus.textContent = "Analyzing simulated readings — no services will be contacted";

@@ -8,6 +8,16 @@ const vm = require("node:vm");
 const { createSample } = require("./simulated-monitor");
 const { startCountdown } = require("./countdown");
 
+const geminiKey = process.env.GEMINI_API_KEY;
+const geminiModel = process.env.GEMINI_MODEL;
+process.env.GEMINI_API_KEY = "";
+process.env.GEMINI_MODEL = "";
+const backendApp = require("../../backend/server");
+if (geminiKey === undefined) delete process.env.GEMINI_API_KEY;
+else process.env.GEMINI_API_KEY = geminiKey;
+if (geminiModel === undefined) delete process.env.GEMINI_MODEL;
+else process.env.GEMINI_MODEL = geminiModel;
+
 const indexHtml = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
 const appScript = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
 
@@ -16,7 +26,7 @@ test("demo page loads app behavior from the external JavaScript file", () => {
   assert.doesNotMatch(indexHtml, /<script>\s*[\s\S]*?<\/script>/);
 });
 
-function createDemo() {
+function createDemo(fetchImpl) {
   const ids = [
     "idle", "countdown", "emergency", "scenarioSelect", "scenarioDescription",
     "startMonitorBtn", "stopMonitorBtn", "simulateBtn", "cancelSimulationBtn",
@@ -64,6 +74,7 @@ function createDemo() {
     },
     fetch: async (url, options) => {
       fetchCalls.push({ url, options });
+      if (fetchImpl) return fetchImpl(url, options);
       return {
         ok: true,
         json: async () => ({
@@ -155,4 +166,50 @@ test("stopping monitoring while countdown is active cancels the analysis", () =>
   assert.equal(demo.intervals.get(countdownId).active, false);
   assert.equal(demo.elements.simulateBtn.disabled, true);
   assert.equal(demo.fetchCalls.length, 0);
+});
+
+test("local UI countdown and analysis integrate with the backend and safe structured logs", async () => {
+  const server = backendApp.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  const backendUrl = `http://127.0.0.1:${server.address().port}/analyze`;
+  const logLines = [];
+  const originalLog = console.log;
+  console.log = (line) => logLines.push(line);
+  const demo = createDemo((url, options) => fetch(backendUrl, {
+    ...options,
+    headers: {
+      ...options.headers,
+      Origin: "http://localhost:8000",
+    },
+  }));
+
+  try {
+    demo.elements.startMonitorBtn.onclick();
+    demo.elements.simulateBtn.onclick();
+    demo.elements.cancelSimulationBtn.onclick();
+    assert.equal(demo.fetchCalls.length, 0);
+
+    demo.elements.simulateBtn.onclick();
+    demo.elements.analyzeNowBtn.onclick();
+    for (let attempt = 0; attempt < 20; attempt++) {
+      if (demo.elements.emergencyStatus.textContent.startsWith("Simulation result:")) break;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+
+    assert.equal(demo.fetchCalls.length, 1);
+    assert.equal(demo.elements.emergencyStatus.textContent, "Simulation result: CRITICAL — no services contacted");
+    const events = logLines.map((line) => JSON.parse(line));
+    assert.ok(events.some((entry) =>
+      entry.event === "analysis.completed" &&
+      entry.severity === "CRITICAL" &&
+      entry.source === "rules",
+    ));
+    assert.doesNotMatch(logLines.join("\n"), /simulation:collision|170\.63571|acceleration_mps2/);
+  } finally {
+    demo.elements.stopMonitorBtn.onclick();
+    console.log = originalLog;
+    await new Promise((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    });
+  }
 });

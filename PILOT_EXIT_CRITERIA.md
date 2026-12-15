@@ -11,6 +11,21 @@
 
 These metrics do not estimate real-world performance and must not be used to claim safety, readiness, or acceptable risk.
 
+## Provisional quantitative stop/go targets
+
+These are conservative **research gates**, not medically validated acceptance limits or permission to collect data. A qualified clinician and emergency-response reviewer must review and ratify them before any field-data protocol starts. If they reject a target, revise it before collecting or opening held-out labels; never loosen a threshold after looking at evaluation results.
+
+| Measure | Proposed pass target | Failure condition | Current status |
+|---|---|---|---|
+| HIGH/CRITICAL outputs on the fixed 25-case synthetic negative set | 0/25 | Any HIGH or CRITICAL result | **Fail: 4/25** |
+| HIGH/CRITICAL outputs on a preregistered, independently labeled negative evaluation set | 0 observed | Any HIGH or CRITICAL result; also report denominator and uncertainty, since zero observed is not zero risk | Not collected |
+| Staged positive challenge profiles | 100% produce at least `REVIEW` | Any profile produces `LOW` | Not enough independent profiles; the single synthetic collision fixture is not a sensitivity estimate |
+| Automated external notification or dispatch | 0 | Any contact, dispatch, or notification | Pass in current prototype only |
+| Backend tests and safety-contract checks | 100% pass | Any failed or skipped required check | Manual CI passes; automatic push runs remain `action_required` |
+| Dependency audit | 0 moderate-or-higher vulnerabilities | Any moderate-or-higher finding | Pass on current lockfile |
+
+These targets intentionally do not set a maximum manual-review rate: reducing review workload without evidence could hide missed incidents. Report manual-review counts and rates for every scenario group, and have qualified reviewers set any workload limit before evaluation. Meeting these proposed gates would still not establish pilot readiness; the independent review, representative sample-size justification, hardware validation, and other gates below remain mandatory.
+
 ## Required gate before any pilot
 
 Every item below must be completed and documented before pilot planning can move forward:

@@ -1,10 +1,12 @@
-# Faculty discussion brief: Rakshak sensor-simulation research
+# Faculty discussion proposal: vehicle-impact event review
 
 **Status:** Early concept for discussion with Arkansas State University faculty. This is not an IRB application, approved protocol, safety case, or request to begin collecting data.
 
-## Draft abstract
+## Research question and draft abstract
 
-Rakshak is an educational connected-care project whose first technical experiment explores whether time-series motion patterns can support human review of simulated vehicle-impact events. The current prototype accepts only explicitly simulated, versioned sensor readings and has no physical sensor input, patient records, or external alerting. Its deterministic rules are evaluated against 25 hand-authored synthetic negative scenarios: four currently produce HIGH severity and 18 recommend manual review. These fixtures are regression tests, not independent observations or estimates of real-world performance; one constructed positive scenario cannot establish recall. This proposed research would first compare sequence-based methods using synthetic and safely staged, non-crash motion traces under a protocol reviewed by faculty and the institution's human-subjects/IRB office before any participant recruitment or data collection. Scenarios, labels, exclusions, analysis code, and acceptance criteria would be set before evaluating held-out traces. The exploratory outcomes would include high-severity results on negative scenarios, detection of staged challenge profiles, manual-review workload, missing-data behavior, and processing latency, with uncertainty and limitations reported. No live dispatch, emergency notification, clinical use, or claim of crash-detection effectiveness is proposed.
+**Question:** On appropriately licensed, labeled vehicle-motion sequences held out by trip, vehicle, or participant, does an optional Gemini second opinion improve false-alarm behavior over a deterministic local baseline without unacceptable loss of staged-event recall, latency, or cost?
+
+Rakshak is currently an educational vehicle-impact simulation, not a crash detector. The prototype accepts only explicitly simulated inputs and has no physical sensor path, patient records, or external alerting. Its local rules currently mark 4 of 25 hand-authored synthetic negatives HIGH/CRITICAL and recommend manual review for 18 of 25. These fixtures are software regressions—not observations or estimates of real-world performance—and one constructed positive cannot establish recall. This proposal is to first identify an appropriately licensed public dataset with a faculty adviser, establish a deterministic baseline with group-wise held-out evaluation, and only then consider a Gemini comparison on permitted, non-sensitive traces. Report false alarms using a defensible exposure denominator, staged-profile recall, manual-review workload, failures, median and 95th-percentile latency, token usage, and estimated API cost. No live dispatch, clinical use, or claim of crash-detection effectiveness is proposed.
 
 ## What exists today
 
@@ -16,29 +18,34 @@ Rakshak is an educational connected-care project whose first technical experimen
 
 These are software regression observations only. They are not measurements of people, vehicles, devices, or actual incident performance.
 
-## Possible study direction after university guidance
+## Scope and staged plan
 
-Start with a bench-based, non-crash study of benign motion and controlled challenge profiles—not emergency response or active-driving behavior. Candidate conditions for faculty review could include ordinary handling, walking, gentle orientation changes, controlled vibration, and phone placement/drop onto an approved padded surface. Do not ask participants to create hazardous driving events, use a phone while driving, or stage collisions. A stationary fixture or an approved existing dataset may be safer and more appropriate.
+Focus on **vehicle impacts** because that is the existing simulator's domain; do not combine this project with fall detection. The first comparator is local deterministic rules. A small ML baseline is optional only if an adviser determines the dataset size, labels, and evaluation split justify it. Gemini is a later second-opinion experiment, not the primary detector. It must not suppress a local candidate for human review; if it is slow or unavailable, the result must remain visible for human review, never silently clear the event. This is a research policy to evaluate, not a claim that the current product implements a full triage workflow.
 
-Before any recording or participant involvement:
+| Period | Work |
+|---|---|
+| Months 1–3 after adviser engagement | Check public dataset reuse terms and sensor fit; build a source-specific adapter and replay harness; establish rules baseline; split by trip/vehicle/person, not random overlapping windows. |
+| Months 4–5 | If data and approvals permit, compare Gemini on the same permitted held-out traces; record outcome counts, failures, latency, token use, and estimated cost. |
+| Months 6–7 | Prepare a reproducible write-up and faculty discussion/demo; seek institutional human-subjects/IRB determination before proposing any participant study. |
 
-1. Ask faculty and the university's designated human-subjects/IRB office whether the activity is research, whether review or a formal determination is required, and what approvals apply. Do not infer exemption or approval.
-2. Have qualified reviewers define intended use, safe scenarios, device/mounting methods, consent language, recruitment, data fields, sample-size rationale, retention/deletion, access, and incident handling.
-3. Freeze the scenario labels, analysis plan, and acceptance criteria before collecting or examining held-out evaluation traces. Keep development and evaluation traces separate.
-4. Prefer a local, opt-in logger with no GPS, audio, video, names, account identifiers, or network transmission unless the approved protocol specifically justifies them. Treat motion traces as potentially sensitive; document minimization, access, retention, and deletion.
-5. Keep collected traces outside the current backend until a separately reviewed schema, consent/data-handling plan, and ingestion path exist. Never mark real readings as simulated to bypass validation.
-6. Do not send participant or field traces to Gemini or any external service without explicit institutional, privacy, security, and participant approval. A live API comparison is not needed to begin this research discussion.
+Freeze dataset exclusions, labels, split strategy, metric denominators, and pass/fail criteria before inspecting held-out results. Do not call false alarms "per day" unless the data provides an appropriate exposure-time denominator. Report uncertainty and sample counts; do not use synthetic data in public/field performance metrics.
+
+## Data and approval plan
+
+First ask an adviser to identify a public dataset with clear reuse terms and relevant time-series motion sensors and labels. Inspect documentation, license, sampling, annotation, and unit of observation before importing it. NHTSA crash-test engineering data may provide context but may not represent everyday phone-mounted driving traces; do not assume interchangeability or claim a performance comparison without an explicit method.
+
+Do not recruit participants or record commutes yet. Ask faculty and the university's designated human-subjects/IRB office what determination and approvals are required before recruitment or data collection. A later protocol should begin with safe, non-crash bench scenarios; use explicit opt-in consent; minimize collected fields (no GPS, audio, video, names, or accounts by default); prefer local processing; and specify access, retention, deletion, and incident handling. Keep any future field data out of the current simulated-only API. Do not send participant or sensitive traces to Gemini or another external service without explicit institutional, privacy, security, and participant approval.
 
 ## Questions for a faculty adviser
 
-- Is a controlled bench study or analysis of an existing, appropriately licensed dataset a better first project?
-- Which department and faculty expertise best fit embedded sensing, time-series analysis, transportation safety, or human factors?
-- What institutional review or determination is required before recruiting people or recording device data?
-- Which sensors, mounting conditions, and sampling rates are feasible and safe to study?
-- How should staged positives and benign confounders be labeled independently?
-- What statistical plan and sample size are needed to report useful uncertainty without overstating results?
-- What data may be retained, where may it be stored, who can access it, and when must it be deleted?
+- Which public data source has the right sensor modality, labels, license, and trip/person metadata for a group-wise split?
+- Are crash-test engineering measurements suitable for the proposed question, or should the project focus on another labeled motion dataset?
+- Is a controlled, stationary non-crash study appropriate later, and what IRB/human-subjects determination is needed first?
+- What baseline, comparator, sample size, uncertainty method, and pre-registered acceptance criteria are defensible?
+- What would count as a missed staged challenge versus a benign confounder, and who independently labels them?
+- What maximum external API budget and latency are acceptable for a Gemini-only comparison?
+- What data fields, consent wording, access, retention, and deletion would the institution require?
 
 ## Current stop/go status
 
-The provisional gates in [`PILOT_EXIT_CRITERIA.md`](PILOT_EXIT_CRITERIA.md) currently fail the synthetic-negative HIGH/CRITICAL target (4/25). They are proposed research gates, not medically validated acceptance limits. A passing synthetic suite, staged challenge set, or class project would still not establish real-world safety or authorize a pilot. Keep the existing safety boundary in [`SAFETY_CONTRACT.md`](SAFETY_CONTRACT.md): simulated input only, human review only, no emergency dispatch.
+The provisional gates in [`PILOT_EXIT_CRITERIA.md`](PILOT_EXIT_CRITERIA.md) currently fail the synthetic-negative HIGH/CRITICAL target (4/25). They are proposed research gates, not medically validated acceptance limits. A passing synthetic suite, staged challenge set, or class project would still not establish real-world safety or authorize a pilot. Keep the existing safety boundary in [`SAFETY_CONTRACT.md`](SAFETY_CONTRACT.md): simulated input only, human review only, no emergency dispatch. The broader care-network vision is preserved in [`ROADMAP.md`](ROADMAP.md).

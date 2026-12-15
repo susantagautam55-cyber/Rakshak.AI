@@ -2,7 +2,9 @@
 
 [![Backend workflow](https://github.com/susantagautam55-cyber/Rakshak.AI/actions/workflows/backend-tests.yml/badge.svg?branch=main)](https://github.com/susantagautam55-cyber/Rakshak.AI/actions/workflows/backend-tests.yml)
 
-Rakshak's long-term vision is a connected-care platform: help patients reach clinicians, medicine providers, hospitals, blood donors, and emergency support, with patient-controlled health information. The website and accident-detection experiment are two parts of that same vision—not integrated care services.
+Rakshak.AI's current technical focus is an educational research prototype for **simulated vehicle-impact event review**. It is not a crash detector or emergency service: no live sensors, patient records, provider integrations, or emergency dispatch are connected. The broader connected-care vision remains on the [roadmap](ROADMAP.md), but is not implemented.
+
+Read the [vehicle-impact problem statement](PROBLEM_STATEMENT.md) and [faculty research proposal](RESEARCH_BRIEF.md) for the current research question, evidence, and data/approval boundaries.
 
 ## Architecture
 

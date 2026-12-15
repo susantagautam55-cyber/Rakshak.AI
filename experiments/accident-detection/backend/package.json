@@ -8,6 +8,7 @@
     "test": "node --test test/*.test.js ../frontend/js/*.test.js",
     "simulate": "node simulate-sensors.js",
     "simulate:sequences": "node simulate-sequences.js",
+    "inspect:sequences": "node inspect-sequences.js",
     "validate": "node validate-scenarios.js",
     "check:safety": "node check-safety-contract.js"
   },

@@ -49,12 +49,13 @@ npm run check:safety
 npm run simulate
 npm run simulate -- sensorDrop
 npm run simulate:sequences -- potholeBraking
+npm run inspect:sequences -- stagedImpact
 npm run validate
 cp .env.example ../../../.env
 npm start
 ```
 
-`npm run simulate:sequences` prints six deterministic, synthetic 10-second traces at 10 Hz; pass a scenario name such as `potholeBraking` to print one. This separate research-preparation format is not accepted by the version-1 API and is not evidence of real sensor performance. See [`SEQUENCE_SIMULATOR.md`](experiments/accident-detection/backend/SEQUENCE_SIMULATOR.md) for its assumptions and limitations.
+`npm run simulate:sequences` prints six deterministic, synthetic 10-second traces at 10 Hz; pass a scenario name such as `potholeBraking` to print one. `npm run inspect:sequences` prints descriptive trace summaries only—no severity or accuracy estimate. This separate research-preparation format is not accepted by the version-1 API and is not evidence of real sensor performance. See [`SEQUENCE_SIMULATOR.md`](experiments/accident-detection/backend/SEQUENCE_SIMULATOR.md) for its assumptions and limitations.
 
 `npm run validate` prints the fixed negative-set metrics and known HIGH scenarios for CI review. It does not declare the system pilot-ready or impose a medically meaningful pass threshold.
 

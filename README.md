@@ -72,7 +72,7 @@ The sensor thresholds and confidence values are unvalidated demonstrations; conf
 
 No real patient records, location lookups, medicine requests, providers, or emergency services are connected. This project is not for real-world emergency use. If you need help now, contact your local emergency services directly.
 
-The executable invariants are in [`SAFETY_CONTRACT.md`](SAFETY_CONTRACT.md), with patterns and required API markers in [`safety-contract.json`](experiments/accident-detection/backend/safety-contract.json). See also the [sensor-test coverage table](SENSOR_TEST_COVERAGE.md), [hardware-interface draft](experiments/accident-detection/HARDWARE_INTERFACE.md), [regulatory questions](REGULATORY_NOTES.md), [security reporting policy](SECURITY.md), and [contribution safety review](CONTRIBUTING.md).
+The executable invariants are in [`SAFETY_CONTRACT.md`](SAFETY_CONTRACT.md), with patterns and required API markers in [`safety-contract.json`](experiments/accident-detection/backend/safety-contract.json). See also the [sensor-test coverage table](SENSOR_TEST_COVERAGE.md), [hardware-interface draft](experiments/accident-detection/HARDWARE_INTERFACE.md), [regulatory questions](REGULATORY_NOTES.md), [pre-arrival faculty discussion brief](RESEARCH_BRIEF.md), [security reporting policy](SECURITY.md), and [contribution safety review](CONTRIBUTING.md).
 
 ## Website deployment
 

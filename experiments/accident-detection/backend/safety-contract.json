@@ -67,7 +67,7 @@
       "pattern": "id=\"simulateBtn\" disabled"
     },
     {
-      "file": "experiments/accident-detection/frontend/index.html",
+      "file": "experiments/accident-detection/frontend/js/app.js",
       "pattern": "if\\s*\\(!monitoringActive\\)\\s*return"
     }
   ]

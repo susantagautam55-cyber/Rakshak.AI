@@ -1,0 +1,229 @@
+const { createSample } = window.RakshakDemoMonitor;
+  const { startCountdown } = window.RakshakDemoCountdown;
+  const idle = document.getElementById("idle");
+  const countdown = document.getElementById("countdown");
+  const emergency = document.getElementById("emergency");
+
+  const scenarioSelect = document.getElementById("scenarioSelect");
+  const scenarioDescription = document.getElementById("scenarioDescription");
+  const startMonitorBtn = document.getElementById("startMonitorBtn");
+  const stopMonitorBtn = document.getElementById("stopMonitorBtn");
+  const simulateBtn = document.getElementById("simulateBtn");
+  const cancelSimulationBtn = document.getElementById("cancelSimulationBtn");
+  const analyzeNowBtn = document.getElementById("analyzeNowBtn");
+  const resetBtn = document.getElementById("resetBtn");
+
+  const statusText = document.getElementById("statusText");
+  const monitorState = document.getElementById("monitorState");
+  const sampleCount = document.getElementById("sampleCount");
+  const accelerationReading = document.getElementById("accelerationReading");
+  const speedReading = document.getElementById("speedReading");
+  const tiltReading = document.getElementById("tiltReading");
+  const timerEl = document.getElementById("timer");
+  const emergencyStatus = document.getElementById("emergencyStatus");
+  const timeline = document.getElementById("timeline");
+  const resultLog = document.getElementById("resultLog");
+
+  let timer = 10;
+  let activeCountdown = null;
+  let monitorInterval;
+  let monitoringActive = false;
+  let sampleSequence = 0;
+  let silent = false;
+
+  const SCENARIOS = {
+    collision: {
+      description: "Strong impact, abrupt speed loss, and high tilt.",
+      sourceId: "simulation:collision",
+      accelerationX: 170.63571,
+      previousSpeed: 88,
+      speed: 8,
+      tilt: 68
+    },
+    hardBrake: {
+      description: "Hard braking without strong impact or high tilt.",
+      sourceId: "simulation:hard-brake",
+      accelerationX: 17.65197,
+      previousSpeed: 90,
+      speed: 28,
+      tilt: 3
+    },
+    sensorDrop: {
+      description: "Large impact while the simulated vehicle is stationary.",
+      sourceId: "simulation:sensor-drop",
+      accelerationX: 178.48103,
+      previousSpeed: 0,
+      speed: 0,
+      tilt: 87
+    },
+    pothole: {
+      description: "Moderate bump with little speed change or tilt.",
+      sourceId: "simulation:pothole",
+      accelerationX: 62.76256,
+      previousSpeed: 45,
+      speed: 43,
+      tilt: 7
+    }
+  };
+
+  scenarioSelect.onchange = () => {
+    scenarioDescription.textContent = SCENARIOS[scenarioSelect.value].description;
+  };
+
+  function updateDemoSample() {
+    const sample = createSample(sampleSequence);
+    sampleSequence++;
+    sampleCount.textContent = String(sample.sequence);
+    accelerationReading.textContent = `${sample.accelerationG.toFixed(2)} g`;
+    speedReading.textContent = `${sample.speedKph.toFixed(1)} km/h`;
+    tiltReading.textContent = `${sample.tiltDegrees.toFixed(1)}°`;
+  }
+
+  startMonitorBtn.onclick = () => {
+    if (monitoringActive) return;
+    monitoringActive = true;
+    startMonitorBtn.disabled = true;
+    stopMonitorBtn.disabled = false;
+    simulateBtn.disabled = false;
+    simulateBtn.textContent = "Run selected simulated event";
+    statusText.textContent = "Demo monitoring active";
+    monitorState.textContent = "Active — displaying synthetic demo fluctuations only.";
+    updateDemoSample();
+    monitorInterval = setInterval(updateDemoSample, 1000);
+  };
+
+  stopMonitorBtn.onclick = () => {
+    if (!monitoringActive) return;
+    monitoringActive = false;
+    clearInterval(monitorInterval);
+    activeCountdown?.cancel();
+    activeCountdown = null;
+    startMonitorBtn.disabled = false;
+    stopMonitorBtn.disabled = true;
+    simulateBtn.disabled = true;
+    simulateBtn.textContent = "Start monitoring to enable event simulation";
+    monitorState.textContent = "Stopped — no readings are being sampled.";
+    statusText.textContent = "Demo monitoring stopped";
+    show(idle);
+  };
+
+  function show(screen) {
+    idle.classList.add("hidden");
+    countdown.classList.add("hidden");
+    emergency.classList.add("hidden");
+    screen.classList.remove("hidden");
+  }
+
+  function speak(text) {
+    if (silent || !("speechSynthesis" in window)) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.95;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  }
+
+  function vibrate(pattern) {
+    if ("vibrate" in navigator) navigator.vibrate(pattern);
+  }
+
+  simulateBtn.onclick = () => {
+    if (!monitoringActive) return;
+    activeCountdown?.cancel();
+    timer = 10;
+    timerEl.textContent = timer;
+    statusText.textContent = "Running a simulated incident countdown";
+    show(countdown);
+
+    speak("This is a sensor simulation. You can cancel or run the demo analysis.");
+    vibrate([200,100,200]);
+
+    activeCountdown = startCountdown({
+      seconds: timer,
+      onTick: (remaining) => {
+        timer = remaining;
+        timerEl.textContent = timer;
+        if (timer === 5) {
+          speak("Five seconds remain in the simulation. You can still cancel.");
+        }
+      },
+      onComplete: () => {
+        activeCountdown = null;
+        speak("Simulation countdown complete. Running the local analysis.");
+        sendData();
+      },
+    });
+  };
+
+  cancelSimulationBtn.onclick = () => {
+    activeCountdown?.cancel();
+    activeCountdown = null;
+    statusText.textContent = monitoringActive ? "Event simulation cancelled; demo monitoring remains active" : "Simulation cancelled";
+    vibrate([100]);
+    show(idle);
+  };
+
+  analyzeNowBtn.onclick = () => {
+    activeCountdown?.cancel();
+    activeCountdown = null;
+    sendData();
+  };
+
+  resetBtn.onclick = () => {
+    activeCountdown?.cancel();
+    activeCountdown = null;
+    statusText.textContent = monitoringActive ? "Demo monitoring active" : "Ready to run a simulated sensor scenario";
+    show(idle);
+  };
+
+  function alertBystander() {
+    speak("This is only a simulation. In a real emergency, contact your local emergency services directly.");
+  }
+
+  function toggleSilent() {
+    silent = !silent;
+    statusText.textContent = silent ? "Silent mode enabled" : "Silent mode disabled";
+  }
+
+  async function sendData() {
+    if (!monitoringActive) return;
+    show(emergency);
+    vibrate([500]);
+    emergencyStatus.textContent = "Analyzing simulated readings — no services will be contacted";
+
+    try {
+      const scenario = SCENARIOS[scenarioSelect.value];
+      const res = await fetch("http://localhost:3000/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          schema_version: 1,
+          timestamp: new Date().toISOString(),
+          acceleration_mps2: { x: scenario.accelerationX, y: 0, z: 0 },
+          previous_speed_kph: scenario.previousSpeed,
+          speed_kph: scenario.speed,
+          tilt_degrees: scenario.tilt,
+          source_id: scenario.sourceId,
+          is_simulated: true
+        })
+      });
+
+      if (!res.ok) throw new Error(`Analysis failed (${res.status})`);
+      const { analysis, safety } = await res.json();
+      if (!analysis || !safety) throw new Error("Analysis response was incomplete");
+
+      emergencyStatus.textContent = `Simulation result: ${analysis.severity} — no services contacted`;
+      timeline.textContent = "Simulated sensor event · Analysis complete · No emergency services contacted";
+      resultLog.textContent = [
+        `Reasoning: ${analysis.reasoning}`,
+        `Next step: ${analysis.recommendedAction}`,
+        `Confidence: ${Math.round(analysis.confidence * 100)}% (${safety.confidenceNote})`,
+        `Analysis source: ${analysis.source}`,
+        "No alert was sent or dispatched."
+      ].join("\n\n");
+
+    } catch {
+      emergencyStatus.textContent = "Analysis backend unavailable — no services were contacted";
+      timeline.textContent = "Simulation could not be analyzed · No emergency services contacted";
+      resultLog.textContent = "This demo is not an emergency service. Contact your local emergency number if you need help.";
+    }
+  }

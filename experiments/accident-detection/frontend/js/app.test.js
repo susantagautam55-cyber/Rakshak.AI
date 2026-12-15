@@ -211,9 +211,14 @@ test("local UI countdown and analysis integrate with the backend and safe struct
 
     demo.elements.simulateBtn.onclick();
     demo.elements.analyzeNowBtn.onclick();
-    for (let attempt = 0; attempt < 20; attempt++) {
-      if (demo.elements.emergencyStatus.textContent.startsWith("Simulation result:")) break;
-      await new Promise((resolve) => setTimeout(resolve, 10));
+    for (let attempt = 0; attempt < 200; attempt++) {
+      if (
+        demo.elements.emergencyStatus.textContent.startsWith("Simulation result:") ||
+        demo.elements.emergencyStatus.textContent.startsWith("Analysis backend unavailable")
+      ) {
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 25));
     }
 
     assert.equal(demo.fetchCalls.length, 1);

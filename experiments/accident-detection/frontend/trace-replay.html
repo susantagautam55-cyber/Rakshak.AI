@@ -20,6 +20,7 @@
     <select id="traceScenario"></select>
     <p id="traceDescription" class="monitor-explanation"></p>
     <p id="traceLabel" class="scenario-label"></p>
+    <p id="traceEventMarkers" class="chart-units" role="status"></p>
     <div class="replay-controls">
       <button class="btn-primary" id="playTraceBtn" type="button">Replay trace</button>
       <button class="btn-secondary" id="pauseTraceBtn" type="button" disabled>Pause</button>
@@ -54,7 +55,7 @@
     <h2 id="orientationHeading">Device-frame orientation</h2>
     <p class="chart-units">degrees · roll and pitch use randomized synthetic orientation</p>
     <svg id="orientationChart" class="trace-chart" viewBox="0 0 900 210" role="img" aria-label="Synthetic roll and pitch orientation over time"></svg>
-    <p class="chart-legend"><span class="legend-roll">Roll</span><span class="legend-pitch">Pitch</span><span class="legend-cursor">Replay position</span></p>
+    <p class="chart-legend"><span class="legend-roll">Roll</span><span class="legend-pitch">Pitch</span><span class="legend-peak">Peak impact</span><span class="legend-stillness">Post-peak low-speed window</span><span class="legend-cursor">Replay position</span></p>
   </section>
 
   <section class="card" aria-labelledby="sampleHeading">
@@ -70,6 +71,7 @@
   <p class="replay-limitations">The displayed scenario labels are assigned by the synthetic fixture author. Charts and pattern labels are for trace inspection only; no LOW, REVIEW, HIGH, or CRITICAL decision is calculated. Noise and motion profiles are not calibrated to hardware and are not performance evidence.</p>
 </main>
 <script src="../backend/sequence-scenarios.js"></script>
+<script src="js/sequence-retry-queue.js"></script>
 <script src="js/trace-replay.js"></script>
 </body>
 </html>

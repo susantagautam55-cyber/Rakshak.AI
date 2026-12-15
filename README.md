@@ -4,7 +4,7 @@
 
 Rakshak.AI's current technical focus is an educational research prototype for **simulated vehicle-impact event review**. It is not a crash detector or emergency service: no live sensors, patient records, provider integrations, or emergency dispatch are connected. The broader connected-care vision remains on the [roadmap](ROADMAP.md), but is not implemented.
 
-Read the [vehicle-impact problem statement](PROBLEM_STATEMENT.md), [faculty research proposal](RESEARCH_BRIEF.md), and [draft data-collection protocol](DATA_COLLECTION_PROTOCOL.md) for the research question, current evidence, and approval boundaries.
+Read the [vehicle-impact problem statement](PROBLEM_STATEMENT.md), [faculty research proposal](RESEARCH_BRIEF.md), [technical discussion paper](A_STATE_TECHNICAL_REPORT.md), [10-slide program pitch](PITCH_DECK_THROWN_TO_THE_WOLVES_EPICENTERU.md), and [draft data-collection protocol](DATA_COLLECTION_PROTOCOL.md) for the research question, current evidence, and approval boundaries.
 
 **Quick links:** [Research brief](RESEARCH_BRIEF.md) · [Local demo runbook](DEMO_RUNBOOK.md) · [GitHub Pages demo](https://susantagautam55-cyber.github.io/Rakshak.AI/)
 
@@ -65,6 +65,7 @@ npm run simulate
 npm run simulate -- sensorDrop
 npm run simulate:sequences -- potholeBraking
 npm run inspect:sequences -- stagedImpact
+npm run benchmark:sequence
 npm run validate
 cp .env.example ../../../.env
 npm start
@@ -72,7 +73,11 @@ npm start
 
 `npm run simulate:sequences` prints six deterministic, synthetic 10-second traces at 10 Hz; pass a scenario name such as `potholeBraking` to print one. `npm run inspect:sequences` prints descriptive trace summaries only. The separate local `POST /analyze-sequence` endpoint and replay button report heuristic pattern labels for synthetic fixtures, never severity or dispatch. It accepts only strict generated-sequence metadata, 10–50 Hz, 1–30 seconds, and explicitly simulated samples; its 256 KB body limit fits the maximum generated trace. These sequences and randomized variations are not real-sensor performance evidence. See [`SEQUENCE_SIMULATOR.md`](experiments/accident-detection/backend/SEQUENCE_SIMULATOR.md) for assumptions and limitations.
 
-`npm run validate` prints the fixed negative-set metrics and one constructed collision challenge. It exits nonzero if the pinned synthetic regression baseline changes, so CI requires review of changes; the constructed challenge is not a recall estimate, and this is not a pilot-readiness or medically meaningful pass threshold.
+`npm run benchmark:sequence` measures offline `analyzeSequence` timing on a generated 50 Hz / 30-second trace; it makes no network requests and reports environment-specific microbenchmark figures, not accuracy or device performance. There is no `benchmark:public` command or public-data false-positive result yet: dataset source, label, and reuse terms have not been verified for both road anomalies and physical phone drops. Do not treat generated profiles as public measurements.
+
+The sequence replay page plots aligned acceleration, speed, and orientation traces, marks peak acceleration and the post-peak low-speed interval, and can temporarily queue up to eight generated traces in page memory if the local API is unavailable. The queue retries when connectivity returns and is cleared by a page reload; it does not use browser storage or accept public/participant data.
+
+`npm run validate` prints the fixed negative-set metrics and one constructed collision challenge. It exits nonzero if the pinned synthetic regression baseline changes, so CI requires review of changes; the constructed challenge is not a recall estimate, and this is not a pilot-readiness or medically meaningful pass threshold. The backend tests also exercise seeded 3D mounting rotations and malformed sequence boundaries; these verify math and input handling, not hardware generalization.
 
 The backend's browser-origin allowlist defaults to `http://localhost:8000,http://127.0.0.1:8000`; set `CORS_ALLOWED_ORIGINS` in `.env` to a comma-separated list when using another local frontend origin. This is a browser-origin restriction, not authentication or authorization.
 

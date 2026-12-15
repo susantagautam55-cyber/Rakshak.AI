@@ -4,7 +4,12 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
-const { SEQUENCE_SCENARIOS, generateSequence } = require("../../backend/sequence-scenarios");
+const {
+  SEQUENCE_LIMITATIONS,
+  SEQUENCE_SCENARIOS,
+  generateSequence,
+} = require("../../backend/sequence-scenarios");
+const retryQueueModule = require("./sequence-retry-queue");
 const { initialize } = require("./trace-replay");
 
 const pagePath = path.join(__dirname, "../trace-replay.html");
@@ -38,13 +43,18 @@ function createReplay(fetchImpl = async () => ({
       pattern: "low_motion_pattern",
       features: { peakAccelerationMps2: 0.4 },
     },
-    safety: { automatedDispatch: false },
+    safety: {
+      automatedDispatch: false,
+      notificationSent: false,
+      dataPersisted: false,
+    },
   }),
 })) {
   const ids = [
     "traceScenario",
     "traceDescription",
     "traceLabel",
+    "traceEventMarkers",
     "playTraceBtn",
     "pauseTraceBtn",
     "downloadTraceBtn",
@@ -79,7 +89,11 @@ function createReplay(fetchImpl = async () => ({
       return id;
     },
   };
-  initialize(document, { SEQUENCE_SCENARIOS, generateSequence }, browser);
+  initialize(document, {
+    SEQUENCE_SCENARIOS,
+    SEQUENCE_LIMITATIONS,
+    generateSequence,
+  }, browser, retryQueueModule);
   return { elements, pendingFrames };
 }
 
@@ -99,6 +113,7 @@ test("replay renders the generated trace and updates plots when scrubbing", () =
   assert.equal(elements.traceScenario.children.length, 6);
   assert.equal(elements.traceLabel.textContent, "Synthetic label: negative · normal motion · seed 104729");
   assert.equal(elements.sampleTime.textContent, "0.00 s (sample 1/100)");
+  assert.match(elements.traceEventMarkers.textContent, /Peak impact marker:/);
   assert.equal(elements.accelerationChart.children.some(({ attributes }) =>
     attributes.class === "trace-series trace-series-acceleration",
   ), true);
@@ -117,6 +132,12 @@ test("replay renders the generated trace and updates plots when scrubbing", () =
   ), true);
   assert.equal(elements.orientationChart.children.some(({ attributes }) =>
     attributes.class === "trace-series trace-series-pitch",
+  ), true);
+  assert.equal(elements.accelerationChart.children.some(({ attributes }) =>
+    attributes.class === "trace-peak-marker",
+  ), true);
+  assert.equal(elements.speedChart.children.some(({ attributes }) =>
+    attributes.class === "post-peak-stillness-window",
   ), true);
 });
 
@@ -147,7 +168,11 @@ test("replay explicitly posts the selected simulated trace and shows pattern-onl
           pattern: "staged_impact_like_pattern",
           features: { speedDropKph: 64.9 },
         },
-        safety: { automatedDispatch: false },
+        safety: {
+          automatedDispatch: false,
+          notificationSent: false,
+          dataPersisted: false,
+        },
       }),
     };
   });
@@ -167,7 +192,7 @@ test("replay explicitly posts the selected simulated trace and shows pattern-onl
   assert.equal(replay.elements.analyzeTraceBtn.disabled, false);
 });
 
-test("replay reports unavailable local sequence analysis without a result", async () => {
+test("replay queues unavailable local sequence analysis without claiming a result", async () => {
   const replay = createReplay(async () => {
     throw new TypeError("fetch failed");
   });
@@ -175,6 +200,7 @@ test("replay reports unavailable local sequence analysis without a result", asyn
   await replay.elements.analyzeTraceBtn.onclick();
 
   assert.match(replay.elements.sequenceAnalysisStatus.textContent, /analysis unavailable/);
-  assert.equal(replay.elements.sequenceAnalysisFeatures.textContent, "No result.");
+  assert.match(replay.elements.sequenceAnalysisFeatures.textContent, /retried when connectivity returns/);
+  assert.match(replay.elements.sequenceAnalysisFeatures.textContent, /not saved across page reloads/);
   assert.equal(replay.elements.analyzeTraceBtn.disabled, false);
 });

@@ -256,6 +256,8 @@ button:disabled {
 
 .legend-roll { color: #b39ddb; }
 .legend-pitch { color: #81c784; }
+.legend-peak { color: #ff6b6b; }
+.legend-stillness { color: #9dcaff; }
 .legend-cursor { color: #ff6b6b; }
 
 .selected-sample {

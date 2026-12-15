@@ -162,3 +162,27 @@ test("sequence endpoint accepts a maximum-size trace and rejects oversized JSON"
   assert.equal(oversized.status, 413);
   assert.match(oversized.headers.get("content-type"), /application\/json/);
 });
+
+test("sequence endpoint applies its request rate limit", async () => {
+  const sequence = generateSequence("normalMotion", {
+    sampleRateHz: 10,
+    durationSeconds: 1,
+  });
+  let rateLimited = false;
+  const originalLog = console.log;
+  console.log = () => {};
+  try {
+    for (let requestNumber = 0; requestNumber < 40 && !rateLimited; requestNumber++) {
+      const response = await fetch(`${baseUrl}/analyze-sequence`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(sequence),
+      });
+      if (response.status === 429) rateLimited = true;
+      else assert.equal(response.status, 200);
+    }
+  } finally {
+    console.log = originalLog;
+  }
+  assert.equal(rateLimited, true);
+});

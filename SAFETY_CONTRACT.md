@@ -11,6 +11,7 @@ This contract applies to the website and the accident-detection experiment. It i
 5. No prototype page may claim that an emergency service was contacted, that help is on the way, or that a medical profile is active.
 6. Both analysis endpoints are local-demo-only. Browser origins default to `http://localhost:8000` and `http://127.0.0.1:8000` and can be configured with `CORS_ALLOWED_ORIGINS`; this is not authentication or authorization. The backend binds to loopback by default. Sequence requests are capped at 256 KB and 30 requests per 15 minutes.
 7. Browser monitoring is synthetic and begins only after the user activates it. It must not access physical device sensor APIs, run event detection over the synthetic signal, or send periodic readings to the backend. A selected demo event is submitted only after the user explicitly starts its simulation.
+8. The sequence replay's retry queue may hold only strictly shaped generated synthetic traces, keeps at most eight entries in page memory, and never writes to localStorage, IndexedDB, or a server-side store. A queued trace is retried only after the browser reports connectivity; page reload discards it. Public and participant data must not be relabeled as simulated or submitted through this queue.
 
 ## Enforcement
 

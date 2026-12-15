@@ -94,6 +94,41 @@ test("sensor readings reject invalid timestamps, vectors, and physical ranges", 
   );
 });
 
+test("snapshot validation rejects non-finite and malformed fuzzed readings", () => {
+  const original = SCENARIOS.collision.reading;
+  const mutations = [
+    (reading) => { reading.acceleration_mps2.x = NaN; },
+    (reading) => { reading.acceleration_mps2.y = Infinity; },
+    (reading) => { reading.acceleration_mps2.z = -Infinity; },
+    (reading) => { delete reading.acceleration_mps2.y; },
+    (reading) => { reading.acceleration_mps2 = [1, 2, 3]; },
+    (reading) => { reading.previous_speed_kph = -0.01; },
+    (reading) => { reading.speed_kph = 350.01; },
+    (reading) => { reading.tilt_degrees = NaN; },
+    (reading) => { reading.timestamp = "2026-99-99T25:61:61Z"; },
+  ];
+
+  for (const mutate of mutations) {
+    const candidate = structuredClone(original);
+    mutate(candidate);
+    assert.throws(
+      () => validateSensorReading(candidate),
+      (error) => error instanceof TypeError || error instanceof RangeError,
+    );
+  }
+});
+
+test("snapshot validator accepts speed boundary values", () => {
+  for (const speedKph of [0, 350]) {
+    const reading = {
+      ...SCENARIOS.hardBrake.reading,
+      previous_speed_kph: speedKph,
+      speed_kph: speedKph,
+    };
+    assert.doesNotThrow(() => validateSensorReading(reading));
+  }
+});
+
 test("Gemini structured analysis accepts the documented shape and forces manual review", () => {
   const result = parseGeminiAnalysis(JSON.stringify({
     severity: "REVIEW",

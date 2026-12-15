@@ -114,6 +114,42 @@ function circularDeltaDegrees(start, end) {
   return ((end - start + 540) % 360) - 180;
 }
 
+function orientationMatrix(orientation) {
+  const roll = orientation.roll * Math.PI / 180;
+  const pitch = orientation.pitch * Math.PI / 180;
+  const yaw = orientation.yaw * Math.PI / 180;
+  const cr = Math.cos(roll);
+  const sr = Math.sin(roll);
+  const cp = Math.cos(pitch);
+  const sp = Math.sin(pitch);
+  const cy = Math.cos(yaw);
+  const sy = Math.sin(yaw);
+
+  return [
+    [cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+    [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+    [-sp, cp * sr, cp * cr],
+  ];
+}
+
+function rotateToWorldFrame(sample) {
+  const matrix = orientationMatrix(sample.orientation_degrees);
+  const vector = sample.acceleration_mps2;
+  return [
+    matrix[0][0] * vector.x + matrix[1][0] * vector.y + matrix[2][0] * vector.z,
+    matrix[0][1] * vector.x + matrix[1][1] * vector.y + matrix[2][1] * vector.z,
+    matrix[0][2] * vector.x + matrix[1][2] * vector.y + matrix[2][2] * vector.z,
+  ];
+}
+
+function median(values) {
+  const sorted = [...values].sort((left, right) => left - right);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2
+    ? sorted[middle]
+    : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
 function describeSequence(sequence) {
   validateSequence(sequence);
   const first = sequence.samples[0];
@@ -121,17 +157,37 @@ function describeSequence(sequence) {
   let peakAccelerationMagnitude = -Infinity;
   let peakAccelerationTimeMs = null;
   let speedAtPeakAccelerationKph = null;
+  let peakJerkMps3 = 0;
+  let peakJerkTimeMs = null;
+  const worldAcceleration = sequence.samples.map(rotateToWorldFrame);
+  const baselineSamples = worldAcceleration.slice(
+    0,
+    Math.min(sequence.sample_rate_hz, worldAcceleration.length),
+  );
+  const baselineAcceleration = [0, 1, 2].map((axis) =>
+    median(baselineSamples.map((sample) => sample[axis])),
+  );
+  const dynamicAcceleration = worldAcceleration.map((sample) =>
+    sample.map((value, axis) => value - baselineAcceleration[axis]),
+  );
 
-  for (const sample of sequence.samples) {
-    const magnitude = Math.hypot(
-      sample.acceleration_mps2.x,
-      sample.acceleration_mps2.y,
-      sample.acceleration_mps2.z,
-    );
+  for (const [index, sample] of sequence.samples.entries()) {
+    const magnitude = Math.hypot(...dynamicAcceleration[index]);
     if (magnitude > peakAccelerationMagnitude) {
       peakAccelerationMagnitude = magnitude;
       peakAccelerationTimeMs = sample.time_ms;
       speedAtPeakAccelerationKph = sample.speed_kph;
+    }
+    if (index > 0) {
+      const previous = dynamicAcceleration[index - 1];
+      const elapsedSeconds = (sample.time_ms - sequence.samples[index - 1].time_ms) / 1000;
+      const jerk = Math.hypot(...dynamicAcceleration[index].map((value, axis) =>
+        value - previous[axis],
+      )) / elapsedSeconds;
+      if (jerk > peakJerkMps3) {
+        peakJerkMps3 = jerk;
+        peakJerkTimeMs = sample.time_ms;
+      }
     }
   }
 
@@ -144,6 +200,10 @@ function describeSequence(sequence) {
     peak_acceleration_mps2: Number(peakAccelerationMagnitude.toFixed(3)),
     peak_acceleration_time_ms: peakAccelerationTimeMs,
     speed_at_peak_acceleration_kph: speedAtPeakAccelerationKph,
+    peak_jerk_mps3: Number(peakJerkMps3.toFixed(3)),
+    peak_jerk_time_ms: peakJerkTimeMs,
+    baseline_acceleration_mps2: Number(Math.hypot(...baselineAcceleration).toFixed(3)),
+    acceleration_baseline_removed: true,
     initial_speed_kph: first.speed_kph,
     final_speed_kph: last.speed_kph,
     speed_change_kph: Number((last.speed_kph - first.speed_kph).toFixed(3)),
@@ -159,18 +219,16 @@ function describeSequence(sequence) {
   };
 }
 
-function median(values) {
-  const sorted = [...values].sort((left, right) => left - right);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2
-    ? sorted[middle]
-    : (sorted[middle - 1] + sorted[middle]) / 2;
-}
-
 function orientationDeltaDegrees(start, end) {
-  return Math.hypot(...ORIENTATION_AXES.map((axis) =>
-    circularDeltaDegrees(start[axis], end[axis]),
-  ));
+  const startMatrix = orientationMatrix(start);
+  const endMatrix = orientationMatrix(end);
+  const traceRelativeRotation = startMatrix.reduce((sum, row, rowIndex) =>
+    sum + row.reduce((rowSum, value, columnIndex) =>
+      rowSum + value * endMatrix[rowIndex][columnIndex],
+    0),
+  0);
+  return Math.acos(Math.max(-1, Math.min(1, (traceRelativeRotation - 1) / 2))) *
+    180 / Math.PI;
 }
 
 function analyzeSequence(sequence) {
@@ -196,24 +254,19 @@ function analyzeSequence(sequence) {
   const postPeakStillnessRatio = postPeak.length
     ? postPeak.filter(({ speed_kph }) => speed_kph <= 5).length / postPeak.length
     : 0;
-  const baselineOrientation = Object.fromEntries(ORIENTATION_AXES.map((axis) => [
-    axis,
-    median(baseline.map(({ orientation_degrees }) => orientation_degrees[axis])),
-  ]));
-  const finalOrientation = Object.fromEntries(ORIENTATION_AXES.map((axis) => [
-    axis,
-    median(tail.map(({ orientation_degrees }) => orientation_degrees[axis])),
-  ]));
-  const persistentOrientationChangeDegrees = orientationDeltaDegrees(
-    baselineOrientation,
-    finalOrientation,
-  );
+  const baselineOrientation = samples[0].orientation_degrees;
+  const persistentOrientationChangeDegrees = median(tail.map(({ orientation_degrees }) =>
+    orientationDeltaDegrees(baselineOrientation, orientation_degrees),
+  ));
   const peakOrientationExcursionDegrees = Math.max(...samples.map(({ orientation_degrees }) =>
     orientationDeltaDegrees(baselineOrientation, orientation_degrees),
   ));
   const features = {
     peakAccelerationMps2: summary.peak_acceleration_mps2,
     peakAccelerationTimeMs: summary.peak_acceleration_time_ms,
+    peakJerkMps3: summary.peak_jerk_mps3,
+    peakJerkTimeMs: summary.peak_jerk_time_ms,
+    baselineAccelerationMps2: summary.baseline_acceleration_mps2,
     speedDropKph: Number(speedDropKph.toFixed(2)),
     postPeakStillnessRatio: Number(postPeakStillnessRatio.toFixed(3)),
     peakOrientationExcursionDegrees: Number(peakOrientationExcursionDegrees.toFixed(2)),

@@ -5,10 +5,11 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/*.test.js ../frontend/js/*.test.js",
+    "test": "node --test test/*.test.js test/fuzz.test.js ../frontend/js/*.test.js",
     "simulate": "node simulate-sensors.js",
     "simulate:sequences": "node simulate-sequences.js",
     "inspect:sequences": "node inspect-sequences.js",
+    "benchmark:sequence": "node --expose-gc benchmark-sequence.js",
     "validate": "node validate-scenarios.js",
     "check:safety": "node check-safety-contract.js"
   },

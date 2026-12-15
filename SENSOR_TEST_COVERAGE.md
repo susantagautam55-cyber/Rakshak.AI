@@ -63,10 +63,33 @@ The separate sequence path validates `sequence_format: "rakshak.synthetic-sensor
 |---|---:|---|---|
 | Fixed generated profiles | 6 | Each maps to its expected heuristic pattern label | Consistency with six constructed examples only |
 | Seed/rate/duration perturbations | 600 (100 per profile) | Expected label for 8–30 s windows; `insufficient_context` below 8 s | Deterministic stress regression, not independent data or generalization evidence |
+| Orientation and baseline features | Staged-impact trace with a device-frame gravity vector and a fixed mounting-yaw rotation | Peak acceleration and jerk remain stable after world-frame rotation and baseline subtraction | Constructed math regression only; not a sensor-fusion validation |
+| Randomized 3D mounting invariance | 360 fixed-seed roll/pitch/yaw rotations across stagedImpact, potholeBraking, and phoneDrop | Expected pattern, peak acceleration, jerk, and persistent orientation features remain stable | Mathematical transformation test only; not hardware validation |
+| Fuzz and yaw wraparound | Duplicate/decreasing timestamps, NaN/Infinity, 179° to -179° yaw | Invalid samples rejected; relative yaw change remains near 2° | Input-boundary behavior only |
 | Maximum sequence request | 1,500 samples (50 Hz × 30 s) | Accepted under 256 KB | Schema/body-limit coverage only |
 | Non-simulated, malformed, or oversized requests | Route test cases | Rejected with HTTP 400 or 413 | Input-boundary behavior only |
+| Offline retry queue | Generated traces only | In-memory, max 8; replayed on `online`; rejects non-simulated payloads | Browser behavior test only; no durable storage |
 
 Pattern names such as `staged_impact_like_pattern` describe resemblance to invented generator profiles. They are not crash classifications, severity judgments, false-positive rates, recall, or evidence that random seeds represent real-world variation.
+
+## Offline rule-engine microbenchmark
+
+Command: `npm run benchmark:sequence` in the backend directory. This uses a locally generated staged-impact trace at 50 Hz for 30 seconds (1,500 samples), performs 20 warmups and 200 measured calls to `analyzeSequence`, and makes no network requests.
+
+| Environment / measurement | Result |
+|---|---:|
+| Node.js runtime | v26.13.0 |
+| Median analysis latency | 1.1918 ms |
+| 95th percentile latency | 3.5915 ms |
+| Mean latency | 1.6108 ms |
+| Maximum observed latency | 10.3630 ms |
+| Process heap delta over the measured batch | 6,019,240 bytes |
+
+This is one isolated local synthetic microbenchmark run after world-frame rotation, baseline subtraction, and jerk calculation. It is not a production or device guarantee. Heap delta includes runtime/GC noise and is not per-call allocation. Timing varies by machine and load; rerun the command to reproduce on another environment. It says nothing about classification accuracy.
+
+## Public-dataset evaluation status
+
+No public dataset adapter, public-data `benchmark:public` command, or real-hardware false-positive rate is reported. The available repository-search results and this execution environment did not provide verifiable, well-documented CSV sources for both road anomalies and physical phone drops, with sensor fields, labels, and reuse terms suitable for this exact evaluation. A fall-while-carrying-a-phone dataset is not a phone-drop dataset, and generated `phoneDrop` profiles are not public measurements. Do not treat either as a substitute. Keep the synthetic-only API strict; add a separate, source-specific offline adapter only after the datasets and their licenses/label semantics are verified.
 
 ## Rules versus Gemini
 

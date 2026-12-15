@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Rakshak — Synthetic Trace Replay</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="../../../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/main.css" />
+</head>
+
+<body>
+<main class="app replay-app">
+  <p><a class="replay-back-link" href="index.html">Back to sensor simulation</a></p>
+  <h1>Synthetic trace replay</h1>
+  <p class="safety-notice">Synthetic data only. This viewer does not access device sensors, call the backend, classify events, or contact anyone.</p>
+
+  <section class="card" aria-labelledby="traceControlsHeading">
+    <h2 id="traceControlsHeading">Choose a generated scenario</h2>
+    <label for="traceScenario">Scenario</label>
+    <select id="traceScenario"></select>
+    <p id="traceDescription" class="monitor-explanation"></p>
+    <p id="traceLabel" class="scenario-label"></p>
+    <div class="replay-controls">
+      <button class="btn-primary" id="playTraceBtn" type="button">Replay trace</button>
+      <button class="btn-secondary" id="pauseTraceBtn" type="button" disabled>Pause</button>
+      <button class="btn-secondary" id="downloadTraceBtn" type="button">Download synthetic JSON</button>
+    </div>
+    <label for="tracePosition">Trace position</label>
+    <input id="tracePosition" type="range" min="0" max="99" value="0" />
+    <p id="traceStatus" class="monitor-state" role="status" aria-live="polite">Ready — no analysis is running.</p>
+  </section>
+
+  <section class="card replay-chart-card" aria-labelledby="accelerationHeading">
+    <h2 id="accelerationHeading">Acceleration magnitude</h2>
+    <p class="chart-units">m/s² · constructed synthetic values</p>
+    <svg id="accelerationChart" class="trace-chart" viewBox="0 0 900 210" role="img" aria-label="Synthetic acceleration magnitude over time"></svg>
+  </section>
+
+  <section class="card replay-chart-card" aria-labelledby="speedHeading">
+    <h2 id="speedHeading">Simulated speed</h2>
+    <p class="chart-units">km/h · not GPS or a measured speed source</p>
+    <svg id="speedChart" class="trace-chart" viewBox="0 0 900 210" role="img" aria-label="Synthetic simulated speed over time"></svg>
+  </section>
+
+  <section class="card replay-chart-card" aria-labelledby="orientationHeading">
+    <h2 id="orientationHeading">Device-frame orientation</h2>
+    <p class="chart-units">degrees · roll and pitch use randomized synthetic orientation</p>
+    <svg id="orientationChart" class="trace-chart" viewBox="0 0 900 210" role="img" aria-label="Synthetic roll and pitch orientation over time"></svg>
+    <p class="chart-legend"><span class="legend-roll">Roll</span><span class="legend-pitch">Pitch</span><span class="legend-cursor">Replay position</span></p>
+  </section>
+
+  <section class="card" aria-labelledby="sampleHeading">
+    <h2 id="sampleHeading">Selected sample</h2>
+    <dl class="reading-grid selected-sample" aria-live="polite">
+      <div><dt>Time</dt><dd id="sampleTime">—</dd></div>
+      <div><dt>Acceleration x/y/z</dt><dd id="sampleAcceleration">—</dd></div>
+      <div><dt>Speed</dt><dd id="sampleSpeed">—</dd></div>
+      <div><dt>Roll / pitch / yaw</dt><dd id="sampleOrientation">—</dd></div>
+    </dl>
+  </section>
+
+  <p class="replay-limitations">The displayed labels are assigned by the synthetic fixture author. Charts are for trace inspection only; no LOW, REVIEW, HIGH, or CRITICAL decision is calculated. Noise and motion profiles are not calibrated to hardware and are not performance evidence.</p>
+</main>
+<script src="../backend/sequence-scenarios.js"></script>
+<script src="js/trace-replay.js"></script>
+</body>
+</html>

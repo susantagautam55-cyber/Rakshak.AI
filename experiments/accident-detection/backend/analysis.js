@@ -161,9 +161,12 @@ function analyzeWithRules(readings) {
 }
 
 function parseGeminiAnalysis(text) {
+  const jsonText = typeof text === "string"
+    ? text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")
+    : text;
   let result;
   try {
-    result = JSON.parse(text);
+    result = JSON.parse(jsonText);
   } catch {
     throw new TypeError("Gemini response was not valid JSON");
   }
@@ -190,7 +193,7 @@ function parseGeminiAnalysis(text) {
     severity: result.severity,
     confidence: result.confidence,
     reasoning: result.reasoning.trim(),
-    recommendedAction: "MANUAL_REVIEW",
+    recommendedAction: result.severity === "LOW" ? "NO_AUTOMATED_ACTION" : "MANUAL_REVIEW",
   };
 }
 

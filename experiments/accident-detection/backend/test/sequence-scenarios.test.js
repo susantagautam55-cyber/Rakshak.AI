@@ -1,7 +1,10 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const path = require("node:path");
 const test = require("node:test");
+const vm = require("node:vm");
 const { validateSensorReading } = require("../analysis");
 const {
   SEQUENCE_SCENARIOS,
@@ -31,6 +34,19 @@ test("all sequence fixtures are deterministic synthetic traces with consistent t
       assert.ok(Number.isFinite(sample.orientation_degrees.yaw));
     }
   }
+});
+
+test("sequence generator exposes the same API when loaded as a browser script", () => {
+  const browserContext = vm.createContext({});
+  const generatorPath = path.join(__dirname, "../sequence-scenarios.js");
+  vm.runInContext(readFileSync(generatorPath, "utf8"), browserContext);
+
+  const browserGenerator = browserContext.RakshakSequenceScenarios;
+  assert.ok(browserGenerator);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(browserGenerator.generateSequence("pothole"))),
+    generateSequence("pothole"),
+  );
 });
 
 test("sequence scenarios include compound negatives and a separately labeled challenge", () => {

@@ -6,6 +6,8 @@ Rakshak.AI's current technical focus is an educational research prototype for **
 
 Read the [vehicle-impact problem statement](PROBLEM_STATEMENT.md) and [faculty research proposal](RESEARCH_BRIEF.md) for the current research question, evidence, and data/approval boundaries.
 
+For a reproducible local walkthrough and safe failure demonstrations, see the [demo runbook](DEMO_RUNBOOK.md).
+
 ## Architecture
 
 ```mermaid
@@ -59,7 +61,9 @@ npm start
 
 `npm run simulate:sequences` prints six deterministic, synthetic 10-second traces at 10 Hz; pass a scenario name such as `potholeBraking` to print one. `npm run inspect:sequences` prints descriptive trace summaries only—no severity or accuracy estimate. This separate research-preparation format is not accepted by the version-1 API and is not evidence of real sensor performance. See [`SEQUENCE_SIMULATOR.md`](experiments/accident-detection/backend/SEQUENCE_SIMULATOR.md) for its assumptions and limitations.
 
-`npm run validate` prints the fixed negative-set metrics and known HIGH scenarios for CI review. It does not declare the system pilot-ready or impose a medically meaningful pass threshold.
+`npm run validate` prints the fixed negative-set metrics and one constructed collision challenge. It exits nonzero if the pinned synthetic regression baseline changes, so CI requires review of changes; the constructed challenge is not a recall estimate, and this is not a pilot-readiness or medically meaningful pass threshold.
+
+The backend's browser-origin allowlist defaults to `http://localhost:8000,http://127.0.0.1:8000`; set `CORS_ALLOWED_ORIGINS` in `.env` to a comma-separated list when using another local frontend origin. This is a browser-origin restriction, not authentication or authorization.
 
 Gemini is optional. Unless both `GEMINI_API_KEY` and `GEMINI_MODEL` are configured, the backend uses local demo rules. To try the Gemini analysis path, add a key and a currently available model name for your account to `.env`; API use may consume your account's quota. Gemini requests time out after 15 seconds, and timed-out, malformed, or unavailable model output falls back to local rules. Do not put keys in source control.
 

@@ -34,3 +34,15 @@ The backend validates this JSON shape before analysis:
 - **Tilt/orientation:** May be estimated from an IMU, with limitations during rapid movement.
 
 No sample frequency, accuracy, mounting position, calibration, connectivity, or battery requirements have been validated. Do not connect real hardware to the current endpoint. A future hardware schema should use a new version and be reviewed independently before any field test.
+
+## Disconnection and failure behavior
+
+There is no physical sensor connection to disconnect in the current prototype. The supported simulated failure checks are:
+
+| Failure | Current behavior | Verification |
+|---|---|---|
+| User stops the synthetic monitor during the countdown | Countdown is cancelled and no analysis request is sent | `npm test` includes the stopped-monitor cancellation case |
+| Local analysis backend is unavailable | The page says the analysis is unavailable; it does not display a success-shaped result or claim anyone was contacted | `npm test` includes a rejected-fetch check |
+| Optional Gemini request times out or returns invalid data | Analysis falls back to local rules; the event source is reported as a rules fallback | `npm test` covers timeout, malformed JSON, and empty model output |
+
+These are software/API failure tests, not sensor-disconnection or hardware reliability tests. The prototype does not queue or automatically retry readings. A future, separately reviewed hardware interface must define stale-sample limits, disconnect detection, reconnect behavior, buffering, user-visible state, and whether incomplete sequences are discarded before hardware work begins. It must never silently substitute synthetic values for missing physical readings.

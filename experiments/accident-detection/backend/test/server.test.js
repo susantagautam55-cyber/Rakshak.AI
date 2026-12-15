@@ -21,6 +21,42 @@ test("CORS allowlist contains only the documented local origins", () => {
   assert.deepEqual(app.locals.corsAllowedOrigins, allowedOrigins);
 });
 
+test("Gemini requests require JSON output matching the validated response fields", () => {
+  const { geminiGenerationConfig } = app.locals;
+  assert.equal(geminiGenerationConfig.responseMimeType, "application/json");
+  assert.deepEqual(geminiGenerationConfig.responseSchema.required, [
+    "severity",
+    "confidence",
+    "reasoning",
+  ]);
+  assert.deepEqual(geminiGenerationConfig.responseSchema.properties.severity.enum, [
+    "LOW",
+    "REVIEW",
+    "HIGH",
+    "CRITICAL",
+  ]);
+});
+
+test("CORS allowlist can be configured from a comma-separated environment variable", () => {
+  const { spawnSync } = require("node:child_process");
+  const serverPath = require.resolve("../server");
+  const result = spawnSync(process.execPath, [
+    "-e",
+    `const app = require(${JSON.stringify(serverPath)}); process.stdout.write(JSON.stringify(app.locals.corsAllowedOrigins));`,
+  ], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      CORS_ALLOWED_ORIGINS: " https://demo.example,https://admin.example, https://demo.example ",
+    },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), [
+    "https://demo.example",
+    "https://admin.example",
+  ]);
+});
+
 after(async () => {
   if (server) await new Promise((resolve, reject) => {
     server.close((error) => error ? reject(error) : resolve());

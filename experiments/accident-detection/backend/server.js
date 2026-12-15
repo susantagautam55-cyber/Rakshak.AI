@@ -5,20 +5,39 @@ const cors = require("cors");
 const dotenv = require("dotenv");
 const path = require("path");
 const { rateLimit } = require("express-rate-limit");
-const { GoogleGenerativeAI } = require("@google/generative-ai");
+const { GoogleGenerativeAI, SchemaType } = require("@google/generative-ai");
 const { analyzeWithFallback, validateSensorReading } = require("./analysis");
 const { createLogger } = require("./logger");
 
 dotenv.config({ path: path.join(__dirname, "../../../.env") });
 
 const GEMINI_REQUEST_TIMEOUT_MS = 15_000;
-const app = express();
-const logger = createLogger();
-const CORS_ALLOWED_ORIGINS = [
+const DEFAULT_CORS_ALLOWED_ORIGINS = [
   "http://localhost:8000",
   "http://127.0.0.1:8000",
 ];
+const GEMINI_GENERATION_CONFIG = {
+  responseMimeType: "application/json",
+  responseSchema: {
+    type: SchemaType.OBJECT,
+    properties: {
+      severity: {
+        type: SchemaType.STRING,
+        enum: ["LOW", "REVIEW", "HIGH", "CRITICAL"],
+      },
+      confidence: { type: SchemaType.NUMBER },
+      reasoning: { type: SchemaType.STRING },
+    },
+    required: ["severity", "confidence", "reasoning"],
+  },
+};
+const app = express();
+const logger = createLogger();
+const CORS_ALLOWED_ORIGINS = process.env.CORS_ALLOWED_ORIGINS === undefined
+  ? DEFAULT_CORS_ALLOWED_ORIGINS
+  : [...new Set(process.env.CORS_ALLOWED_ORIGINS.split(",").map((origin) => origin.trim()).filter(Boolean))];
 app.locals.corsAllowedOrigins = CORS_ALLOWED_ORIGINS;
+app.locals.geminiGenerationConfig = GEMINI_GENERATION_CONFIG;
 app.use((req, res, next) => {
   const origin = req.get("origin");
   if (origin && !CORS_ALLOWED_ORIGINS.includes(origin)) {
@@ -38,6 +57,7 @@ app.use("/analyze", rateLimit({
 const model = process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL
   ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY).getGenerativeModel({
     model: process.env.GEMINI_MODEL,
+    generationConfig: GEMINI_GENERATION_CONFIG,
   }, {
     timeout: GEMINI_REQUEST_TIMEOUT_MS,
   })

@@ -1,3 +1,11 @@
+(function exposeSequenceScenarios(root, factory) {
+  const sequenceScenarios = factory();
+  if (typeof module === "object" && module.exports) {
+    module.exports = sequenceScenarios;
+  } else {
+    root.RakshakSequenceScenarios = sequenceScenarios;
+  }
+}(typeof globalThis === "object" ? globalThis : this, () => {
 "use strict";
 
 const SEQUENCE_FORMAT = "rakshak.synthetic-sensor-sequence";
@@ -258,7 +266,7 @@ function generateAllSequences(options = {}) {
   );
 }
 
-module.exports = {
+return Object.freeze({
   DEFAULT_DURATION_SECONDS,
   DEFAULT_SAMPLE_RATE_HZ,
   FORMAT_VERSION,
@@ -266,4 +274,5 @@ module.exports = {
   SEQUENCE_SCENARIOS,
   generateAllSequences,
   generateSequence,
-};
+});
+}));

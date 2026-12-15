@@ -19,4 +19,6 @@ Each trace contains sample offsets, a synthetic three-axis acceleration vector, 
 
 The inspector reports descriptive values only: peak acceleration and its time, speed at the peak, initial/final speed, total speed change, and initial-to-final orientation change. It deliberately produces no severity, prediction, or performance metric.
 
+Open `../frontend/trace-replay.html` in a browser to inspect synthetic acceleration, simulated-speed, and orientation timelines. The replay page runs the shared generator locally, supports scenario selection, playback, sample scrubbing, and downloading the generated JSON. It never reads physical sensors or GPS, calls the backend, or runs a detector.
+
 Do not adapt this generator to read physical sensors, GPS, or participant traces. Any real-data protocol requires prior faculty and institutional review, and any future ingestion format must be separately reviewed and versioned.

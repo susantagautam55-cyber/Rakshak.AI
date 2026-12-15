@@ -113,6 +113,29 @@ test("Gemini structured analysis accepts the documented shape and forces manual 
   );
 });
 
+test("Gemini LOW results do not recommend manual review", () => {
+  const result = parseGeminiAnalysis(JSON.stringify({
+    severity: "LOW",
+    confidence: 0.9,
+    reasoning: "The synthetic readings are below the review threshold.",
+  }));
+  assert.equal(result.recommendedAction, "NO_AUTOMATED_ACTION");
+});
+
+test("Gemini analysis accepts JSON wrapped in markdown fences", () => {
+  const result = parseGeminiAnalysis([
+    "```json",
+    JSON.stringify({
+      severity: "REVIEW",
+      confidence: 0.6,
+      reasoning: "An impact needs manual verification.",
+    }),
+    "```",
+  ].join("\n"));
+  assert.equal(result.severity, "REVIEW");
+  assert.equal(result.recommendedAction, "MANUAL_REVIEW");
+});
+
 test("Gemini failures use local rules and disclose the fallback source", async () => {
   const readings = validateSensorReading(SCENARIOS.hardBrake.reading);
   const outcome = await analyzeWithFallback(readings, async () => {

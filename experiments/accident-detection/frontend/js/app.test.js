@@ -168,6 +168,26 @@ test("stopping monitoring while countdown is active cancels the analysis", () =>
   assert.equal(demo.fetchCalls.length, 0);
 });
 
+test("backend disconnection is shown as unavailable and never as an analysis result", async () => {
+  const demo = createDemo(async () => {
+    throw new TypeError("fetch failed");
+  });
+  demo.elements.startMonitorBtn.onclick();
+
+  demo.elements.simulateBtn.onclick();
+  demo.elements.analyzeNowBtn.onclick();
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(demo.fetchCalls.length, 1);
+  assert.equal(
+    demo.elements.emergencyStatus.textContent,
+    "Analysis backend unavailable — no services were contacted",
+  );
+  assert.match(demo.elements.timeline.textContent, /could not be analyzed/);
+  assert.match(demo.elements.resultLog.textContent, /not an emergency service/);
+  assert.doesNotMatch(demo.elements.emergencyStatus.textContent, /Simulation result:/);
+});
+
 test("local UI countdown and analysis integrate with the backend and safe structured logs", async () => {
   const server = backendApp.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));

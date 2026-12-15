@@ -163,3 +163,124 @@ button:disabled {
   border-radius: 8px;
   margin-top: 10px;
 }
+
+.replay-app {
+  box-sizing: border-box;
+  max-width: 1000px;
+  padding: 20px;
+}
+
+.replay-app h1 {
+  text-align: left;
+}
+
+.replay-back-link,
+.replay-link {
+  color: #9dcaff;
+}
+
+.replay-app label {
+  display: block;
+  margin-top: 14px;
+  color: #c0c9d8;
+}
+
+.replay-app input[type="range"] {
+  width: 100%;
+  accent-color: #4fc3f7;
+}
+
+.scenario-label,
+.chart-units,
+.chart-legend,
+.replay-limitations {
+  color: #c0c9d8;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.scenario-label {
+  color: #ffe4ad;
+  font-weight: 700;
+}
+
+.replay-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.replay-controls button {
+  flex: 1 1 180px;
+  width: auto;
+  min-height: 48px;
+}
+
+.replay-chart-card h2 {
+  margin-bottom: 4px;
+}
+
+.chart-units {
+  margin: 0 0 8px;
+}
+
+.trace-chart {
+  display: block;
+  width: 100%;
+  min-height: 150px;
+  overflow: visible;
+}
+
+.chart-grid {
+  stroke: #34425f;
+  stroke-width: 1;
+}
+
+.chart-axis {
+  stroke: #74819a;
+  stroke-width: 1;
+}
+
+.chart-axis-label {
+  fill: #c0c9d8;
+  font-family: system-ui, sans-serif;
+  font-size: 12px;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-bottom: 0;
+}
+
+.legend-roll { color: #b39ddb; }
+.legend-pitch { color: #81c784; }
+.legend-cursor { color: #ff6b6b; }
+
+.selected-sample {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+
+.selected-sample dd {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.replay-limitations {
+  margin: 18px 4px;
+}
+
+@media (max-width: 600px) {
+  .replay-app {
+    padding: 16px;
+  }
+
+  .replay-chart-card {
+    padding: 12px;
+  }
+
+  .trace-chart {
+    min-height: 120px;
+  }
+}

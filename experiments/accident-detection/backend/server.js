@@ -8,6 +8,7 @@ const { rateLimit } = require("express-rate-limit");
 const { GoogleGenerativeAI, SchemaType } = require("@google/generative-ai");
 const { analyzeWithFallback, validateSensorReading } = require("./analysis");
 const { createLogger } = require("./logger");
+const { analyzeSequence } = require("./sequence-features");
 
 dotenv.config({ path: path.join(__dirname, "../../../.env") });
 
@@ -46,13 +47,16 @@ app.use((req, res, next) => {
   next();
 });
 app.use(cors({ origin: CORS_ALLOWED_ORIGINS }));
-app.use(express.json({ limit: "10kb" }));
-
-app.use("/analyze", rateLimit({
+const analysisRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 60,
   message: "Too many requests, please try again later.",
-}));
+});
+const sequenceRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: "Too many requests, please try again later.",
+});
 
 const model = process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL
   ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY).getGenerativeModel({
@@ -71,7 +75,7 @@ Do not recommend contacting or dispatching emergency services.
 Use REVIEW when readings are ambiguous, including isolated impacts or a stationary sensor drop.
 Sensor readings:`;
 
-app.post("/analyze", async (req, res) => {
+app.post("/analyze", analysisRateLimit, express.json({ limit: "10kb" }), async (req, res) => {
   const analysisStartedAt = Date.now();
   let analysisReadings;
   try {
@@ -130,6 +134,41 @@ app.post("/analyze", async (req, res) => {
   });
 });
 
+app.post(
+  "/analyze-sequence",
+  sequenceRateLimit,
+  express.json({ limit: "256kb" }),
+  (req, res) => {
+    const analysisStartedAt = Date.now();
+    let classification;
+    try {
+      classification = analyzeSequence(req.body);
+    } catch (error) {
+      logger.warn("sequence.analysis.rejected", { reasonCode: "invalid_simulated_sequence" });
+      return res.status(400).json({ error: error.message });
+    }
+
+    logger.info("sequence.analysis.completed", {
+      durationMs: Date.now() - analysisStartedAt,
+      pattern: classification.pattern,
+      sampleCount: req.body.samples.length,
+    });
+    return res.json({
+      sequenceFormatVersion: 1,
+      analysis: {
+        ...classification,
+        source: "synthetic_temporal_rules",
+      },
+      safety: {
+        automatedDispatch: false,
+        notificationSent: false,
+        dataPersisted: false,
+        classificationContext: "synthetic_patterns_only",
+      },
+    });
+  },
+);
+
 app.get("/health", (_req, res) => {
   res.json({
     status: "ok",
@@ -137,6 +176,16 @@ app.get("/health", (_req, res) => {
     automatedDispatch: false,
     uptime: process.uptime(),
   });
+});
+
+app.use((error, _req, res, next) => {
+  if (error?.type === "entity.too.large") {
+    return res.status(413).json({ error: "JSON request exceeds the endpoint size limit" });
+  }
+  if (error?.type === "entity.parse.failed") {
+    return res.status(400).json({ error: "Request body must be valid JSON" });
+  }
+  return next(error);
 });
 
 const HOST = process.env.HOST || "127.0.0.1";

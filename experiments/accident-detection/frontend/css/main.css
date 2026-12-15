@@ -271,6 +271,16 @@ button:disabled {
   margin: 18px 4px;
 }
 
+.sequence-analysis-output {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  padding: 12px;
+  border-radius: 8px;
+  background: #0e1628;
+  color: #d7e3f4;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
 @media (max-width: 600px) {
   .replay-app {
     padding: 16px;

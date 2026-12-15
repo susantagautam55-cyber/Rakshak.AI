@@ -55,6 +55,23 @@ The known HIGH fixtures are `pothole-braking-combined`, `phone-drop-braking`, `s
 
 This single constructed positive example does not measure sensitivity.
 
+## Synthetic sequence pattern checks (not detector metrics)
+
+The separate sequence path validates `sequence_format: "rakshak.synthetic-sensor-sequence"`, `format_version: 1`, fixed generated-profile metadata, `is_simulated: true`, exact sample timing, finite bounded sensor fields, and 10–50 Hz / 1–30 second dimensions. `POST /analyze-sequence` is separately rate-limited, capped at 256 KB, never calls Gemini, and returns `automatedDispatch: false`, `notificationSent: false`, and `dataPersisted: false`.
+
+| Synthetic check | Cases | Result | Interpretation |
+|---|---:|---|---|
+| Fixed generated profiles | 6 | Each maps to its expected heuristic pattern label | Consistency with six constructed examples only |
+| Seed/rate/duration perturbations | 600 (100 per profile) | Expected label for 8–30 s windows; `insufficient_context` below 8 s | Deterministic stress regression, not independent data or generalization evidence |
+| Maximum sequence request | 1,500 samples (50 Hz × 30 s) | Accepted under 256 KB | Schema/body-limit coverage only |
+| Non-simulated, malformed, or oversized requests | Route test cases | Rejected with HTTP 400 or 413 | Input-boundary behavior only |
+
+Pattern names such as `staged_impact_like_pattern` describe resemblance to invented generator profiles. They are not crash classifications, severity judgments, false-positive rates, recall, or evidence that random seeds represent real-world variation.
+
+## Rules versus Gemini
+
+No live Rules-versus-Gemini benchmark has been run. The existing Gemini tests use mocked timeouts and mocked/malformed responses; they establish fallback behavior, not model latency, schema-pass rate, severity agreement, accuracy, or API cost. The sequence endpoint does not call Gemini. A live comparison should wait for explicit quota/budget approval, an adviser-reviewed evaluation design, and permitted non-sensitive inputs; do not report synthetic mock results as an LLM benchmark.
+
 ## Reproduce
 
-From `experiments/accident-detection/backend/`, run `npm test` and `npm run validate`. The CI job prints the current metrics by category. Changes to thresholds, fixtures, or expected outputs require human review. See [`PILOT_EXIT_CRITERIA.md`](PILOT_EXIT_CRITERIA.md) for what evidence remains necessary before a pilot.
+From `experiments/accident-detection/backend/`, run `npm test`, `npm run check:safety`, `npm run simulate:sequences`, `npm run inspect:sequences`, and `npm run validate`. CI runs these checks. Changes to thresholds, fixtures, or expected outputs require human review. See [`PILOT_EXIT_CRITERIA.md`](PILOT_EXIT_CRITERIA.md) for what evidence remains necessary before a pilot.

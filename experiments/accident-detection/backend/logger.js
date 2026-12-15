@@ -5,9 +5,11 @@ const SAFE_FIELDS = new Set([
   "errorType",
   "host",
   "mode",
+  "pattern",
   "port",
   "reasonCode",
   "recommendedAction",
+  "sampleCount",
   "severity",
   "source",
 ]);

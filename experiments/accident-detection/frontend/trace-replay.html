@@ -12,7 +12,7 @@
 <main class="app replay-app">
   <p><a class="replay-back-link" href="index.html">Back to sensor simulation</a></p>
   <h1>Synthetic trace replay</h1>
-  <p class="safety-notice">Synthetic data only. This viewer does not access device sensors, call the backend, classify events, or contact anyone.</p>
+  <p class="safety-notice">Synthetic data only. This viewer does not access device sensors or contact anyone. Optional local analysis labels constructed patterns only; it does not assess crash severity or dispatch help.</p>
 
   <section class="card" aria-labelledby="traceControlsHeading">
     <h2 id="traceControlsHeading">Choose a generated scenario</h2>
@@ -24,10 +24,18 @@
       <button class="btn-primary" id="playTraceBtn" type="button">Replay trace</button>
       <button class="btn-secondary" id="pauseTraceBtn" type="button" disabled>Pause</button>
       <button class="btn-secondary" id="downloadTraceBtn" type="button">Download synthetic JSON</button>
+      <button class="btn-secondary" id="analyzeTraceBtn" type="button">Analyze synthetic pattern locally</button>
     </div>
     <label for="tracePosition">Trace position</label>
     <input id="tracePosition" type="range" min="0" max="99" value="0" />
     <p id="traceStatus" class="monitor-state" role="status" aria-live="polite">Ready — no analysis is running.</p>
+  </section>
+
+  <section class="card" aria-labelledby="sequenceAnalysisHeading">
+    <h2 id="sequenceAnalysisHeading">Synthetic pattern analysis</h2>
+    <p id="sequenceAnalysisStatus" class="monitor-state" role="status" aria-live="polite">No sequence has been sent for analysis.</p>
+    <pre id="sequenceAnalysisFeatures" class="sequence-analysis-output">No result.</pre>
+    <p class="chart-units">The optional local endpoint is rules-only for temporal patterns. Results are not detector performance, severity, or safety judgments.</p>
   </section>
 
   <section class="card replay-chart-card" aria-labelledby="accelerationHeading">
@@ -59,7 +67,7 @@
     </dl>
   </section>
 
-  <p class="replay-limitations">The displayed labels are assigned by the synthetic fixture author. Charts are for trace inspection only; no LOW, REVIEW, HIGH, or CRITICAL decision is calculated. Noise and motion profiles are not calibrated to hardware and are not performance evidence.</p>
+  <p class="replay-limitations">The displayed scenario labels are assigned by the synthetic fixture author. Charts and pattern labels are for trace inspection only; no LOW, REVIEW, HIGH, or CRITICAL decision is calculated. Noise and motion profiles are not calibrated to hardware and are not performance evidence.</p>
 </main>
 <script src="../backend/sequence-scenarios.js"></script>
 <script src="js/trace-replay.js"></script>

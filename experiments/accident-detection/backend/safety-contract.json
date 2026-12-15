@@ -44,6 +44,18 @@
     },
     {
       "file": "experiments/accident-detection/backend/server.js",
+      "pattern": "dataPersisted\\s*:\\s*false"
+    },
+    {
+      "file": "experiments/accident-detection/backend/server.js",
+      "pattern": "analyzeSequence\\(req\\.body\\)"
+    },
+    {
+      "file": "experiments/accident-detection/backend/sequence-features.js",
+      "pattern": "sequence\\.is_simulated\\s*!==\\s*true"
+    },
+    {
+      "file": "experiments/accident-detection/backend/server.js",
       "pattern": "CORS_ALLOWED_ORIGINS"
     },
     {

@@ -34,7 +34,7 @@ python3 -m http.server 8000
 
 Open `http://localhost:8000/experiments/accident-detection/frontend/`. Start simulated monitoring, select a scenario, and choose **Run demo analysis now** to skip the countdown. The collision-like snapshot should return a `CRITICAL` result marked as requiring manual review; no service is contacted. Canceling the countdown or stopping monitoring should send no analysis request.
 
-For the trace replay, open `http://localhost:8000/experiments/accident-detection/frontend/trace-replay.html`. Select a generated scenario, scrub or replay its charts, and optionally download its synthetic JSON. The replay does not run analysis.
+For trace replay, open `http://localhost:8000/experiments/accident-detection/frontend/trace-replay.html`. Select a generated scenario, scrub or replay its charts, and optionally download its synthetic JSON. Selecting **Analyze synthetic pattern locally** explicitly posts that trace to `POST /analyze-sequence` and displays temporal features plus a pattern label. It does not report severity or run during playback. The endpoint accepts only the six known generated profiles' fixed descriptive metadata and strict simulated sample schema; it does not accept free-form user text. Every result is synthetic-only; the API does not persist the submitted sequence or contact services.
 
 ## Failure demonstrations
 

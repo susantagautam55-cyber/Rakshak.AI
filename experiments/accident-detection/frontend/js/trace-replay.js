@@ -37,8 +37,11 @@
       "playTraceBtn",
       "pauseTraceBtn",
       "downloadTraceBtn",
+      "analyzeTraceBtn",
       "tracePosition",
       "traceStatus",
+      "sequenceAnalysisStatus",
+      "sequenceAnalysisFeatures",
       "accelerationChart",
       "speedChart",
       "orientationChart",
@@ -267,6 +270,40 @@
       anchor.click();
       browser.URL.revokeObjectURL(url);
       elements.traceStatus.textContent = "Downloaded generated synthetic JSON locally.";
+    };
+    elements.analyzeTraceBtn.onclick = async () => {
+      const submittedScenario = activeTrace.scenario_id;
+      elements.analyzeTraceBtn.disabled = true;
+      elements.sequenceAnalysisStatus.textContent = `Sending ${submittedScenario} synthetic trace to the local pattern inspector…`;
+      elements.sequenceAnalysisFeatures.textContent = "Waiting for a local response.";
+      try {
+        const response = await browser.fetch("http://localhost:3000/analyze-sequence", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(activeTrace),
+        });
+        if (!response.ok) throw new Error(`Local sequence analysis failed (${response.status})`);
+        const result = await response.json();
+        if (
+          !result?.analysis ||
+          typeof result.analysis.pattern !== "string" ||
+          !Object.hasOwn(result.analysis, "features") ||
+          result.safety?.automatedDispatch !== false
+        ) {
+          throw new Error("Local sequence analysis response was incomplete");
+        }
+        elements.sequenceAnalysisStatus.textContent =
+          `${submittedScenario}: ${result.analysis.pattern} · synthetic pattern only · no dispatch`;
+        elements.sequenceAnalysisFeatures.textContent = result.analysis.features
+          ? JSON.stringify(result.analysis.features, null, 2)
+          : "Insufficient temporal context for feature summary.";
+      } catch {
+        elements.sequenceAnalysisStatus.textContent =
+          "Local sequence analysis unavailable — no pattern result was produced and no services were contacted.";
+        elements.sequenceAnalysisFeatures.textContent = "No result.";
+      } finally {
+        elements.analyzeTraceBtn.disabled = false;
+      }
     };
 
     elements.traceScenario.value = Object.keys(sequenceModule.SEQUENCE_SCENARIOS)[0];

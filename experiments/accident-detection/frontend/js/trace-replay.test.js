@@ -31,7 +31,16 @@ function createElement() {
   };
 }
 
-function createReplay() {
+function createReplay(fetchImpl = async () => ({
+  ok: true,
+  json: async () => ({
+    analysis: {
+      pattern: "low_motion_pattern",
+      features: { peakAccelerationMps2: 0.4 },
+    },
+    safety: { automatedDispatch: false },
+  }),
+})) {
   const ids = [
     "traceScenario",
     "traceDescription",
@@ -39,8 +48,11 @@ function createReplay() {
     "playTraceBtn",
     "pauseTraceBtn",
     "downloadTraceBtn",
+    "analyzeTraceBtn",
     "tracePosition",
     "traceStatus",
+    "sequenceAnalysisStatus",
+    "sequenceAnalysisFeatures",
     "accelerationChart",
     "speedChart",
     "orientationChart",
@@ -60,6 +72,7 @@ function createReplay() {
   const browser = {
     cancelAnimationFrame: (id) => pendingFrames.delete(id),
     performance: { now: () => 0 },
+    fetch: fetchImpl,
     requestAnimationFrame(callback) {
       const id = ++nextFrameId;
       pendingFrames.set(id, callback);
@@ -74,7 +87,8 @@ test("replay page uses external local scripts and labels the synthetic-only limi
   assert.match(pageMarkup, /src="\.\.\/backend\/sequence-scenarios\.js"/);
   assert.match(pageMarkup, /src="js\/trace-replay\.js"/);
   assert.doesNotMatch(pageMarkup, /<script>\s*[\s\S]*?<\/script>/);
-  assert.match(pageMarkup, /does not access device sensors, call the backend, classify events/);
+  assert.match(pageMarkup, /does not access device sensors or contact anyone/);
+  assert.match(pageMarkup, /pattern labels are for trace inspection only/);
   assert.match(pageMarkup, /no LOW, REVIEW, HIGH, or CRITICAL decision is calculated/);
 });
 
@@ -120,4 +134,47 @@ test("replay playback starts without running analysis and can be paused", () => 
   assert.equal(elements.playTraceBtn.disabled, false);
   assert.equal(elements.pauseTraceBtn.disabled, true);
   assert.equal(pendingFrames.size, 0);
+});
+
+test("replay explicitly posts the selected simulated trace and shows pattern-only output", async () => {
+  let request;
+  const replay = createReplay(async (url, options) => {
+    request = { url, options };
+    return {
+      ok: true,
+      json: async () => ({
+        analysis: {
+          pattern: "staged_impact_like_pattern",
+          features: { speedDropKph: 64.9 },
+        },
+        safety: { automatedDispatch: false },
+      }),
+    };
+  });
+  replay.elements.traceScenario.value = "stagedImpact";
+  replay.elements.traceScenario.onchange();
+
+  await replay.elements.analyzeTraceBtn.onclick();
+
+  assert.equal(request.url, "http://localhost:3000/analyze-sequence");
+  assert.equal(request.options.method, "POST");
+  const submitted = JSON.parse(request.options.body);
+  assert.equal(submitted.is_simulated, true);
+  assert.equal(submitted.scenario_id, "stagedImpact");
+  assert.match(replay.elements.sequenceAnalysisStatus.textContent, /staged_impact_like_pattern/);
+  assert.match(replay.elements.sequenceAnalysisStatus.textContent, /no dispatch/);
+  assert.match(replay.elements.sequenceAnalysisFeatures.textContent, /speedDropKph/);
+  assert.equal(replay.elements.analyzeTraceBtn.disabled, false);
+});
+
+test("replay reports unavailable local sequence analysis without a result", async () => {
+  const replay = createReplay(async () => {
+    throw new TypeError("fetch failed");
+  });
+
+  await replay.elements.analyzeTraceBtn.onclick();
+
+  assert.match(replay.elements.sequenceAnalysisStatus.textContent, /analysis unavailable/);
+  assert.equal(replay.elements.sequenceAnalysisFeatures.textContent, "No result.");
+  assert.equal(replay.elements.analyzeTraceBtn.disabled, false);
 });

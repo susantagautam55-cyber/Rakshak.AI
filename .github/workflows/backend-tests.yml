@@ -42,6 +42,14 @@ jobs:
         run: npm run simulate
         working-directory: experiments/accident-detection/backend
 
+      - name: Generate synthetic sequences
+        run: npm run simulate:sequences
+        working-directory: experiments/accident-detection/backend
+
+      - name: Inspect synthetic sequence features
+        run: npm run inspect:sequences
+        working-directory: experiments/accident-detection/backend
+
       - name: Report fixed negative-set metrics
         run: npm run validate
         working-directory: experiments/accident-detection/backend

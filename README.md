@@ -4,7 +4,7 @@
 
 Rakshak.AI's current technical focus is an educational research prototype for **simulated vehicle-impact event review**. It is not a crash detector or emergency service: no live sensors, patient records, provider integrations, or emergency dispatch are connected. The broader connected-care vision remains on the [roadmap](ROADMAP.md), but is not implemented.
 
-Read the [vehicle-impact problem statement](PROBLEM_STATEMENT.md) and [faculty research proposal](RESEARCH_BRIEF.md) for the current research question, evidence, and data/approval boundaries.
+Read the [vehicle-impact problem statement](PROBLEM_STATEMENT.md), [faculty research proposal](RESEARCH_BRIEF.md), and [draft data-collection protocol](DATA_COLLECTION_PROTOCOL.md) for the research question, current evidence, and approval boundaries.
 
 For a reproducible local walkthrough and safe failure demonstrations, see the [demo runbook](DEMO_RUNBOOK.md).
 
@@ -14,19 +14,30 @@ For a reproducible local walkthrough and safe failure demonstrations, see the [d
 flowchart LR
   Visitor[Visitor] --> Site[Root concept website<br/>GitHub Pages]
   Visitor --> Demo[Local accident-detection demo]
-  Demo --> Monitor[Explicitly started<br/>synthetic monitor]
-  Monitor --> Countdown[10-second countdown<br/>cancel or analyze now]
-  Countdown -->|one simulated reading| API[Local backend<br/>POST /analyze]
-  API --> Validate[Versioned schema validation<br/>simulated input only]
-  Validate --> Rules[Deterministic local rules]
-  Validate -->|optional, 15-second timeout| Gemini[Gemini analysis]
-  Gemini -->|valid structured result| Review[Manual-review result]
-  Gemini -->|failure or invalid output| Rules
-  Rules --> Review
+  subgraph SnapshotPath[Single-snapshot demo]
+    Demo --> Monitor[Explicitly started<br/>synthetic monitor]
+    Monitor --> Countdown[10-second countdown<br/>cancel or analyze now]
+    Countdown -->|one simulated reading| SnapshotAPI[POST /analyze]
+    SnapshotAPI --> SnapshotValidation[Versioned schema validation<br/>simulated input only]
+    SnapshotValidation --> Rules[Deterministic local rules]
+    SnapshotValidation -->|optional, 15-second timeout| Gemini[Gemini analysis]
+    Gemini -->|valid structured result| Review[Manual-review result]
+    Gemini -->|failure or invalid output| Rules
+    Rules --> Review
+  end
+  subgraph SequencePath[Separate synthetic sequence experiment]
+    Generator[Seeded sequence generator] --> Replay[Trace replay and plots]
+    Replay -->|explicit user action| SequenceAPI[POST /analyze-sequence]
+    SequenceAPI --> SequenceValidation[Strict simulated-sequence validation]
+    SequenceValidation --> Features[Temporal feature extraction]
+    Features --> PatternRules[Local pattern heuristic<br/>no Gemini]
+    PatternRules --> Pattern[Pattern label only<br/>no severity]
+  end
   Review --> NoDispatch[No notifications or dispatch]
+  Pattern --> NoDispatch
 ```
 
-The concept site and demo share the connected-care vision, but are not integrated services. The synthetic monitor never reads hardware; analysis is requested only after a user starts a scenario and lets the countdown finish or selects **Run demo analysis now**.
+The concept site and demo share the connected-care vision, but are not integrated services. The synthetic monitor never reads hardware; snapshot analysis is requested only after a user starts a scenario and lets the countdown finish or selects **Run demo analysis now**. Sequence pattern analysis is a separate explicit action in the replay page; neither path uses real sensor data or dispatches.
 
 ## Live website
 
@@ -59,7 +70,7 @@ cp .env.example ../../../.env
 npm start
 ```
 
-`npm run simulate:sequences` prints six deterministic, synthetic 10-second traces at 10 Hz; pass a scenario name such as `potholeBraking` to print one. `npm run inspect:sequences` prints descriptive trace summaries only—no severity or accuracy estimate. This separate research-preparation format is not accepted by the version-1 API and is not evidence of real sensor performance. See [`SEQUENCE_SIMULATOR.md`](experiments/accident-detection/backend/SEQUENCE_SIMULATOR.md) for its assumptions and limitations.
+`npm run simulate:sequences` prints six deterministic, synthetic 10-second traces at 10 Hz; pass a scenario name such as `potholeBraking` to print one. `npm run inspect:sequences` prints descriptive trace summaries only. The separate local `POST /analyze-sequence` endpoint and replay button report heuristic pattern labels for synthetic fixtures, never severity or dispatch. It accepts only strict generated-sequence metadata, 10–50 Hz, 1–30 seconds, and explicitly simulated samples; its 256 KB body limit fits the maximum generated trace. These sequences and randomized variations are not real-sensor performance evidence. See [`SEQUENCE_SIMULATOR.md`](experiments/accident-detection/backend/SEQUENCE_SIMULATOR.md) for assumptions and limitations.
 
 `npm run validate` prints the fixed negative-set metrics and one constructed collision challenge. It exits nonzero if the pinned synthetic regression baseline changes, so CI requires review of changes; the constructed challenge is not a recall estimate, and this is not a pilot-readiness or medically meaningful pass threshold.
 
@@ -88,7 +99,7 @@ The executable invariants are in [`SAFETY_CONTRACT.md`](SAFETY_CONTRACT.md), wit
 
 The `Deploy website to GitHub Pages` workflow publishes the root concept pages (`index.html`, `safety.html`, `research.html`, `data-privacy.html`), shared root assets (`styles.css`, `app.js`, and `favicon.svg`). It does not publish the separate emergency-detection walkthrough or backend.
 
-The `Backend simulation tests` workflow is configured for every push and pull request. It runs the lockfile audit, Node.js tests, the safety-contract scanner, the four interactive scenarios, and the fixed 25-case negative-set metric. The negative-set report is a synthetic regression check, not a pilot-readiness claim.
+The `Backend simulation tests` workflow is configured for every push and pull request. It runs the lockfile audit, Node.js tests (including randomized synthetic-sequence variations), the safety-contract scanner, the four interactive scenarios, sequence generation/inspection, and the fixed 25-case negative-set metric. These synthetic checks are regressions, not pilot-readiness claims.
 
 Push-triggered runs have been observed as `action_required` with no jobs, while manually dispatched runs succeed. The YAML now triggers on every push and pull request; the remaining gate is at repository/organization Actions policy level, which this session cannot inspect or change (GitHub API returns 403). A repository admin should inspect the affected run and review **Settings → Actions → General** plus any organization policy governing workflow approvals. Until fixed, open **Actions**, select **Backend simulation tests** or **Deploy website to GitHub Pages**, choose **Run workflow**, and confirm success. The public site is updated only after its Pages deployment completes. The static site includes a restrictive Content Security Policy meta policy; GitHub Pages does not let this repository configure arbitrary HTTP response headers.
 

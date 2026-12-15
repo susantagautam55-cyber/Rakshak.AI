@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 const { after, before, test } = require("node:test");
 const app = require("../server");
+const { generateSequence } = require("../sequence-scenarios");
 
 const allowedOrigins = [
   "http://localhost:8000",
@@ -93,4 +94,71 @@ test("CORS rejects untrusted origins, including preflight requests", async () =>
     },
   });
   assert.equal(preflight.status, 403);
+});
+
+test("sequence endpoint returns a synthetic pattern with explicit no-dispatch safety fields", async () => {
+  const sequence = generateSequence("stagedImpact");
+  const response = await fetch(`${baseUrl}/analyze-sequence`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(sequence),
+  });
+  const result = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(result.sequenceFormatVersion, 1);
+  assert.equal(result.analysis.pattern, "staged_impact_like_pattern");
+  assert.equal(result.analysis.source, "synthetic_temporal_rules");
+  assert.equal(Object.hasOwn(result.analysis, "severity"), false);
+  assert.deepEqual(result.safety, {
+    automatedDispatch: false,
+    notificationSent: false,
+    dataPersisted: false,
+    classificationContext: "synthetic_patterns_only",
+  });
+});
+
+test("sequence endpoint rejects non-simulated and malformed requests with JSON 400 responses", async (t) => {
+  const nonSimulated = generateSequence("normalMotion");
+  nonSimulated.is_simulated = false;
+  const cases = [
+    ["non-simulated sequence", JSON.stringify(nonSimulated)],
+    ["unknown schema", JSON.stringify({ schema_version: 1, is_simulated: true })],
+    ["malformed JSON", "{\"sequence_format\":"],
+  ];
+
+  for (const [name, body] of cases) {
+    await t.test(name, async () => {
+      const response = await fetch(`${baseUrl}/analyze-sequence`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+      });
+      assert.equal(response.status, 400);
+      assert.match(response.headers.get("content-type"), /application\/json/);
+      assert.equal(typeof (await response.json()).error, "string");
+    });
+  }
+});
+
+test("sequence endpoint accepts a maximum-size trace and rejects oversized JSON", async () => {
+  const maxSequence = generateSequence("pothole", {
+    sampleRateHz: 50,
+    durationSeconds: 30,
+    seed: 87123,
+  });
+  const accepted = await fetch(`${baseUrl}/analyze-sequence`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(maxSequence),
+  });
+  assert.equal(accepted.status, 200);
+
+  const oversized = await fetch(`${baseUrl}/analyze-sequence`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ filler: "x".repeat(270_000) }),
+  });
+  assert.equal(oversized.status, 413);
+  assert.match(oversized.headers.get("content-type"), /application\/json/);
 });

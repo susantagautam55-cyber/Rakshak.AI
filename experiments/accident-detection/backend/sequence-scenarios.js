@@ -15,6 +15,7 @@ const DEFAULT_DURATION_SECONDS = 10;
 const ACCELERATION_NOISE_SIGMA_MPS2 = 0.12;
 const SPEED_NOISE_SIGMA_KPH = 0.18;
 const ORIENTATION_NOISE_SIGMA_DEGREES = 0.4;
+const SEQUENCE_LIMITATIONS = "Illustrative synthetic trace only. Noise, orientation, speed, and event profiles are invented and are not calibrated to hardware or evidence of detection performance.";
 
 const SEQUENCE_SCENARIOS = Object.freeze({
   normalMotion: {
@@ -256,7 +257,7 @@ function generateSequence(scenarioId, options = {}) {
     sample_rate_hz: sampleRateHz,
     duration_seconds: durationSeconds,
     samples,
-    limitations: "Illustrative synthetic trace only. Noise, orientation, speed, and event profiles are invented and are not calibrated to hardware or evidence of detection performance.",
+    limitations: SEQUENCE_LIMITATIONS,
   };
 }
 
@@ -270,6 +271,7 @@ return Object.freeze({
   DEFAULT_DURATION_SECONDS,
   DEFAULT_SAMPLE_RATE_HZ,
   FORMAT_VERSION,
+  SEQUENCE_LIMITATIONS,
   SEQUENCE_FORMAT,
   SEQUENCE_SCENARIOS,
   generateAllSequences,

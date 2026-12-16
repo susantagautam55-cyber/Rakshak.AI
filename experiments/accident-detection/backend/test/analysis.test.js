@@ -236,3 +236,64 @@ test("fixed negative fixture set reports known high-severity confounders and rev
     "speed-bump-high-speed",
   ]);
 });
+test("analyzeWithFallback returns rules when no Gemini generator is provided", async () => {
+  const readings = { impactG: 14, speedBeforeKph: 60, speedAfterKph: 10, tiltDegrees: 60 };
+  const outcome = await analyzeWithFallback(readings);
+  assert.equal(outcome.source, "rules");
+  assert.deepEqual(outcome.analysis, analyzeWithRules(readings));
+});
+
+test("analyzeWithFallback accepts Gemini when severity matches or escalates local rules", async () => {
+  const readings = { impactG: 2, speedBeforeKph: 60, speedAfterKph: 20, tiltDegrees: 5 };
+  const outcome = await analyzeWithFallback(readings, async () =>
+    JSON.stringify({
+      severity: "REVIEW",
+      confidence: 0.71,
+      reasoning: "Escalated for manual review due to abrupt deceleration.",
+    })
+  );
+
+  assert.equal(outcome.source, "gemini");
+  assert.equal(outcome.analysis.severity, "REVIEW");
+  assert.equal(outcome.analysis.recommendedAction, "MANUAL_REVIEW");
+});
+
+test("analyzeWithFallback prevents Gemini from downgrading a local review candidate", async () => {
+  const reviewCases = [
+    { impactG: 14, speedBeforeKph: 60, speedAfterKph: 10, tiltDegrees: 60 },
+    { impactG: 9, speedBeforeKph: 0, speedAfterKph: 0, tiltDegrees: 10 },
+    { impactG: 6, speedBeforeKph: 30, speedAfterKph: 25, tiltDegrees: 10 },
+  ];
+
+  for (const readings of reviewCases) {
+    const expected = analyzeWithRules(readings);
+
+    const outcome = await analyzeWithFallback(readings, async () =>
+      JSON.stringify({
+        severity: "LOW",
+        confidence: 0.92,
+        reasoning: "False-negative downgrade attempt.",
+      })
+    );
+
+    assert.equal(outcome.source, "rules_fallback");
+    assert.deepEqual(outcome.analysis, expected);
+    assert.equal(outcome.analysis.recommendedAction, "MANUAL_REVIEW");
+    assert.match(outcome.fallbackReason, /cannot downgrade local rules/);
+  }
+});
+
+test("parseGeminiAnalysis enforces confidence bounds and reasoning length limit", () => {
+  const boundaryOk = parseGeminiAnalysis(
+    JSON.stringify({ severity: "LOW", confidence: 0, reasoning: "x".repeat(500) })
+  );
+  assert.equal(boundaryOk.confidence, 0);
+
+  assert.throws(
+    () =>
+      parseGeminiAnalysis(
+        JSON.stringify({ severity: "LOW", confidence: 1, reasoning: "x".repeat(501) })
+      ),
+    /expected analysis shape/
+  );
+});

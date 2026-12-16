@@ -3,6 +3,12 @@
 const GRAVITY_MPS2 = 9.80665;
 const SENSOR_SCHEMA_VERSION = 1;
 const VALID_SEVERITIES = new Set(["LOW", "REVIEW", "HIGH", "CRITICAL"]);
+const SEVERITY_RANK = {
+  LOW: 0,
+  REVIEW: 1,
+  HIGH: 2,
+  CRITICAL: 3,
+};
 const SENSOR_READING_KEYS = new Set([
   "schema_version",
   "timestamp",
@@ -198,16 +204,28 @@ function parseGeminiAnalysis(text) {
 }
 
 async function analyzeWithFallback(readings, generateGeminiText) {
+  const rulesAnalysis = analyzeWithRules(readings);
+
   if (!generateGeminiText) {
-    return { analysis: analyzeWithRules(readings), source: "rules" };
+    return { analysis: rulesAnalysis, source: "rules" };
   }
 
   try {
     const text = await generateGeminiText(readings);
-    return { analysis: parseGeminiAnalysis(text), source: "gemini" };
+    const geminiAnalysis = parseGeminiAnalysis(text);
+
+    if (SEVERITY_RANK[geminiAnalysis.severity] < SEVERITY_RANK[rulesAnalysis.severity]) {
+      return {
+        analysis: rulesAnalysis,
+        source: "rules_fallback",
+        fallbackReason: `Gemini severity (${geminiAnalysis.severity}) cannot downgrade local rules (${rulesAnalysis.severity})`,
+      };
+    }
+
+    return { analysis: geminiAnalysis, source: "gemini" };
   } catch (error) {
     return {
-      analysis: analyzeWithRules(readings),
+      analysis: rulesAnalysis,
       source: "rules_fallback",
       fallbackReason: error instanceof Error ? error.message : "Unknown Gemini analysis failure",
     };

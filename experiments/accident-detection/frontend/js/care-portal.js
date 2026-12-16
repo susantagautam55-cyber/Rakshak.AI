@@ -18,6 +18,9 @@
 
   const consentDoctor = document.getElementById("consent-doctor");
   const consentResponder = document.getElementById("consent-responder");
+  const simulateTriageBtn = document.getElementById("simulate-triage-btn");
+  const clearTriageBtn = document.getElementById("clear-triage-btn");
+  const patientTriageStatus = document.getElementById("patient-triage-status");
   const requestForm = document.getElementById("patient-request-form");
   const requestType = document.getElementById("request-type");
   const requestItem = document.getElementById("request-item");
@@ -30,6 +33,7 @@
   const doctorRequestsList = document.getElementById("doctor-requests-list");
 
   const responderAccessStatus = document.getElementById("responder-access-status");
+  const responderTriageBox = document.getElementById("responder-triage-box");
   const responderEmergencyCard = document.getElementById("responder-emergency-card");
 
   function clearElement(el) {
@@ -49,6 +53,14 @@
     const view = store.getPatientView();
     consentDoctor.checked = view.consent.doctorAccess;
     consentResponder.checked = view.consent.responderAccess;
+
+    if (view.triageEvent) {
+      patientTriageStatus.textContent = `Active simulated handoff: ${view.triageEvent.pattern} (${view.triageEvent.dispatchNote})`;
+      clearTriageBtn.disabled = false;
+    } else {
+      patientTriageStatus.textContent = "No active simulated triage handoff.";
+      clearTriageBtn.disabled = true;
+    }
 
     clearElement(patientRequestsList);
     view.requests.forEach((req) => {
@@ -182,6 +194,28 @@
     responderAccessStatus.textContent = view.reason;
     responderAccessStatus.className = view.accessAllowed ? "status-banner status-allowed" : "status-banner status-denied";
 
+    clearElement(responderTriageBox);
+    if (view.triageEvent) {
+      const fields = [
+        ["Simulated Pattern", view.triageEvent.pattern],
+        ["Automated Dispatch", String(view.triageEvent.automatedDispatch)],
+        ["Notice", view.triageEvent.dispatchNote],
+        ["Timestamp", view.triageEvent.createdAt],
+      ];
+      fields.forEach(([label, val]) => {
+        const p = document.createElement("p");
+        const strong = document.createElement("strong");
+        strong.textContent = `${label}: `;
+        p.appendChild(strong);
+        p.appendChild(document.createTextNode(val));
+        responderTriageBox.appendChild(p);
+      });
+    } else {
+      const p = document.createElement("p");
+      p.textContent = "No simulated triage event active. Trigger one from Patient POV to preview handoff.";
+      responderTriageBox.appendChild(p);
+    }
+
     clearElement(responderEmergencyCard);
     if (view.accessAllowed && view.emergencyCard) {
       const fields = [
@@ -243,6 +277,16 @@
 
   consentResponder.addEventListener("change", () => {
     store.setConsent({ responderAccess: consentResponder.checked });
+    renderPatientPanel();
+  });
+
+  simulateTriageBtn.addEventListener("click", () => {
+    store.triggerSimulatedTriage("staged_impact_like_pattern");
+    renderPatientPanel();
+  });
+
+  clearTriageBtn.addEventListener("click", () => {
+    store.clearSimulatedTriage();
     renderPatientPanel();
   });
 

@@ -17,10 +17,13 @@
     .status-denied { background: #450a0a; color: #fecaca; border: 1px solid #ef4444; }
     label { display: block; margin-bottom: 8px; }
     input[type="text"], select { width: 100%; max-width: 420px; padding: 8px 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; margin-top: 4px; margin-bottom: 10px; box-sizing: border-box; }
-    button[type="submit"], .btn-approve, .btn-decline { padding: 8px 14px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; }
+    button[type="submit"], .btn-approve, .btn-decline, .btn-secondary { padding: 8px 14px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; }
     button[type="submit"] { background: #0284c7; color: #fff; }
     .btn-approve { background: #059669; color: #fff; margin-right: 8px; }
     .btn-decline { background: #dc2626; color: #fff; }
+    .btn-secondary { background: #334155; color: #f8fafc; margin-right: 8px; }
+    .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .action-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
     ul { list-style: none; padding: 0; margin: 0; }
     .card-item { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
     .item-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
@@ -51,6 +54,13 @@
       <h2>Patient POV — Consent &amp; Requests</h2>
       <label><input id="consent-doctor" type="checkbox"> Allow Doctor Clinical Summary Access</label>
       <label><input id="consent-responder" type="checkbox"> Allow Responder Emergency Card Access (Blood Group &amp; Allergies Only)</label>
+
+      <h3>Simulated Triage Handoff Preview</h3>
+      <div class="action-row">
+        <button id="simulate-triage-btn" class="btn-secondary" type="button">Simulate Impact-Like Handoff</button>
+        <button id="clear-triage-btn" class="btn-secondary" type="button" disabled>Clear Simulated Handoff</button>
+      </div>
+      <p id="patient-triage-status" class="clinician-note">No active simulated triage handoff.</p>
 
       <h3>Submit Simulated Request</h3>
       <form id="patient-request-form">
@@ -85,8 +95,9 @@
     </section>
 
     <section id="panel-responder" class="card" role="tabpanel" hidden>
-      <h2>Responder POV — Least-Privilege Emergency Card</h2>
+      <h2>Responder POV — Least-Privilege Emergency Card &amp; Triage Preview</h2>
       <div id="responder-access-status" class="status-banner"></div>
+      <div id="responder-triage-box" class="card"></div>
       <div id="responder-emergency-card" class="card"></div>
     </section>
   </div>

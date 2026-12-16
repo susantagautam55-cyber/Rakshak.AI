@@ -63,7 +63,29 @@ test("responder view is masked by default and exposes only bloodGroup and critic
   assert.equal(patientView.auditLog[2].outcome, "DENIED");
 });
 
-test("rejects invalid request types and unknown request IDs", () => {
+test("simulated triage handoff stays non-dispatch and respects responder consent", () => {
+  const store = createCarePortalStore(() => "2026-12-16T10:00:00.000Z");
+  const triage = store.triggerSimulatedTriage("staged_impact_like_pattern");
+  assert.equal(triage.is_simulated, true);
+  assert.equal(triage.automatedDispatch, false);
+
+  const responderMasked = store.getResponderView();
+  assert.equal(responderMasked.automatedDispatch, false);
+  assert.equal(responderMasked.triageEvent.pattern, "staged_impact_like_pattern");
+  assert.equal(responderMasked.accessAllowed, false);
+  assert.equal(responderMasked.emergencyCard, null);
+
+  store.setConsent({ responderAccess: true });
+  const responderAllowed = store.getResponderView();
+  assert.equal(responderAllowed.accessAllowed, true);
+  assert.equal(responderAllowed.triageEvent.pattern, "staged_impact_like_pattern");
+  assert.equal(responderAllowed.emergencyCard.bloodGroup, "O+");
+
+  store.clearSimulatedTriage();
+  assert.equal(store.getResponderView().triageEvent, null);
+});
+
+test("rejects invalid request types, unknown request IDs, and unsupported triage patterns", () => {
   const store = createCarePortalStore();
   assert.throws(
     () => store.submitRequest({ type: "emergency", item: "x", detail: "y" }),
@@ -72,5 +94,9 @@ test("rejects invalid request types and unknown request IDs", () => {
   assert.throws(
     () => store.resolveRequest("req-999", "approved"),
     /Unknown request/,
+  );
+  assert.throws(
+    () => store.triggerSimulatedTriage("live_crash"),
+    /Unsupported simulated triage pattern/,
   );
 });

@@ -25,6 +25,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       doctorAccess: true,
       responderAccess: false,
     },
+    triageEvent: null,
     requests: [
       {
         id: "req-1",
@@ -65,6 +66,30 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { ...state.consent };
   }
 
+  function triggerSimulatedTriage(pattern = "staged_impact_like_pattern") {
+    const allowedPatterns = new Set([
+      "staged_impact_like_pattern",
+      "brief_impulse_with_continued_speed_pattern",
+    ]);
+    if (!allowedPatterns.has(pattern)) {
+      throw new TypeError("Unsupported simulated triage pattern");
+    }
+    state.triageEvent = {
+      is_simulated: true,
+      automatedDispatch: false,
+      pattern,
+      createdAt: now(),
+      dispatchNote: "Simulation only — no emergency services contacted.",
+    };
+    recordAudit("system", `SIMULATED_TRIAGE_${pattern.toUpperCase()}`, true);
+    return { ...state.triageEvent };
+  }
+
+  function clearSimulatedTriage() {
+    state.triageEvent = null;
+    recordAudit("patient", "CLEAR_SIMULATED_TRIAGE", true);
+  }
+
   function submitRequest({ type, item, detail }) {
     if (type !== "refill" && type !== "appointment") {
       throw new TypeError("Request type must be refill or appointment");
@@ -97,6 +122,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
         medications: [...state.patient.medications],
       },
       consent: { ...state.consent },
+      triageEvent: state.triageEvent ? { ...state.triageEvent } : null,
       requests: state.requests.map((req) => ({ ...req })),
       auditLog: state.auditLog.map((entry) => ({ ...entry })),
     };
@@ -130,7 +156,9 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     recordAudit("responder", "VIEW_EMERGENCY_CARD", allowed);
     return {
       is_simulated: true,
+      automatedDispatch: false,
       accessAllowed: allowed,
+      triageEvent: state.triageEvent ? { ...state.triageEvent } : null,
       emergencyCard: allowed
         ? {
             bloodGroup: state.patient.bloodGroup,
@@ -159,12 +187,14 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   }
 
   return Object.freeze({
+    clearSimulatedTriage,
     getDoctorView,
     getPatientView,
     getResponderView,
     resolveRequest,
     setConsent,
     submitRequest,
+    triggerSimulatedTriage,
   });
 }
 

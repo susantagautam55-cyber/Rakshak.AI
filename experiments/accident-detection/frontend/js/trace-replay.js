@@ -5,7 +5,12 @@
   if (typeof module === "object" && module.exports) {
     module.exports = replay;
   } else {
-    replay.initialize(root.document, root.RakshakSequenceScenarios, root);
+    replay.initialize(
+      root.document,
+      root.RakshakSequenceScenarios,
+      root,
+      root.RakshakSequenceRetryQueue
+    );
   }
 }(typeof globalThis === "object" ? globalThis : this, () => {
   const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
@@ -345,7 +350,7 @@
       const blob = new Blob([JSON.stringify(activeTrace, null, 2)], {
         type: "application/json",
       });
-      const url = browser.URL.createObjectURL(blob);
+      setTimeout(() => browser.URL.revokeObjectURL(url), 1000);
       const anchor = document.createElement("a");
       anchor.href = url;
       anchor.download = `${activeTrace.scenario_id}-synthetic-sequence.json`;

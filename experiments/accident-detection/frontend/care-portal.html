@@ -1,85 +1,95 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Rakshak – Patient &amp; Doctor POV Prototype</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rakshak.AI — Patient, Doctor &amp; Responder POV Portal (Simulated)</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 880px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #111827; }
-    .banner { background: #fef3c7; border: 1px solid #f59e0b; padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1.25rem; }
-    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
-    .tab-btn { padding: 0.55rem 1rem; border: 1px solid #d1d5db; background: #f9fafb; border-radius: 6px; cursor: pointer; font-weight: 600; }
-    .tab-btn[aria-selected="true"] { background: #111827; color: #ffffff; border-color: #111827; }
-    .card { border: 1px solid #d1d5db; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
-    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.75rem; }
-    label { display: flex; gap: 0.4rem; align-items: center; }
-    input[type="text"], select { padding: 0.4rem 0.6rem; border: 1px solid #d1d5db; border-radius: 6px; }
-    button { padding: 0.45rem 0.85rem; border: 1px solid #111827; background: #111827; color: #fff; border-radius: 6px; cursor: pointer; }
-    button.secondary { background: #fff; color: #111827; }
-    pre { background: #f3f4f6; padding: 0.75rem; border-radius: 6px; overflow-x: auto; }
-    .req-item { border-top: 1px solid #e5e7eb; padding: 0.75rem 0; }
-    .req-item:first-child { border-top: none; }
-    .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: #e5e7eb; }
-    .badge.approved { background: #d1fae5; color: #065f46; }
-    .badge.declined { background: #fee2e2; color: #991b1b; }
-    .badge.pending { background: #fef3c7; color: #92400e; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 24px; background: #0f172a; color: #e2e8f0; line-height: 1.5; }
+    .container { max-width: 920px; margin: 0 auto; }
+    .sim-banner { background: #1e293b; border: 1px solid #38bdf8; border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; font-size: 0.92rem; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab-btn { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; border-radius: 8px; padding: 10px 16px; cursor: pointer; font-weight: 600; }
+    .tab-btn.active { background: #0284c7; color: #ffffff; border-color: #38bdf8; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 18px; margin-bottom: 16px; }
+    .status-banner { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-weight: 600; }
+    .status-allowed { background: #064e3b; color: #a7f3d0; border: 1px solid #10b981; }
+    .status-denied { background: #450a0a; color: #fecaca; border: 1px solid #ef4444; }
+    label { display: block; margin-bottom: 8px; }
+    input[type="text"], select { width: 100%; max-width: 420px; padding: 8px 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; margin-top: 4px; margin-bottom: 10px; box-sizing: border-box; }
+    button[type="submit"], .btn-approve, .btn-decline { padding: 8px 14px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; }
+    button[type="submit"] { background: #0284c7; color: #fff; }
+    .btn-approve { background: #059669; color: #fff; margin-right: 8px; }
+    .btn-decline { background: #dc2626; color: #fff; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    .card-item { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+    .item-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+    .badge-pending { background: #78350f; color: #fde68a; }
+    .badge-approved { background: #064e3b; color: #a7f3d0; }
+    .badge-declined { background: #450a0a; color: #fecaca; }
+    .audit-item { font-family: ui-monospace, monospace; font-size: 0.84rem; padding: 6px 0; border-bottom: 1px solid #334155; }
+    .clinician-note { color: #93c5fd; font-size: 0.9rem; margin: 6px 0 0; }
+    a { color: #38bdf8; }
   </style>
 </head>
 <body>
-  <h1>Patient &amp; Doctor Care Portal (Synthetic Only)</h1>
-  <div class="banner">
-    <strong>Prototype only:</strong> Fictional in-memory sample data only. Nothing is saved, sent to a clinic, or transmitted. Do not enter real health information.
-  </div>
-
-  <div class="tabs" role="tablist">
-    <button class="tab-btn" id="tab-patient" type="button" role="tab" aria-selected="true">Patient POV</button>
-    <button class="tab-btn" id="tab-doctor" type="button" role="tab" aria-selected="false">Doctor POV</button>
-  </div>
-
-  <section id="panel-patient" role="tabpanel">
-    <div class="card">
-      <h2>My Profile &amp; Consent Controls</h2>
-      <div class="row">
-        <label><input type="checkbox" id="consent-doctor" checked /> Allow Doctor Clinical Summary</label>
-        <label><input type="checkbox" id="consent-responder" /> Allow Emergency Responder Triage View</label>
-      </div>
-      <pre id="patient-record"></pre>
+  <div class="container">
+    <p><a href="./profile.html">&larr; Back to Profile Access Preview</a></p>
+    <h1>Rakshak.AI — Care Portal (3-Role POV)</h1>
+    <div class="sim-banner">
+      <strong>Simulated Preview Only (<code>is_simulated: true</code>):</strong> Fictional sample data held in memory for this page session. No database, no browser storage, no real patient records, and no live emergency dispatch.
     </div>
 
-    <div class="card">
-      <h2>Submit Fictional Care Request</h2>
-      <form id="patient-request-form" class="row">
-        <select id="request-type" required>
-          <option value="refill">Medicine Refill</option>
-          <option value="appointment">Hospital Appointment</option>
-        </select>
-        <input id="request-item" type="text" placeholder="e.g. Sample Clinic / Rx A" required />
-        <input id="request-detail" type="text" placeholder="e.g. Friday 2:00 PM / North" required />
-        <button type="submit">Submit Request</button>
+    <div class="tabs" role="tablist">
+      <button id="tab-patient" class="tab-btn active" type="button" role="tab" aria-selected="true">Patient POV</button>
+      <button id="tab-doctor" class="tab-btn" type="button" role="tab" aria-selected="false">Doctor POV</button>
+      <button id="tab-responder" class="tab-btn" type="button" role="tab" aria-selected="false">Responder POV</button>
+    </div>
+
+    <section id="panel-patient" class="card" role="tabpanel">
+      <h2>Patient POV — Consent &amp; Requests</h2>
+      <label><input id="consent-doctor" type="checkbox"> Allow Doctor Clinical Summary Access</label>
+      <label><input id="consent-responder" type="checkbox"> Allow Responder Emergency Card Access (Blood Group &amp; Allergies Only)</label>
+
+      <h3>Submit Simulated Request</h3>
+      <form id="patient-request-form">
+        <label>Request Type
+          <select id="request-type">
+            <option value="refill">Medicine Refill</option>
+            <option value="appointment">Hospital Appointment</option>
+          </select>
+        </label>
+        <label>Item / Clinic
+          <input id="request-item" type="text" placeholder="e.g., Sample Clinic or Prescription B" required>
+        </label>
+        <label>Details / Preferred Time or Area
+          <input id="request-detail" type="text" placeholder="e.g., Tomorrow 10:00 AM or North Zone" required>
+        </label>
+        <button type="submit">Submit Simulated Request</button>
       </form>
-      <div id="patient-requests"></div>
-    </div>
 
-    <div class="card">
-      <h2>Access &amp; Action Audit Log</h2>
-      <ul id="patient-audit"></ul>
-    </div>
-  </section>
+      <h3>My Requests</h3>
+      <ul id="patient-requests-list"></ul>
 
-  <section id="panel-doctor" role="tabpanel" hidden>
-    <div class="card">
-      <h2>Patient Clinical Summary (Consent-Aware)</h2>
-      <p id="doctor-access-reason"></p>
-      <pre id="doctor-patient-summary"></pre>
-    </div>
+      <h3>Access Audit Log</h3>
+      <ul id="audit-log-list"></ul>
+    </section>
 
-    <div class="card">
-      <h2>Incoming Care Queue</h2>
-      <div id="doctor-queue"></div>
-    </div>
-  </section>
+    <section id="panel-doctor" class="card" role="tabpanel" hidden>
+      <h2>Doctor POV — Clinical Queue</h2>
+      <div id="doctor-access-status" class="status-banner"></div>
+      <div id="doctor-patient-summary" class="card"></div>
+      <h3>Pending &amp; Resolved Requests</h3>
+      <ul id="doctor-requests-list"></ul>
+    </section>
 
-  <p><a href="./profile.html">Role-based access preview</a> · <a href="./index.html">Sensor simulation</a></p>
+    <section id="panel-responder" class="card" role="tabpanel" hidden>
+      <h2>Responder POV — Least-Privilege Emergency Card</h2>
+      <div id="responder-access-status" class="status-banner"></div>
+      <div id="responder-emergency-card" class="card"></div>
+    </section>
+  </div>
 
   <script src="./js/care-portal-store.js"></script>
   <script src="./js/care-portal.js"></script>

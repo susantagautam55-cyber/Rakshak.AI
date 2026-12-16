@@ -1,156 +1,267 @@
 "use strict";
 
 (function initCarePortal() {
-  const { createCarePortalStore } = window.RakshakCarePortalStore;
-  const store = createCarePortalStore();
+  const store = window.RakshakCarePortalStore.createCarePortalStore();
+  let activeRole = "patient";
 
-  const tabPatient = document.getElementById("tab-patient");
-  const tabDoctor = document.getElementById("tab-doctor");
-  const panelPatient = document.getElementById("panel-patient");
-  const panelDoctor = document.getElementById("panel-doctor");
+  const tabButtons = {
+    patient: document.getElementById("tab-patient"),
+    doctor: document.getElementById("tab-doctor"),
+    responder: document.getElementById("tab-responder"),
+  };
+
+  const panels = {
+    patient: document.getElementById("panel-patient"),
+    doctor: document.getElementById("panel-doctor"),
+    responder: document.getElementById("panel-responder"),
+  };
 
   const consentDoctor = document.getElementById("consent-doctor");
   const consentResponder = document.getElementById("consent-responder");
-  const patientRecordEl = document.getElementById("patient-record");
   const requestForm = document.getElementById("patient-request-form");
   const requestType = document.getElementById("request-type");
   const requestItem = document.getElementById("request-item");
   const requestDetail = document.getElementById("request-detail");
-  const patientRequestsEl = document.getElementById("patient-requests");
-  const patientAuditEl = document.getElementById("patient-audit");
+  const patientRequestsList = document.getElementById("patient-requests-list");
+  const auditLogList = document.getElementById("audit-log-list");
 
-  const doctorReasonEl = document.getElementById("doctor-access-reason");
-  const doctorSummaryEl = document.getElementById("doctor-patient-summary");
-  const doctorQueueEl = document.getElementById("doctor-queue");
+  const doctorAccessStatus = document.getElementById("doctor-access-status");
+  const doctorPatientSummary = document.getElementById("doctor-patient-summary");
+  const doctorRequestsList = document.getElementById("doctor-requests-list");
 
-  function createBadge(status) {
+  const responderAccessStatus = document.getElementById("responder-access-status");
+  const responderEmergencyCard = document.getElementById("responder-emergency-card");
+
+  function clearElement(el) {
+    while (el.firstChild) {
+      el.removeChild(el.firstChild);
+    }
+  }
+
+  function createTag(text, className) {
     const span = document.createElement("span");
-    span.className = `badge ${status}`;
-    span.textContent = status.toUpperCase();
+    span.className = className;
+    span.textContent = text;
     return span;
   }
 
-  function renderPatient() {
+  function renderPatientPanel() {
     const view = store.getPatientView();
     consentDoctor.checked = view.consent.doctorAccess;
     consentResponder.checked = view.consent.responderAccess;
-    patientRecordEl.textContent = JSON.stringify(view.patient, null, 2);
 
-    patientRequestsEl.textContent = "";
-    for (const req of view.requests) {
-      const item = document.createElement("div");
-      item.className = "req-item";
+    clearElement(patientRequestsList);
+    view.requests.forEach((req) => {
+      const li = document.createElement("li");
+      li.className = "card-item";
 
-      const title = document.createElement("div");
-      title.textContent = `[${req.type.toUpperCase()}] ${req.item} — ${req.detail} `;
-      title.appendChild(createBadge(req.status));
-      item.appendChild(title);
+      const header = document.createElement("div");
+      header.className = "item-header";
+      const title = document.createElement("strong");
+      title.textContent = `${req.type === "refill" ? "Medicine Refill" : "Appointment"}: ${req.item}`;
+      header.appendChild(title);
+      header.appendChild(createTag(req.status.toUpperCase(), `badge badge-${req.status}`));
+
+      const detail = document.createElement("p");
+      detail.textContent = `Details: ${req.detail}`;
+
+      li.appendChild(header);
+      li.appendChild(detail);
 
       if (req.clinicianNote) {
-        const note = document.createElement("small");
-        note.textContent = `Clinician note: ${req.clinicianNote}`;
-        item.appendChild(note);
+        const note = document.createElement("p");
+        note.className = "clinician-note";
+        note.textContent = `Doctor note: ${req.clinicianNote}`;
+        li.appendChild(note);
       }
-      patientRequestsEl.appendChild(item);
+
+      patientRequestsList.appendChild(li);
+    });
+
+    clearElement(auditLogList);
+    if (view.auditLog.length === 0) {
+      const empty = document.createElement("li");
+      empty.textContent = "No access events recorded yet in this session.";
+      auditLogList.appendChild(empty);
+      return;
     }
 
-    patientAuditEl.textContent = "";
-    for (const entry of view.auditLog) {
+    view.auditLog.forEach((entry) => {
       const li = document.createElement("li");
-      li.textContent = `${entry.timestamp} | ${entry.actor} | ${entry.action} | ${entry.outcome}`;
-      patientAuditEl.appendChild(li);
-    }
+      li.className = "audit-item";
+      li.textContent = `[${entry.outcome}] ${entry.actor.toUpperCase()} — ${entry.action} (${entry.timestamp})`;
+      auditLogList.appendChild(li);
+    });
   }
 
-  function renderDoctor() {
+  function renderDoctorPanel() {
     const view = store.getDoctorView();
-    doctorReasonEl.textContent = view.reason;
-    doctorSummaryEl.textContent = view.accessAllowed
-      ? JSON.stringify(view.patientSummary, null, 2)
-      : "No clinical fields visible.";
+    doctorAccessStatus.textContent = view.reason;
+    doctorAccessStatus.className = view.accessAllowed ? "status-banner status-allowed" : "status-banner status-denied";
 
-    doctorQueueEl.textContent = "";
-    for (const req of view.requests) {
-      const row = document.createElement("div");
-      row.className = "req-item";
+    clearElement(doctorPatientSummary);
+    if (view.accessAllowed && view.patientSummary) {
+      const fields = [
+        ["Name", view.patientSummary.name],
+        ["Age", String(view.patientSummary.age)],
+        ["Blood Group", view.patientSummary.bloodGroup],
+        ["Critical Allergies", view.patientSummary.criticalAllergies.join(", ")],
+        ["Medications", view.patientSummary.medications.join(", ")],
+        ["Visit Notes", view.patientSummary.visitNotes],
+      ];
+      fields.forEach(([label, val]) => {
+        const p = document.createElement("p");
+        const strong = document.createElement("strong");
+        strong.textContent = `${label}: `;
+        p.appendChild(strong);
+        p.appendChild(document.createTextNode(val));
+        doctorPatientSummary.appendChild(p);
+      });
+    } else {
+      const p = document.createElement("p");
+      p.textContent = "Patient clinical summary is masked until doctor consent is enabled.";
+      doctorPatientSummary.appendChild(p);
+    }
 
-      const title = document.createElement("div");
-      title.textContent = `${req.id} · [${req.type.toUpperCase()}] ${req.item} (${req.detail}) `;
-      title.appendChild(createBadge(req.status));
-      row.appendChild(title);
+    clearElement(doctorRequestsList);
+    view.requests.forEach((req) => {
+      const li = document.createElement("li");
+      li.className = "card-item";
+
+      const header = document.createElement("div");
+      header.className = "item-header";
+      const title = document.createElement("strong");
+      title.textContent = `${req.type === "refill" ? "Medicine Refill" : "Appointment"}: ${req.item}`;
+      header.appendChild(title);
+      header.appendChild(createTag(req.status.toUpperCase(), `badge badge-${req.status}`));
+
+      const detail = document.createElement("p");
+      detail.textContent = `Details: ${req.detail}`;
+
+      li.appendChild(header);
+      li.appendChild(detail);
 
       if (req.status === "pending") {
-        const controls = document.createElement("div");
-        controls.className = "row";
-        const noteInput = document.createElement("input");
-        noteInput.type = "text";
-        noteInput.placeholder = "Optional fictional note";
+        const actions = document.createElement("div");
+        actions.className = "action-row";
 
         const approveBtn = document.createElement("button");
         approveBtn.type = "button";
+        approveBtn.className = "btn-approve";
         approveBtn.textContent = "Approve";
         approveBtn.addEventListener("click", () => {
-          store.resolveRequest(req.id, "approved", noteInput.value);
-          renderDoctor();
+          store.resolveRequest(req.id, "approved", "Approved in simulated clinician queue.");
+          renderActiveRole();
         });
 
         const declineBtn = document.createElement("button");
         declineBtn.type = "button";
-        declineBtn.className = "secondary";
+        declineBtn.className = "btn-decline";
         declineBtn.textContent = "Decline";
         declineBtn.addEventListener("click", () => {
-          store.resolveRequest(req.id, "declined", noteInput.value);
-          renderDoctor();
+          store.resolveRequest(req.id, "declined", "Declined in simulated clinician queue.");
+          renderActiveRole();
         });
 
-        controls.append(noteInput, approveBtn, declineBtn);
-        row.appendChild(controls);
+        actions.appendChild(approveBtn);
+        actions.appendChild(declineBtn);
+        li.appendChild(actions);
       } else if (req.clinicianNote) {
-        const note = document.createElement("small");
-        note.textContent = `Note: ${req.clinicianNote}`;
-        row.appendChild(note);
+        const note = document.createElement("p");
+        note.className = "clinician-note";
+        note.textContent = `Resolution note: ${req.clinicianNote}`;
+        li.appendChild(note);
       }
 
-      doctorQueueEl.appendChild(row);
-    }
+      doctorRequestsList.appendChild(li);
+    });
   }
 
-  function switchTab(active) {
-    const isPatient = active === "patient";
-    tabPatient.setAttribute("aria-selected", String(isPatient));
-    tabDoctor.setAttribute("aria-selected", String(!isPatient));
-    panelPatient.hidden = !isPatient;
-    panelDoctor.hidden = isPatient;
-    if (isPatient) {
-      renderPatient();
+  function renderResponderPanel() {
+    const view = store.getResponderView();
+    responderAccessStatus.textContent = view.reason;
+    responderAccessStatus.className = view.accessAllowed ? "status-banner status-allowed" : "status-banner status-denied";
+
+    clearElement(responderEmergencyCard);
+    if (view.accessAllowed && view.emergencyCard) {
+      const fields = [
+        ["Blood Group", view.emergencyCard.bloodGroup],
+        ["Critical Allergies", view.emergencyCard.criticalAllergies.join(", ")],
+        ["Identity / Medications / Notes / Contact", "MASKED (least-privilege responder scope)"],
+      ];
+      fields.forEach(([label, val]) => {
+        const p = document.createElement("p");
+        const strong = document.createElement("strong");
+        strong.textContent = `${label}: `;
+        p.appendChild(strong);
+        p.appendChild(document.createTextNode(val));
+        responderEmergencyCard.appendChild(p);
+      });
     } else {
-      renderDoctor();
+      const p = document.createElement("p");
+      p.textContent = "Enable 'Responder Emergency Card Access' in Patient POV to preview least-privilege emergency fields.";
+      responderEmergencyCard.appendChild(p);
     }
   }
 
-  tabPatient.addEventListener("click", () => switchTab("patient"));
-  tabDoctor.addEventListener("click", () => switchTab("doctor"));
+  function renderActiveRole() {
+    Object.keys(panels).forEach((role) => {
+      const isSelected = role === activeRole;
+      panels[role].hidden = !isSelected;
+      tabButtons[role].setAttribute("aria-selected", String(isSelected));
+      tabButtons[role].classList.toggle("active", isSelected);
+    });
+
+    if (activeRole === "patient") {
+      renderPatientPanel();
+    } else if (activeRole === "doctor") {
+      renderDoctorPanel();
+    } else {
+      renderResponderPanel();
+    }
+  }
+
+  tabButtons.patient.addEventListener("click", () => {
+    activeRole = "patient";
+    renderActiveRole();
+  });
+
+  tabButtons.doctor.addEventListener("click", () => {
+    activeRole = "doctor";
+    renderActiveRole();
+  });
+
+  tabButtons.responder.addEventListener("click", () => {
+    activeRole = "responder";
+    renderActiveRole();
+  });
 
   consentDoctor.addEventListener("change", () => {
     store.setConsent({ doctorAccess: consentDoctor.checked });
-    renderPatient();
+    renderPatientPanel();
   });
 
   consentResponder.addEventListener("change", () => {
     store.setConsent({ responderAccess: consentResponder.checked });
-    renderPatient();
+    renderPatientPanel();
   });
 
   requestForm.addEventListener("submit", (event) => {
     event.preventDefault();
+    const item = requestItem.value.trim();
+    const detail = requestDetail.value.trim();
+    if (!item || !detail) {
+      return;
+    }
     store.submitRequest({
       type: requestType.value,
-      item: requestItem.value,
-      detail: requestDetail.value,
+      item,
+      detail,
     });
-    requestForm.reset();
-    renderPatient();
+    requestItem.value = "";
+    requestDetail.value = "";
+    renderPatientPanel();
   });
 
-  renderPatient();
+  renderActiveRole();
 }());

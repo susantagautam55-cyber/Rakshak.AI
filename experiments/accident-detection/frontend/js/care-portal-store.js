@@ -125,6 +125,24 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     };
   }
 
+  function getResponderView() {
+    const allowed = state.consent.responderAccess === true;
+    recordAudit("responder", "VIEW_EMERGENCY_CARD", allowed);
+    return {
+      is_simulated: true,
+      accessAllowed: allowed,
+      emergencyCard: allowed
+        ? {
+            bloodGroup: state.patient.bloodGroup,
+            criticalAllergies: [...state.patient.criticalAllergies],
+          }
+        : null,
+      reason: allowed
+        ? "Minimal emergency card visible (name, medications, visit notes, and emergency contact masked)."
+        : "Emergency card hidden: patient disabled responder access consent.",
+    };
+  }
+
   function resolveRequest(requestId, decision, note = "") {
     if (decision !== "approved" && decision !== "declined") {
       throw new TypeError("Decision must be approved or declined");
@@ -143,6 +161,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   return Object.freeze({
     getDoctorView,
     getPatientView,
+    getResponderView,
     resolveRequest,
     setConsent,
     submitRequest,

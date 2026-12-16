@@ -96,6 +96,22 @@ function validateDerivedReadings(readings) {
     throw new RangeError("acceleration magnitude must be between 0 and 100 g");
   }
   if (
+    typeof readings.speedBeforeKph !== "number" ||
+    !Number.isFinite(readings.speedBeforeKph) ||
+    readings.speedBeforeKph < 0 ||
+    readings.speedBeforeKph > 350
+  ) {
+    throw new RangeError("previous_speed_kph must be between 0 and 350");
+  }
+  if (
+    typeof readings.speedAfterKph !== "number" ||
+    !Number.isFinite(readings.speedAfterKph) ||
+    readings.speedAfterKph < 0 ||
+    readings.speedAfterKph > 350
+  ) {
+    throw new RangeError("speed_kph must be between 0 and 350");
+  }
+  if (
     typeof readings.tiltDegrees !== "number" ||
     !Number.isFinite(readings.tiltDegrees) ||
     readings.tiltDegrees < 0 ||
@@ -213,6 +229,22 @@ async function analyzeWithFallback(readings, generateGeminiText) {
   try {
     const text = await generateGeminiText(readings);
     const geminiAnalysis = parseGeminiAnalysis(text);
+
+    const isStationaryDrop =
+      readings.speedBeforeKph <= 5 &&
+      readings.speedAfterKph <= 5 &&
+      readings.impactG >= 8;
+
+    if (
+      isStationaryDrop &&
+      SEVERITY_RANK[geminiAnalysis.severity] > SEVERITY_RANK[rulesAnalysis.severity]
+    ) {
+      return {
+        analysis: rulesAnalysis,
+        source: "rules_fallback",
+        fallbackReason: `Gemini severity (${geminiAnalysis.severity}) cannot escalate a stationary drop beyond local rules (${rulesAnalysis.severity})`,
+      };
+    }
 
     if (SEVERITY_RANK[geminiAnalysis.severity] < SEVERITY_RANK[rulesAnalysis.severity]) {
       return {

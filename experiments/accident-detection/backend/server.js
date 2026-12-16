@@ -10,7 +10,7 @@ const { analyzeWithFallback, validateSensorReading } = require("./analysis");
 const { createLogger } = require("./logger");
 const { analyzeSequence } = require("./sequence-features");
 
-dotenv.config({ path: path.join(__dirname, "../../../.env") });
+dotenv.config({ path: path.join(__dirname, ".env") });
 
 const GEMINI_REQUEST_TIMEOUT_MS = 15_000;
 const DEFAULT_CORS_ALLOWED_ORIGINS = [
@@ -50,12 +50,12 @@ app.use(cors({ origin: CORS_ALLOWED_ORIGINS }));
 const analysisRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 60,
-  message: "Too many requests, please try again later.",
+  message: { error: "Too many requests, please try again later." },
 });
 const sequenceRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
-  message: "Too many requests, please try again later.",
+  message: { error: "Too many requests, please try again later." },
 });
 
 const model = process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL

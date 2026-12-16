@@ -4,6 +4,9 @@
     "app.js",
     "index.html",
     "styles.css",
+    "safety.html",
+    "research.html",
+    "data-privacy.html",
     ".github/workflows",
     "experiments/accident-detection/backend",
     "experiments/accident-detection/frontend"

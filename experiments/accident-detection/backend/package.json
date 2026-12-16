@@ -6,7 +6,7 @@
   "scripts": {
     "analyze:sensitivity": "node sensitivity-sweep.js",
     "start": "node server.js",
-    "test": "node --test test/*.test.js test/fuzz.test.js ../frontend/js/*.test.js",
+    "test": "node --test test/*.test.js ../frontend/js/*.test.js",
     "simulate": "node simulate-sensors.js",
     "simulate:sequences": "node simulate-sequences.js",
     "inspect:sequences": "node inspect-sequences.js",

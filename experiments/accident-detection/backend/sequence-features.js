@@ -111,7 +111,7 @@ function validateSequence(sequence) {
 }
 
 function circularDeltaDegrees(start, end) {
-  return ((end - start + 540) % 360) - 180;
+  return ((((end - start + 540) % 360) + 360) % 360) - 180;
 }
 
 function orientationMatrix(orientation) {

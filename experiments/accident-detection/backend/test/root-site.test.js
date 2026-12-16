@@ -41,6 +41,7 @@ test("root index.html includes simulated refill, appointment, and access-preview
   assert.match(html, /id="refill-demo"/);
   assert.match(html, /id="appointment-demo"/);
   assert.match(html, /href="experiments\/accident-detection\/frontend\/profile\.html"/);
+  assert.match(html, /href="experiments\/accident-detection\/frontend\/care-portal\.html"/);
 });
 
 test("root app.js handles service search, refill preview, and appointment preview in-memory", () => {

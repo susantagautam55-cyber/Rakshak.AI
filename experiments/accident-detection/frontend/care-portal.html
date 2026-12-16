@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rakshak – Patient &amp; Doctor POV Prototype</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 880px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #111827; }
+    .banner { background: #fef3c7; border: 1px solid #f59e0b; padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1.25rem; }
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+    .tab-btn { padding: 0.55rem 1rem; border: 1px solid #d1d5db; background: #f9fafb; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .tab-btn[aria-selected="true"] { background: #111827; color: #ffffff; border-color: #111827; }
+    .card { border: 1px solid #d1d5db; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.75rem; }
+    label { display: flex; gap: 0.4rem; align-items: center; }
+    input[type="text"], select { padding: 0.4rem 0.6rem; border: 1px solid #d1d5db; border-radius: 6px; }
+    button { padding: 0.45rem 0.85rem; border: 1px solid #111827; background: #111827; color: #fff; border-radius: 6px; cursor: pointer; }
+    button.secondary { background: #fff; color: #111827; }
+    pre { background: #f3f4f6; padding: 0.75rem; border-radius: 6px; overflow-x: auto; }
+    .req-item { border-top: 1px solid #e5e7eb; padding: 0.75rem 0; }
+    .req-item:first-child { border-top: none; }
+    .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: #e5e7eb; }
+    .badge.approved { background: #d1fae5; color: #065f46; }
+    .badge.declined { background: #fee2e2; color: #991b1b; }
+    .badge.pending { background: #fef3c7; color: #92400e; }
+  </style>
+</head>
+<body>
+  <h1>Patient &amp; Doctor Care Portal (Synthetic Only)</h1>
+  <div class="banner">
+    <strong>Prototype only:</strong> Fictional in-memory sample data only. Nothing is saved, sent to a clinic, or transmitted. Do not enter real health information.
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab-btn" id="tab-patient" type="button" role="tab" aria-selected="true">Patient POV</button>
+    <button class="tab-btn" id="tab-doctor" type="button" role="tab" aria-selected="false">Doctor POV</button>
+  </div>
+
+  <section id="panel-patient" role="tabpanel">
+    <div class="card">
+      <h2>My Profile &amp; Consent Controls</h2>
+      <div class="row">
+        <label><input type="checkbox" id="consent-doctor" checked /> Allow Doctor Clinical Summary</label>
+        <label><input type="checkbox" id="consent-responder" /> Allow Emergency Responder Triage View</label>
+      </div>
+      <pre id="patient-record"></pre>
+    </div>
+
+    <div class="card">
+      <h2>Submit Fictional Care Request</h2>
+      <form id="patient-request-form" class="row">
+        <select id="request-type" required>
+          <option value="refill">Medicine Refill</option>
+          <option value="appointment">Hospital Appointment</option>
+        </select>
+        <input id="request-item" type="text" placeholder="e.g. Sample Clinic / Rx A" required />
+        <input id="request-detail" type="text" placeholder="e.g. Friday 2:00 PM / North" required />
+        <button type="submit">Submit Request</button>
+      </form>
+      <div id="patient-requests"></div>
+    </div>
+
+    <div class="card">
+      <h2>Access &amp; Action Audit Log</h2>
+      <ul id="patient-audit"></ul>
+    </div>
+  </section>
+
+  <section id="panel-doctor" role="tabpanel" hidden>
+    <div class="card">
+      <h2>Patient Clinical Summary (Consent-Aware)</h2>
+      <p id="doctor-access-reason"></p>
+      <pre id="doctor-patient-summary"></pre>
+    </div>
+
+    <div class="card">
+      <h2>Incoming Care Queue</h2>
+      <div id="doctor-queue"></div>
+    </div>
+  </section>
+
+  <p><a href="./profile.html">Role-based access preview</a> · <a href="./index.html">Sensor simulation</a></p>
+
+  <script src="./js/care-portal-store.js"></script>
+  <script src="./js/care-portal.js"></script>
+</body>
+</html>

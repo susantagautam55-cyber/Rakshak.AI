@@ -4,6 +4,7 @@
   "description": "Local sensor-simulation prototype for the Rakshak connected-care project",
   "main": "server.js",
   "scripts": {
+    "analyze:sensitivity": "node sensitivity-sweep.js",
     "start": "node server.js",
     "test": "node --test test/*.test.js test/fuzz.test.js ../frontend/js/*.test.js",
     "simulate": "node simulate-sensors.js",

@@ -282,6 +282,25 @@ test("analyzeWithFallback prevents Gemini from downgrading a local review candid
     assert.match(outcome.fallbackReason, /cannot downgrade local rules/);
   }
 });
+test("analyzeWithFallback prevents Gemini from escalating a stationary drop beyond REVIEW", async () => {
+  const readings = { impactG: 9, speedBeforeKph: 0, speedAfterKph: 0, tiltDegrees: 10 };
+  const expected = analyzeWithRules(readings);
+
+  for (const severity of ["HIGH", "CRITICAL"]) {
+    const outcome = await analyzeWithFallback(readings, async () =>
+      JSON.stringify({
+        severity,
+        confidence: 0.91,
+        reasoning: "False-positive escalation attempt on a stationary drop.",
+      })
+    );
+
+    assert.equal(outcome.source, "rules_fallback");
+    assert.deepEqual(outcome.analysis, expected);
+    assert.equal(outcome.analysis.severity, "REVIEW");
+    assert.match(outcome.fallbackReason, /cannot escalate a stationary drop/);
+  }
+});
 
 test("parseGeminiAnalysis enforces confidence bounds and reasoning length limit", () => {
   const boundaryOk = parseGeminiAnalysis(

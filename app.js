@@ -47,3 +47,27 @@ resetRefillButton.addEventListener("click", () => {
   refillResult.hidden = true;
   prescriptionSelect.focus();
 });
+const appointmentForm = document.querySelector("#appointment-form");
+const appointmentResult = document.querySelector("#appointment-result");
+const clinicSelect = document.querySelector("#demo-clinic");
+const slotSelect = document.querySelector("#demo-slot");
+const resetAppointmentButton = document.querySelector("#reset-appointment");
+
+if (appointmentForm) {
+  appointmentForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+
+    if (!appointmentForm.reportValidity()) return;
+
+    document.querySelector("#result-clinic").textContent = clinicSelect.value;
+    document.querySelector("#result-slot").textContent = slotSelect.value;
+    appointmentResult.hidden = false;
+    document.querySelector("#appointment-result-title").focus();
+  });
+
+  resetAppointmentButton.addEventListener("click", () => {
+    appointmentForm.reset();
+    appointmentResult.hidden = true;
+    clinicSelect.focus();
+  });
+}

@@ -164,6 +164,55 @@
             <button class="button button-secondary" id="reset-refill" type="button">Start over</button>
           </div>
         </section>
+        <section class="refill-demo" id="appointment-demo" aria-labelledby="appointment-title">
+          <div class="refill-intro">
+            <p class="eyebrow">A second product experiment</p>
+            <h2 id="appointment-title">Try a hospital appointment preview</h2>
+            <p>Walk through how a patient might request a clinic visit slot. Use only the fictional examples below.</p>
+            <p class="demo-notice"><strong>Prototype only:</strong> this does not book an appointment or contact a hospital, clinic, or doctor. Your selections stay in this page and are not saved.</p>
+          </div>
+
+          <form class="refill-form" id="appointment-form">
+            <div class="form-field">
+              <label for="demo-clinic">Choose a sample clinic</label>
+              <select id="demo-clinic" name="clinic" required>
+                <option value="">Select a fictional clinic</option>
+                <option value="Sample General Clinic">Sample General Clinic</option>
+                <option value="Sample Rural Health Post">Sample Rural Health Post</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="demo-slot">Choose a sample time slot</label>
+              <select id="demo-slot" name="slot" required>
+                <option value="">Select a fictional time slot</option>
+                <option value="General Checkup — Tomorrow 10:00 AM">General Checkup — Tomorrow 10:00 AM</option>
+                <option value="Follow-up Visit — Friday 2:00 PM">Follow-up Visit — Friday 2:00 PM</option>
+              </select>
+            </div>
+            <label class="consent-option">
+              <input id="appointment-consent" name="consent" type="checkbox" required>
+              <span>I understand this is a simulation. No real appointment is scheduled, and no personal health information is collected.</span>
+            </label>
+            <button class="button button-primary refill-submit" type="submit">Preview appointment <span aria-hidden="true">→</span></button>
+          </form>
+
+          <div class="refill-result" id="appointment-result" aria-live="polite" hidden>
+            <div class="result-heading">
+              <span class="result-check" aria-hidden="true">✓</span>
+              <div>
+                <p class="card-label">Demo only · Nothing was booked</p>
+                <h3 id="appointment-result-title" tabindex="-1">Appointment preview</h3>
+              </div>
+            </div>
+            <dl class="request-summary">
+              <div><dt>Sample clinic</dt><dd id="result-clinic"></dd></div>
+              <div><dt>Sample time slot</dt><dd id="result-slot"></dd></div>
+              <div><dt>Next step in a real service</dt><dd>A verified hospital desk would confirm availability before scheduling.</dd></div>
+            </dl>
+            <p class="result-next">This preview is not a medical booking, triage decision, or hospital confirmation.</p>
+            <button class="button button-secondary" id="reset-appointment" type="button">Start over</button>
+          </div>
+        </section>
       </section>
 
       <section class="how-section" id="how-it-works" aria-labelledby="how-title">

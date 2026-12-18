@@ -8,6 +8,10 @@
 }(typeof globalThis === "object" ? globalThis : this, () => {
 "use strict";
 
+const MAX_AUDIT_ENTRIES = 20;
+const MAX_REQUESTS = 20;
+const MAX_TEXT_LENGTH = 200;
+
 function createCarePortalStore(now = () => new Date().toISOString()) {
   const state = {
     is_simulated: true,
@@ -49,8 +53,8 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       action,
       outcome: allowed ? "ALLOWED" : "DENIED",
     });
-    if (state.auditLog.length > 20) {
-      state.auditLog.length = 20;
+    if (state.auditLog.length > MAX_AUDIT_ENTRIES) {
+      state.auditLog.length = MAX_AUDIT_ENTRIES;
     }
   }
 
@@ -94,21 +98,32 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (type !== "refill" && type !== "appointment") {
       throw new TypeError("Request type must be refill or appointment");
     }
-    if (typeof item !== "string" || !item.trim() || typeof detail !== "string" || !detail.trim()) {
+    if (typeof item !== "string" || typeof detail !== "string") {
       throw new TypeError("Request item and detail are required");
+    }
+    const trimmedItem = item.trim();
+    const trimmedDetail = detail.trim();
+    if (!trimmedItem || !trimmedDetail) {
+      throw new TypeError("Request item and detail are required");
+    }
+    if (trimmedItem.length > MAX_TEXT_LENGTH || trimmedDetail.length > MAX_TEXT_LENGTH) {
+      throw new TypeError(`Request item and detail must be ${MAX_TEXT_LENGTH} characters or fewer`);
     }
     const timestamp = now();
     const request = {
       id: `req-${state.nextRequestNumber++}`,
       type,
-      item: item.trim(),
-      detail: detail.trim(),
+      item: trimmedItem,
+      detail: trimmedDetail,
       status: "pending",
       clinicianNote: "",
       createdAt: timestamp,
       updatedAt: timestamp,
     };
     state.requests.unshift(request);
+    if (state.requests.length > MAX_REQUESTS) {
+      state.requests.length = MAX_REQUESTS;
+    }
     recordAudit("patient", `SUBMIT_${type.toUpperCase()}`, true);
     return { ...request };
   }
@@ -147,7 +162,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       reason: allowed
         ? "Clinical summary visible (emergency contact masked)."
         : "Clinical record hidden: patient disabled doctor access consent.",
-      requests: state.requests.map((req) => ({ ...req })),
+      requests: allowed ? state.requests.map((req) => ({ ...req })) : [],
     };
   }
 
@@ -175,12 +190,20 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (decision !== "approved" && decision !== "declined") {
       throw new TypeError("Decision must be approved or declined");
     }
+    if (state.consent.doctorAccess !== true) {
+      recordAudit("doctor", `RESOLVE_${decision.toUpperCase()}_DENIED`, false);
+      throw new Error("Doctor access consent is disabled.");
+    }
     const target = state.requests.find((req) => req.id === requestId);
     if (!target) {
       throw new TypeError(`Unknown request: ${requestId}`);
     }
+    const trimmedNote = typeof note === "string" ? note.trim() : "";
+    if (trimmedNote.length > MAX_TEXT_LENGTH) {
+      throw new TypeError(`Clinician note must be ${MAX_TEXT_LENGTH} characters or fewer`);
+    }
     target.status = decision;
-    target.clinicianNote = typeof note === "string" ? note.trim() : "";
+    target.clinicianNote = trimmedNote;
     target.updatedAt = now();
     recordAudit("doctor", `${decision.toUpperCase()}_${target.type.toUpperCase()}`, true);
     return { ...target };

@@ -350,12 +350,12 @@
       const blob = new Blob([JSON.stringify(activeTrace, null, 2)], {
         type: "application/json",
       });
-      setTimeout(() => browser.URL.revokeObjectURL(url), 1000);
+      const url = browser.URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
       anchor.download = `${activeTrace.scenario_id}-synthetic-sequence.json`;
       anchor.click();
-      browser.URL.revokeObjectURL(url);
+      setTimeout(() => browser.URL.revokeObjectURL(url), 1000);
       elements.traceStatus.textContent = "Downloaded generated synthetic JSON locally.";
     };
     elements.analyzeTraceBtn.onclick = async () => {

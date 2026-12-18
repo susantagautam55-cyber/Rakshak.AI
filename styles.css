@@ -837,14 +837,33 @@ h2 {
   letter-spacing: -0.7px;
 }
 
-.privacy-section p:last-child {
+
+.privacy-copy {
   max-width: 650px;
-  margin-bottom: 0;
+  margin-bottom: 12px;
   color: var(--muted);
-  font-size: 11px;
-  line-height: 1.8;
+  font-size: 13px;
+  line-height: 1.7;
 }
 
+.privacy-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.privacy-links a {
+  width: fit-content;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(23, 42, 36, 0.25);
+}
+
+.privacy-links a:hover {
+  border-bottom-color: var(--green);
+}
 .privacy-tag {
   padding: 9px 12px;
   border: 1px solid #dce8df;

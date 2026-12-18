@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta
       name="description"
-      content="Rakshak is a care-access concept bringing patients, clinicians, pharmacies, and emergency support together."
+      content="Rakshak is a pre-real-data student research concept exploring connected care workflows and simulated accident detection."
     >
+    <title>Rakshak — student healthcare concept &amp; simulation</title>
+
     <meta name="theme-color" content="#f6f8f4">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; upgrade-insecure-requests">
     <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -35,14 +37,15 @@
     <main id="main">
       <section class="hero page-width" id="top" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span> A care network in progress</p>
-          <h1 id="hero-title">Care should find you <span>wherever you are.</span></h1>
+          <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span> Pre-real-data research prototype</p>
+          <h1 id="hero-title">Testing connected care ideas <span>before touching real data.</span></h1>
           <p class="hero-description">
-            Rakshak imagines one place to reach a doctor, find medicine, and get help when every minute matters.
-            Our first technical experiment explores simulated accident detection as one part of that connected-care vision.
+            Rakshak is an early student project exploring how prescription refills, clinic visits, and vehicle-impact
+            review could work together. Real-world data collection is paused pending university enrollment, faculty
+            adviser review, and any required ethics or IRB approval.
           </p>
-          <a class="button button-primary" href="#services">Explore care options <span aria-hidden="true">↓</span></a>
-          <p class="hero-caption">A project in its early stages. No services are live yet.</p>
+          <a class="button button-primary" href="#services">Explore the demos <span aria-hidden="true">↓</span></a>
+          <p class="hero-caption">Fictional data only. No hospitals, pharmacies, or emergency services are connected.</p>
         </div>
         <div class="hero-art" aria-label="Illustration of connected care services" role="img">
           <div class="orbit orbit-one"></div>
@@ -112,7 +115,7 @@
             <p>Try simulated sensor scenarios and review a non-dispatch analysis. This prototype does not contact emergency services.</p>
             <a class="card-action" href="https://github.com/susantagautam55-cyber/Rakshak.AI/tree/main/experiments/accident-detection/frontend">View experiment source <span aria-hidden="true">↗</span></a>
             <a class="card-action" href="research.html">Read research limits <span aria-hidden="true">→</span></a>
-            <span class="card-status"><span aria-hidden="true"></span> Planned</span>
+            <span class="card-status"><span aria-hidden="true"></span> Synthetic prototype</span>
           </article>
         </div>
         <p class="empty-state" id="empty-state" hidden>No planned care options match that search. Try another word.</p>
@@ -236,16 +239,20 @@
         </div>
 
       <section class="privacy-section section-width" id="privacy" aria-labelledby="privacy-title">
-        <div class="privacy-mark" aria-hidden="true">⌑</div>
-        <div>
-          <p class="eyebrow">Privacy is part of care</p>
-          <h2 id="privacy-title">Your health information belongs to you.</h2>
-          <p>The long-term vision is patient-controlled health records: only the patient and people they authorize should have access. This prototype does not collect or store health information.</p>
-          <p><a href="data-privacy.html">Read the data &amp; privacy posture →</a></p>
-          <p><a href="experiments/accident-detection/frontend/profile.html">Try the synthetic role-based access preview →</a></p>
-          <p><a href="experiments/accident-detection/frontend/care-portal.html">Open 3-role Care Portal (Patient, Doctor &amp; Responder POV) →</a></p>
+        <div class="privacy-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         </div>
-        <span class="privacy-tag">Privacy-first by design</span>
+        <div>
+          <p class="eyebrow">Privacy</p>
+          <h2 id="privacy-title">Your health information belongs to you.</h2>
+          <p class="privacy-copy">The long-term goal is patient-controlled records where only authorized roles see what they need. Right now, nothing in this prototype collects, transmits, or saves personal health data.</p>
+          <nav class="privacy-links" aria-label="Privacy and prototype links">
+            <a href="data-privacy.html">Read the data &amp; privacy posture →</a>
+            <a href="experiments/accident-detection/frontend/profile.html">Try the synthetic role-based access preview →</a>
+            <a href="experiments/accident-detection/frontend/care-portal.html">Open 3-role Care Portal (Patient, Doctor &amp; Responder POV) →</a>
+          </nav>
+        </div>
+        <span class="privacy-tag">Fictional data only</span>
       </section>
 
       <section class="next-section">

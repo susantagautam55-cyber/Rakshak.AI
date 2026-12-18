@@ -30,6 +30,8 @@
         <h1 id="page-title">Simulation is evidence of behavior, not real-world performance.</h1>
         <p class="trust-lead">This page describes what the experiment has tested, what remains unknown, and why fixed synthetic fixtures are not enough for a pilot.</p>
         <span class="trust-status">Evidence status: preliminary</span>
+        <p class="trust-status">Evidence status: preliminary synthetic harness (pre-real-data, pending faculty review)</p>
+
       </section>
 
       <section class="trust-content section-width" aria-label="Research limitations">
@@ -40,6 +42,7 @@
             <li>Potholes: 5 fixtures</li>
             <li>Sensor drops: 5 fixtures</li>
             <li>Phone drops: 5 fixtures</li>
+            <li>Six constructed synthetic motion traces replayed in <code>trace-replay.html</code> and inspected via <code>POST /analyze-sequence</code>. These validate pattern separation on synthetic inputs only, not real-world crash detection.</li>
             <li>Speed bumps: 5 fixtures</li>
           </ul>
         </article>
@@ -65,6 +68,7 @@
             <li>Independent, representative, labeled real-world data</li>
             <li>Positive and negative case prevalence</li>
             <li>Uncertainty intervals and subgroup results</li>
+            <li>University faculty adviser review and any required ethics/IRB determination before any real-world data collection.</li>
             <li>Hardware, mounting, calibration, sampling, and battery validation</li>
             <li>Clinician and emergency-dispatch reviewer feedback</li>
           </ul>

@@ -30,11 +30,13 @@
         <h1 id="page-title">No patient database exists in this prototype.</h1>
         <p class="trust-lead">The public concept and simulation intentionally collect less, not more. This posture describes present behavior and proposed boundaries before any persistence is added.</p>
         <span class="trust-status">Collection status: none for health or location data</span>
+        <p class="trust-status">Collection status: none — pre-real-data prototype, fictional inputs only</p>
       </section>
 
       <section class="trust-content section-width" aria-label="Data and privacy posture">
         <article class="trust-card">
           <h2>What is collected now</h2>
+          <p>The refill and appointment previews keep selections only in the open browser page. The role-based access preview (<code>profile.html</code>) and 3-role Care Portal (<code>care-portal.html</code>) run purely in memory on fictional sample records. The accident simulation and trace replay (<code>trace-replay.html</code>) send only marked-synthetic sensor values to the local endpoints (<code>POST /analyze</code> and <code>POST /analyze-sequence</code>) when explicitly triggered.</p>
           <p>The refill demo keeps selections only in the open browser page. It does not save them, submit them, or send them to a server. The accident simulation sends only synthetic versioned sensor values to the local analysis endpoint when a demo event is explicitly started.</p>
         </article>
 

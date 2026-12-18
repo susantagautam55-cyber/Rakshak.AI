@@ -21,7 +21,7 @@ These are conservative **research gates**, not medically validated acceptance li
 | HIGH/CRITICAL outputs on a preregistered, independently labeled negative evaluation set | 0 observed | Any HIGH or CRITICAL result; also report denominator and uncertainty, since zero observed is not zero risk | Not collected |
 | Staged positive challenge profiles | 100% produce at least `REVIEW` | Any profile produces `LOW` | Not enough independent profiles; the single synthetic collision fixture is not a sensitivity estimate |
 | Automated external notification or dispatch | 0 | Any contact, dispatch, or notification | Pass in current prototype only |
-| Backend tests and safety-contract checks | 100% pass | Any failed or skipped required check | Manual CI passes; automatic push runs remain `action_required` |
+| Backend tests and safety-contract checks | 100% pass | Any failed or skipped required check | Both manual and push-triggered CI runs pass automatically on `main`
 | Dependency audit | 0 moderate-or-higher vulnerabilities | Any moderate-or-higher finding | Pass on current lockfile |
 
 These targets intentionally do not set a maximum manual-review rate: reducing review workload without evidence could hide missed incidents. Report manual-review counts and rates for every scenario group, and have qualified reviewers set any workload limit before evaluation. Meeting these proposed gates would still not establish pilot readiness; the independent review, representative sample-size justification, hardware validation, and other gates below remain mandatory.
@@ -41,7 +41,7 @@ Every item below must be completed and documented before pilot planning can move
 
 ## Persistence gate
 
-Do not add a database, account system, or review dashboard to the current prototype. First identify a specific, approved pilot review workflow and its minimum data requirements. Before persistence is designed, define data minimization, access roles, audit history, retention/deletion, backups, and incident response with qualified privacy/security review. Then add only the smallest reviewed API-backed store needed for that workflow; keep raw sensor and location data out unless explicitly justified and approved.
+Do not add a database, account system, or persistent review backend to the current prototype. The existing `care-portal.html` and `profile.html` pages are strictly in-memory, fictional UI mockups with no storage or real users. Before persistence is designed, define data minimization, access roles, audit history, retention/deletion, backups, and incident response with qualified privacy/security review. Then add only the smallest reviewed API-backed store needed for that workflow; keep raw sensor and location data out unless explicitly justified and approved.
 
 ## Current regression command
 

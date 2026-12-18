@@ -30,13 +30,14 @@
         <h1 id="page-title">Human review is the only response.</h1>
         <p class="trust-lead">This experiment may classify synthetic readings for demonstration, but it is not a detector, diagnosis, or emergency-service authorization. The project has not reached a pilot.</p>
         <span class="trust-status">Status: blocked for real-world pilot</span>
+        <p class="trust-status">Status: pre-real-data student prototype (blocked for real-world pilot pending faculty &amp; IRB review)</p>
       </section>
 
       <section class="trust-content section-width" aria-label="Safety details">
         <article class="trust-card">
           <h2>What the demo does</h2>
           <ul>
-            <li>Displays synthetic sensor fluctuations only after explicit activation.</li>
+            <li>Evaluates four selected synthetic snapshots locally (with optional Gemini fallback) and six constructed synthetic motion traces via <code>POST /analyze-sequence</code> and <code>trace-replay.html</code>.</li>
             <li>Evaluates four selected demonstration scenarios locally or through an optional Gemini fallback.</li>
             <li>Returns severity, confidence context, reasoning, and a manual-review suggestion.</li>
             <li>Runs fixed regression fixtures and reports false-positive and review-load metrics.</li>
@@ -75,11 +76,8 @@
 
         <article class="trust-card full">
           <h2>Pilot is blocked</h2>
-          <p>A pilot requires independent clinical and emergency-response review, jurisdiction and regulatory analysis, representative held-out data, actual hardware validation, and documented independent safety review. Synthetic results alone do not satisfy these conditions.</p>
-          <div class="trust-links">
-            <a href="https://github.com/susantagautam55-cyber/Rakshak.AI/blob/main/PILOT_EXIT_CRITERIA.md">Read pilot exit criteria</a>
-            <a href="https://github.com/susantagautam55-cyber/Rakshak.AI/blob/main/SAFETY_CONTRACT.md">Read the safety contract</a>
-            <a href="research.html">Review limitations</a>
+          <a href="https://github.com/susantagautam55-cyber/Rakshak.AI/blob/main/RESEARCH_BRIEF.md">Read the research brief →</a>
+          <a href="https://github.com/susantagautam55-cyber/Rakshak.AI/blob/main/RESEARCH_BRIEF.md">Read the research brief →</a>
           </div>
         </article>
       </section>

@@ -4,7 +4,7 @@ This roadmap separates the **current researchable experiment** from Rakshak's br
 
 ## Current focus: vehicle-impact research preparation
 
-The buildable scope today is a non-production vehicle-motion simulation and evaluation harness. The backend accepts only marked-simulated snapshots; the sequence generator is synthetic and separate from the API and classifier. Nothing here detects real crashes or contacts anyone.
+The buildable scope today is a non-production vehicle-motion simulation and evaluation harness. The backend accepts only marked-simulated snapshots (`POST /analyze`) and synthetic sequences (`POST /analyze-sequence`). Real-world data collection is paused pending university enrollment, faculty adviser review, and any required ethics or IRB approval. Nothing here detects real crashes or contacts anyone.
 
 ### Before university guidance
 

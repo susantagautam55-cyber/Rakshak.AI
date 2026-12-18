@@ -67,7 +67,7 @@ npm run simulate:sequences -- potholeBraking
 npm run inspect:sequences -- stagedImpact
 npm run benchmark:sequence
 npm run validate
-cp .env.example ../../../.env
+cp .env.example .env
 npm start
 ```
 
@@ -100,16 +100,13 @@ No real patient records, location lookups, medicine requests, providers, or emer
 
 The executable invariants are in [`SAFETY_CONTRACT.md`](SAFETY_CONTRACT.md), with patterns and required API markers in [`safety-contract.json`](experiments/accident-detection/backend/safety-contract.json). See also the [sensor-test coverage table](SENSOR_TEST_COVERAGE.md), [hardware-interface draft](experiments/accident-detection/HARDWARE_INTERFACE.md), [regulatory questions](REGULATORY_NOTES.md), [pre-arrival faculty discussion brief](RESEARCH_BRIEF.md), [security reporting policy](SECURITY.md), and [contribution safety review](CONTRIBUTING.md).
 
-## Website deployment
-
-The `Deploy website to GitHub Pages` workflow publishes the root concept pages (`index.html`, `safety.html`, `research.html`, `data-privacy.html`), shared root assets (`styles.css`, `app.js`, and `favicon.svg`). It does not publish the separate emergency-detection walkthrough or backend.
+The `Deploy website to GitHub Pages` workflow publishes the root concept pages (`index.html`, `safety.html`, `research.html`, `data-privacy.html`), shared root assets (`styles.css`, `app.js`, and `favicon.svg`), and the static experiment UI under `experiments/accident-detection/frontend/`. It does not deploy the Node backend.
 
 The `Backend simulation tests` workflow is configured for every push and pull request. It runs the lockfile audit, Node.js tests (including randomized synthetic-sequence variations), the safety-contract scanner, the four interactive scenarios, sequence generation/inspection, and the fixed 25-case negative-set metric. These synthetic checks are regressions, not pilot-readiness claims.
 
 Push-triggered runs have been observed as `action_required` with no jobs, while manually dispatched runs succeed. The YAML now triggers on every push and pull request; the remaining gate is at repository/organization Actions policy level, which this session cannot inspect or change (GitHub API returns 403). A repository admin should inspect the affected run and review **Settings → Actions → General** plus any organization policy governing workflow approvals. Until fixed, open **Actions**, select **Backend simulation tests** or **Deploy website to GitHub Pages**, choose **Run workflow**, and confirm success. The public site is updated only after its Pages deployment completes. The static site includes a restrictive Content Security Policy meta policy; GitHub Pages does not let this repository configure arbitrary HTTP response headers.
 
-Before any real-world pilot, Rakshak needs patient and clinician feedback in a defined region, verified provider partnerships, regulatory review, privacy and security controls, and independent safety validation. Live alerts, hospital matching, patient records, and radio messaging remain future research—not enabled features.
-
+Both `Backend simulation tests` and `Deploy website to GitHub Pages` trigger on push to `main` and complete automatically (verified on commits `76b7118` and `0d8a37d`). The static site includes a restrictive Content Security Policy meta tag; GitHub Pages does not let this repository configure arbitrary HTTP response headers.
 ## License
 
 The project source is licensed under the [MIT License](LICENSE).

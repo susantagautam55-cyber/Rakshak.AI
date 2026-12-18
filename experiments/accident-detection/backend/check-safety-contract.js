@@ -11,6 +11,13 @@ function resolveInsideRepository(relativePath) {
   if (resolvedPath !== repositoryRoot && !resolvedPath.startsWith(`${repositoryRoot}${path.sep}`)) {
     throw new Error(`Contract path escapes repository: ${relativePath}`);
   }
+  if (fs.existsSync(resolvedPath)) {
+    const realRoot = fs.realpathSync(repositoryRoot);
+    const realPath = fs.realpathSync(resolvedPath);
+    if (realPath !== realRoot && !realPath.startsWith(`${realRoot}${path.sep}`)) {
+      throw new Error(`Contract path escapes repository via symlink: ${relativePath}`);
+    }
+  }
   return resolvedPath;
 }
 
@@ -45,9 +52,16 @@ function findForbiddenMatches(contents, forbiddenPatterns) {
   const findings = [];
   for (const { id, pattern, description } of forbiddenPatterns) {
     const expression = new RegExp(pattern, "i");
+    let matchedLine = false;
     contents.split(/\r?\n/).forEach((line, index) => {
-      if (expression.test(line)) findings.push({ id, description, line: index + 1 });
+      if (expression.test(line)) {
+        matchedLine = true;
+        findings.push({ id, description, line: index + 1 });
+      }
     });
+    if (!matchedLine && new RegExp(pattern, "is").test(contents)) {
+      findings.push({ id, description, line: 1 });
+    }
   }
   return findings;
 }
@@ -56,6 +70,11 @@ function runCheck() {
   const contract = JSON.parse(fs.readFileSync(contractPath, "utf8"));
   const files = [...new Set(contract.codePaths.flatMap((sourcePath) => collectSourceFiles(sourcePath, contract)))];
   const violations = [];
+  for (const key of ["codePaths", "extensions", "ignoredFileNames", "ignoredDirectoryNames", "forbiddenPatterns", "requiredMarkers"]) {
+    if (!Array.isArray(contract[key])) {
+      throw new Error(`Safety contract is missing required array field: ${key}`);
+    }
+  }
 
   for (const file of files) {
     const contents = fs.readFileSync(file, "utf8");

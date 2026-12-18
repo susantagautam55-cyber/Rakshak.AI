@@ -15,16 +15,22 @@ const SAMPLE_RECORD = Object.freeze({
   patientName: "Aarav Sample (Fictional)",
   age: 29,
   bloodGroup: "O+",
-  criticalAllergies: ["Penicillin (severe)"],
-  medications: ["Cetirizine 10mg PRN"],
+  criticalAllergies: Object.freeze(["Penicillin (severe)"]),
+  medications: Object.freeze(["Cetirizine 10mg PRN"]),
   visitNotes: "Routine follow-up; fictional sample record only.",
   emergencyContact: "Sample Contact (+000-000-0100)",
 });
 
-function getAuthorizedProfileView(role, emergencyConsentGranted, record = SAMPLE_RECORD) {
+function getAuthorizedProfileView(
+  role,
+  emergencyConsentGranted,
+  record = SAMPLE_RECORD,
+  clinicianConsentGranted = true,
+) {
   if (!VALID_ROLES.has(role)) {
     throw new TypeError(`Unsupported role: ${role}`);
   }
+
   if (!record || record.is_simulated !== true) {
     throw new TypeError("Only fictional simulated sample records are allowed");
   }
@@ -47,6 +53,15 @@ function getAuthorizedProfileView(role, emergencyConsentGranted, record = SAMPLE
   }
 
   if (role === "clinician") {
+    if (clinicianConsentGranted !== true) {
+      return {
+        allowed: false,
+        role,
+        fields: null,
+        reason: "Access blocked: patient clinician consent is disabled.",
+      };
+    }
+
     return {
       allowed: true,
       role,
@@ -83,10 +98,18 @@ function getAuthorizedProfileView(role, emergencyConsentGranted, record = SAMPLE
 }
 
 function createAuditEntry(role, action, allowed, timestamp = new Date().toISOString()) {
+  if (!VALID_ROLES.has(role)) {
+    throw new TypeError(`Unsupported role: ${role}`);
+  }
+
+  if (typeof action !== "string" || !action.trim()) {
+    throw new TypeError("Audit action must be a non-empty string");
+  }
+
   return Object.freeze({
     timestamp,
     role,
-    action,
+    action: action.trim(),
     outcome: allowed ? "ALLOWED" : "DENIED",
   });
 }

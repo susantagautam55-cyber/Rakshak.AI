@@ -180,3 +180,42 @@ test("review consumer preserves a decided item on broker redelivery", {
     await pool.end();
   }
 });
+
+test("concurrent manual decisions keep exactly one result", {
+  skip: !process.env.TEST_DATABASE_URL,
+  timeout: 30000
+}, async () => {
+  const { Pool } = require("pg");
+  const { enqueueReview, decideReview } = require("./review-queue");
+  const { getReview } = require("./review-reader");
+  const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+  try {
+    await pool.query(fs.readFileSync(path.join(__dirname, "002_review_queue.sql"), "utf8"));
+    const item = await enqueueReview(pool, {
+      topic: "concurrent-review-" + randomUUID(),
+      partition: 0,
+      offset: "0",
+      payload: "{}",
+      classification: "manual_review"
+    });
+    const id = String(item.id);
+    const inputs = [
+      { id, reviewer: "reviewer-a", decision: "approved", reason: "Synthetic approval" },
+      { id, reviewer: "reviewer-b", decision: "rejected", reason: "Synthetic rejection" }
+    ];
+    const results = await Promise.allSettled(inputs.map(input => decideReview(pool, input)));
+    const winner = results.findIndex(result => result.status === "fulfilled");
+    assert.notEqual(winner, -1);
+    assert.equal(results.filter(result => result.status === "fulfilled").length, 1);
+    assert.equal(results[1 - winner].reason.message, "Review already decided");
+    const review = await getReview(pool, id);
+    assert.equal(review.status, inputs[winner].decision);
+    assert.equal(review.decision, inputs[winner].decision);
+    assert.equal(review.reviewer, inputs[winner].reviewer);
+    assert.equal(review.reason, inputs[winner].reason);
+    const count = await pool.query("SELECT count(*) FROM synthetic_review_decisions WHERE item_id=$1", [id]);
+    assert.equal(count.rows[0].count, "1");
+  } finally {
+    await pool.end();
+  }
+});

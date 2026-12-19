@@ -56,3 +56,23 @@ The default list contains up to 50 pending items.
 
 This is a database helper, not an operator interface. It does not provide
 login, permissions or replay. The reader test uses a disposable database.
+
+## Synthetic review commands
+
+The review CLI is a small way to test the queue with synthetic data. It uses
+the same reader and decision adapter as the database tests. Apply the review
+schema first and set SYNTHETIC_DATABASE_URL to a disposable database. Install
+the optional pg driver as described above.
+
+From the emergency-core directory:
+
+```sh
+node storage/review-cli.js list pending 50
+node storage/review-cli.js get 1
+node storage/review-cli.js decide 1 test-operator rejected "Synthetic review"
+```
+
+Use an existing item ID instead of 1. List also accepts approved and rejected.
+A decision can only be recorded once. The reviewer name is supplied by the
+caller and is not verified. This CLI does not connect to Kafka or dispatch
+anything. It is not an authenticated operator interface.

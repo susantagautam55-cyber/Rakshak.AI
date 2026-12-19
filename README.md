@@ -6,6 +6,8 @@ Rakshak.AI's current technical focus is an educational research prototype for **
 
 Read the [vehicle-impact problem statement](PROBLEM_STATEMENT.md), [faculty research proposal](RESEARCH_BRIEF.md), [technical discussion paper](A_STATE_TECHNICAL_REPORT.md), [10-slide program pitch](PITCH_DECK_THROWN_TO_THE_WOLVES_EPICENTERU.md), and [draft data-collection protocol](DATA_COLLECTION_PROTOCOL.md) for the research question, current evidence, and approval boundaries.
 
+**Research handoff:** [Faculty discussion and evidence checklist](RESEARCH_HANDOFF_CHECKLIST.md).
+
 **Quick links:** [Research brief](RESEARCH_BRIEF.md) · [Local demo runbook](DEMO_RUNBOOK.md) · [GitHub Pages demo](https://susantagautam55-cyber.github.io/Rakshak.AI/)
 
 ## Architecture

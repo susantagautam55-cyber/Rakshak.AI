@@ -31,3 +31,19 @@ The separate `consumer.js` reads the synthetic `incidents` topic and stores only
 For a disposable local environment only, install the optional driver with `npm install --no-save pg@8` in the emergency-core directory. Apply `001_incident_history.sql` to a new disposable PostgreSQL database, set `SYNTHETIC_DATABASE_URL` to its connection URL, and run `node storage/consumer.js`. Kafka must already be running and topics initialized. Run the existing worker and demo separately. Never use a production database or real data.
 
 The candidate mapping and failure-before-acknowledgement boundary have unit tests. The optional broker/database integration test simulates a lost acknowledgement after a database commit and checks redelivery after consumer restart. Run it only with disposable services; see `.github/workflows/synthetic-kafka-postgres.yml`. It does not test the complete upstream worker, actual broker outages, or process termination. Those remain required. No external actions are performed.
+
+## Synthetic review queue
+
+Apply `002_review_queue.sql` to a disposable database to use the isolated
+`review-queue.js` adapter. It stores the original text and source position,
+deduplicates identical deliveries and rejects conflicting source contents.
+A single manual decision is recorded transactionally with the item status.
+The caller must supply a reviewer identity; this adapter does not authenticate
+or authorize reviewers. No consumer is wired to this queue, and approval does
+not replay events or authorize dispatch. Offset acknowledgement remains
+unchanged. Retention, operator access, replay and recovery procedures remain
+open design decisions. Use synthetic data only.
+
+The review queue integration test runs in the synthetic PostgreSQL workflow
+with a disposable database. It covers duplicate delivery, conflicting payloads
+and concurrent decisions.

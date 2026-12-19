@@ -76,3 +76,19 @@ Use an existing item ID instead of 1. List also accepts approved and rejected.
 A decision can only be recorded once. The reviewer name is supplied by the
 caller and is not verified. This CLI does not connect to Kafka or dispatch
 anything. It is not an authenticated operator interface.
+
+## Read-only review viewer
+
+Open `storage/viewer/index.html` in a browser. Export a list or one review
+from the CLI, then select the JSON file in the viewer:
+
+```sh
+node storage/review-cli.js list pending 50 > reviews.json
+node storage/review-cli.js get 1 > review-detail.json
+```
+
+Use an existing ID for the detail export. The list contains summary fields;
+the detail export includes the payload and any recorded decision. The viewer
+reads the selected file locally and does not connect to the database or Kafka.
+It cannot change decisions. Use synthetic data only. Do not publish exported
+files or use this viewer for real patient information.

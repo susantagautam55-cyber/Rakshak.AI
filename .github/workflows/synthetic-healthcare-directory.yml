@@ -13,4 +13,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node --test experiments/healthcare-ecosystem/provider-directory.test.js
+      - run: node --test experiments/healthcare-ecosystem/provider-directory.test.js experiments/accident-detection/frontend/js/care-portal-store.test.js

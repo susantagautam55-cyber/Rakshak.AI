@@ -100,3 +100,12 @@ test("rejects invalid request types, unknown request IDs, and unsupported triage
     /Unsupported simulated triage pattern/,
   );
 });
+test("a reviewed request cannot be resolved again", () => {
+  const store = createCarePortalStore(() => "2026-12-16T10:00:00.000Z");
+  const request = store.submitRequest({ type: "appointment", item: "Sample Clinic", detail: "Sample time" });
+  store.resolveRequest(request.id, "approved", "First decision");
+  assert.throws(() => store.resolveRequest(request.id, "declined", "Second decision"), /already been reviewed/);
+  const result = store.getPatientView().requests.find(item => item.id === request.id);
+  assert.equal(result.status, "approved");
+  assert.equal(result.clinicianNote, "First decision");
+});

@@ -198,6 +198,9 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (!target) {
       throw new TypeError(`Unknown request: ${requestId}`);
     }
+    if (target.status !== "pending") {
+      throw new Error("Request has already been reviewed.");
+    }
     const trimmedNote = typeof note === "string" ? note.trim() : "";
     if (trimmedNote.length > MAX_TEXT_LENGTH) {
       throw new TypeError(`Clinician note must be ${MAX_TEXT_LENGTH} characters or fewer`);

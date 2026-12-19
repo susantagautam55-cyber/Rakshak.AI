@@ -88,3 +88,23 @@ This adapter is not connected to the running consumer. It does not create an
 incident, replay a decision or dispatch anything. The caller must provide a
 disposable database with the review schema and a Kafka offset commit function.
 The existing candidate consumer remains unchanged.
+
+## Optional review consumer
+
+`review-consumer.js` reads synthetic candidates from the incidents topic
+and places them in the review queue. It uses a separate consumer group
+from the existing incident consumer. It does not replace that consumer.
+
+Apply `002_review_queue.sql` to a disposable database first. Install the
+optional pg and kafkajs drivers, set SYNTHETIC_DATABASE_URL and
+KAFKA_BROKERS, then run from the emergency-core directory:
+
+```sh
+node storage/review-consumer.js
+```
+
+Use only a disposable broker and database with synthetic candidates.
+The consumer starts from the beginning when its group has no offset.
+It stops processing on invalid or conflicting messages; recovery requires
+manual investigation. Review decisions do not trigger replay or dispatch.
+The broker integration test checks storage and offset acknowledgement.

@@ -41,7 +41,7 @@ Every item below must be completed and documented before pilot planning can move
 
 ## Persistence gate
 
-Do not add a database, account system, or persistent review backend to the current prototype. The existing `care-portal.html` and `profile.html` pages are strictly in-memory, fictional UI mockups with no storage or real users. Before persistence is designed, define data minimization, access roles, audit history, retention/deletion, backups, and incident response with qualified privacy/security review. Then add only the smallest reviewed API-backed store needed for that workflow; keep raw sensor and location data out unless explicitly justified and approved.
+Do not add a database, account system, or persistent review backend to the current accident-detection prototype. The separate `experiments/emergency-core/storage` adapter is a synthetic-only, disposable database experiment; it is not a patient store, persistent review service, or pilot approval. Its existence does not satisfy this gate. The existing `care-portal.html` and `profile.html` pages are strictly in-memory, fictional UI mockups with no storage or real users. Before persistence is designed, define data minimization, access roles, audit history, retention/deletion, backups, and incident response with qualified privacy/security review. Then add only the smallest reviewed API-backed store needed for that workflow; keep raw sensor and location data out unless explicitly justified and approved.
 
 ## Current regression command
 

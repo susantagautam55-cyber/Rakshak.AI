@@ -1,5 +1,7 @@
-# Health Ecosystem Prototype — Shared Schema, API Contract & Security Checklist
+# Health Ecosystem Prototype — Shared Schema and API Contract
 
+> **Implementation note:** This is a proposed contract, not a running API. See the [developer guide](DEVELOPMENT.md) for integration prerequisites.
+>
 > **Status:** Synthetic demo prototype only (`is_simulated: true` on all records).  
 > **Location in repo:** `experiments/health-ecosystem/schema.md`  
 > **Boundary:** Separate from `experiments/accident-detection/` so existing tests, safety contracts, and research boundaries remain untouched. No live dispatch, real patient data, or real prescriptions.

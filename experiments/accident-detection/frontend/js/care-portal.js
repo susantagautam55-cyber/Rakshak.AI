@@ -120,6 +120,11 @@
 
       li.appendChild(header);
       li.appendChild(detail);
+      if (req.providerId) {
+        const provider = document.createElement("p");
+        provider.textContent = `Directory provider: ${req.item}`;
+        li.appendChild(provider);
+      }
 
       if (req.clinicianNote) {
         const note = document.createElement("p");
@@ -193,6 +198,11 @@
 
       li.appendChild(header);
       li.appendChild(detail);
+      if (req.providerId) {
+        const provider = document.createElement("p");
+        provider.textContent = `Directory provider: ${req.item}`;
+        li.appendChild(provider);
+      }
 
       if (req.status === "pending") {
         const actions = document.createElement("div");

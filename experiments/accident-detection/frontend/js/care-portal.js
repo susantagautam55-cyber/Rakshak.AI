@@ -27,6 +27,8 @@
   const requestDetail = document.getElementById("request-detail");
   const patientRequestsList = document.getElementById("patient-requests-list");
   const auditLogList = document.getElementById("audit-log-list");
+  const providerType = document.getElementById("provider-type");
+  const providerList = document.getElementById("provider-list");
 
   const doctorAccessStatus = document.getElementById("doctor-access-status");
   const doctorPatientSummary = document.getElementById("doctor-patient-summary");
@@ -47,6 +49,31 @@
     span.className = className;
     span.textContent = text;
     return span;
+  }
+
+  function renderProviderDirectory() {
+    clearElement(providerList);
+    const filters = providerType.value ? { type: providerType.value } : {};
+    const providers = window.RakshakProviderDirectory.listProviders(filters);
+
+    if (providers.length === 0) {
+      const empty = document.createElement("li");
+      empty.textContent = "No fictional providers found.";
+      providerList.appendChild(empty);
+      return;
+    }
+
+    providers.forEach((provider) => {
+      const item = document.createElement("li");
+      item.className = "card-item";
+      const title = document.createElement("strong");
+      title.textContent = provider.name;
+      const details = document.createElement("p");
+      details.textContent = `${provider.type} · ${provider.location} · ${provider.services.join(", ")}`;
+      item.appendChild(title);
+      item.appendChild(details);
+      providerList.appendChild(item);
+    });
   }
 
   function renderPatientPanel() {
@@ -307,5 +334,7 @@
     renderPatientPanel();
   });
 
+  providerType.addEventListener("change", renderProviderDirectory);
+  renderProviderDirectory();
   renderActiveRole();
 }());

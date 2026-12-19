@@ -33,3 +33,17 @@ test("directory results cannot change the source records", () => {
   assert.equal(second[0].name, "Demo Valley Hospital");
   assert.equal(second[0].services.includes("Changed"), false);
 });
+
+test("care portal uses the shared directory module", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const root = path.resolve(__dirname, "../..");
+  const frontend = path.join(root, "experiments/accident-detection/frontend");
+  const html = fs.readFileSync(path.join(frontend, "care-portal.html"), "utf8");
+  const script = fs.readFileSync(path.join(frontend, "js/care-portal.js"), "utf8");
+  const pages = fs.readFileSync(path.join(root, ".github/workflows/pages.yml"), "utf8");
+  assert.ok(html.includes("../../healthcare-ecosystem/provider-directory.js"));
+  assert.ok(html.includes('id="provider-list"'));
+  assert.ok(script.includes("RakshakProviderDirectory.listProviders"));
+  assert.ok(pages.includes("cp experiments/healthcare-ecosystem/provider-directory.js"));
+});

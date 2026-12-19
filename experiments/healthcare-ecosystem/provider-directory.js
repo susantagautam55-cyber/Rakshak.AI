@@ -16,4 +16,10 @@ function listProviders({ type, location } = {}) {
     .map(provider => ({ ...provider, services: [...provider.services] }));
 }
 
-module.exports = { PROVIDER_TYPES, listProviders };
+const api = Object.freeze({ PROVIDER_TYPES, listProviders });
+
+if (typeof module === "object" && module.exports) {
+  module.exports = api;
+} else {
+  globalThis.RakshakProviderDirectory = api;
+}

@@ -1,7 +1,16 @@
 # Local simulation only; single broker is not fault tolerant.
 services:
+  kafka-volume-init:
+    image: apache/kafka:3.9.1
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c", "chown -R 1000:1000 /kafka-data"]
+    volumes:
+      - kafka-data:/kafka-data
   kafka:
     image: apache/kafka:3.9.1
+    depends_on:
+      kafka-volume-init:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:9092:9092"
     environment:

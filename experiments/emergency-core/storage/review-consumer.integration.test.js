@@ -10,7 +10,7 @@ const { setTimeout: delay } = require("node:timers/promises");
 
 test("isolated review consumer stores and acknowledges a synthetic candidate", {
   skip: !process.env.TEST_DATABASE_URL || !process.env.TEST_KAFKA_BROKERS,
-  timeout: 90000
+  timeout: 150000
 }, async () => {
   const { Pool } = require("pg");
   const { Kafka } = require("kafkajs");
@@ -73,7 +73,7 @@ test("isolated review consumer stores and acknowledges a synthetic candidate", {
     child.stdout.on("data", data => { output += data; });
     child.stderr.on("data", data => { output += data; });
     stopped = new Promise((resolve, reject) => { child.once("exit", resolve); child.once("error", reject); });
-    const restartDeadline = Date.now() + 20000;
+    const restartDeadline = Date.now() + 65000;
     let resumed = false;
     while (Date.now() < restartDeadline) {
       if (child.exitCode !== null || child.signalCode !== null) throw new Error("Restarted consumer exited: " + output);

@@ -29,6 +29,7 @@
   const auditLogList = document.getElementById("audit-log-list");
   const providerType = document.getElementById("provider-type");
   const providerList = document.getElementById("provider-list");
+  const providerSelectionStatus = document.getElementById("provider-selection-status");
 
   const doctorAccessStatus = document.getElementById("doctor-access-status");
   const doctorPatientSummary = document.getElementById("doctor-patient-summary");
@@ -72,6 +73,17 @@
       details.textContent = `${provider.type} · ${provider.location} · ${provider.services.join(", ")}`;
       item.appendChild(title);
       item.appendChild(details);
+      const selectButton = document.createElement("button");
+      selectButton.type = "button";
+      selectButton.className = "btn-secondary";
+      selectButton.textContent = "Use this provider";
+      selectButton.addEventListener("click", () => {
+        requestType.value = provider.type === "pharmacy" ? "refill" : "appointment";
+        requestItem.value = provider.name;
+        providerSelectionStatus.textContent = `Selected: ${provider.name}. Enter the request details below.`;
+        requestDetail.focus();
+      });
+      item.appendChild(selectButton);
       providerList.appendChild(item);
     });
   }
@@ -331,7 +343,16 @@
     });
     requestItem.value = "";
     requestDetail.value = "";
+    providerSelectionStatus.textContent = "Request submitted. Choose a provider or enter an item manually.";
     renderPatientPanel();
+  });
+
+  requestItem.addEventListener("input", () => {
+    providerSelectionStatus.textContent = "Manual request entry.";
+  });
+
+  requestType.addEventListener("change", () => {
+    providerSelectionStatus.textContent = "Request type changed. Check the item before submitting.";
   });
 
   providerType.addEventListener("change", renderProviderDirectory);

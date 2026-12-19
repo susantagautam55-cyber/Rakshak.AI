@@ -2,6 +2,7 @@
 const { Kafka } = require("kafkajs");
 const { randomUUID } = require("node:crypto");
 const { TOPICS, validate, stages } = require("./events");
+const { EventLedger } = require("./dedup");
 const kafka = new Kafka({clientId:"rakshak-emergency-demo", brokers:(process.env.KAFKA_BROKERS || "localhost:9092").split(",")});
 async function main() {
   const mode = process.argv[2];
@@ -21,6 +22,7 @@ async function main() {
     const producer=kafka.producer();
     await producer.connect(); await consumer.connect();
     await consumer.subscribe({topic:TOPICS[0],fromBeginning:true});
+    const ledger = new EventLedger();
     let stopping=false;
     async function stop() { if(stopping)return; stopping=true; await consumer.disconnect(); await producer.disconnect(); }
     process.once("SIGINT",()=>stop().catch(console.error));
@@ -28,9 +30,15 @@ async function main() {
     await consumer.run({autoCommit:false,eachMessage:async({partition,message})=>{
       // Fail closed: malformed events stop processing; do not commit or silently discard.
       const e=validate(JSON.parse(message.value.toString()));
+      if (ledger.has(e)) {
+        await consumer.commitOffsets([{topic:TOPICS[0],partition,offset:(BigInt(message.offset)+1n).toString()}]);
+        return;
+      }
+      if (ledger.events.size >= ledger.limit) throw new Error("Event ledger full");
       for(const s of stages(e)) {
         await producer.send({topic:s.topic,messages:[{key:e.id,value:JSON.stringify(s.value)}]});
       }
+      ledger.record(e);
       await consumer.commitOffsets([{topic:TOPICS[0],partition,offset:(BigInt(message.offset)+1n).toString()}]);
       console.log("Simulated pipeline complete",e.id);
     }});

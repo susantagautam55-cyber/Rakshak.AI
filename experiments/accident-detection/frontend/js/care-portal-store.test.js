@@ -120,3 +120,33 @@ test("request capacity does not discard existing requests", () => {
   assert.throws(() => store.submitRequest({ type: "refill", item: "Sample", detail: "Sample area" }), /Request limit reached/);
   assert.deepEqual(store.getPatientView().requests, before);
 });
+
+
+test("directory selections retain a matching provider ID", () => {
+  const store = createCarePortalStore();
+  const request = store.submitRequest({
+    type: "refill",
+    item: "Demo Community Pharmacy",
+    detail: "Sample refill",
+    providerId: "demo-pharmacy-1",
+  });
+  assert.equal(request.providerId, "demo-pharmacy-1");
+  assert.equal(store.getDoctorView().requests[0].providerId, "demo-pharmacy-1");
+  assert.equal(store.getPatientView().requests[0].providerId, "demo-pharmacy-1");
+});
+
+test("invalid provider selections do not create requests", () => {
+  const store = createCarePortalStore();
+  const before = store.getPatientView().requests;
+  for (const providerId of ["unknown", "demo-pharmacy-1", "demo-hospital-1"]) {
+    assert.throws(() => store.submitRequest({
+      type: "appointment",
+      item: "Different clinic",
+      detail: "Sample time",
+      providerId,
+    }), /Selected provider does not match/);
+  }
+  assert.deepEqual(store.getPatientView().requests, before);
+  const manual = store.submitRequest({ type: "appointment", item: "Manual clinic", detail: "Sample time" });
+  assert.equal(manual.providerId, null);
+});

@@ -1,11 +1,13 @@
 (function exposeCarePortalStore(root, factory) {
-  const api = factory();
+  const api = factory(typeof module === "object" && module.exports
+    ? require("../../../healthcare-ecosystem/provider-directory")
+    : root.RakshakProviderDirectory);
   if (typeof module === "object" && module.exports) {
     module.exports = api;
   } else {
     root.RakshakCarePortalStore = api;
   }
-}(typeof globalThis === "object" ? globalThis : this, () => {
+}(typeof globalThis === "object" ? globalThis : this, (directory) => {
 "use strict";
 
 const MAX_AUDIT_ENTRIES = 20;
@@ -94,7 +96,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     recordAudit("patient", "CLEAR_SIMULATED_TRIAGE", true);
   }
 
-  function submitRequest({ type, item, detail }) {
+  function submitRequest({ type, item, detail, providerId = null }) {
     if (type !== "refill" && type !== "appointment") {
       throw new TypeError("Request type must be refill or appointment");
     }
@@ -109,6 +111,11 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (trimmedItem.length > MAX_TEXT_LENGTH || trimmedDetail.length > MAX_TEXT_LENGTH) {
       throw new TypeError(`Request item and detail must be ${MAX_TEXT_LENGTH} characters or fewer`);
     }
+    const provider = providerId === null ? null : directory.listProviders().find(entry => entry.id === providerId);
+    if (providerId !== null && (!provider || provider.name !== trimmedItem ||
+        (provider.type === "pharmacy" ? "refill" : "appointment") !== type)) {
+      throw new TypeError("Selected provider does not match the request.");
+    }
     if (state.requests.length >= MAX_REQUESTS) {
       throw new Error("Request limit reached for this preview session.");
     }
@@ -117,6 +124,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       id: `req-${state.nextRequestNumber++}`,
       type,
       item: trimmedItem,
+      providerId: provider ? provider.id : null,
       detail: trimmedDetail,
       status: "pending",
       clinicianNote: "",

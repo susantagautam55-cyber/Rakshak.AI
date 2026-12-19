@@ -3,6 +3,7 @@
 (function initCarePortal() {
   const store = window.RakshakCarePortalStore.createCarePortalStore();
   let activeRole = "patient";
+  let selectedProviderId = null;
 
   const tabButtons = {
     patient: document.getElementById("tab-patient"),
@@ -80,6 +81,7 @@
       selectButton.addEventListener("click", () => {
         requestType.value = provider.type === "pharmacy" ? "refill" : "appointment";
         requestItem.value = provider.name;
+        selectedProviderId = provider.id;
         providerSelectionStatus.textContent = `Selected: ${provider.name}. Enter the request details below.`;
         requestDetail.focus();
       });
@@ -341,11 +343,13 @@
         type: requestType.value,
         item,
         detail,
+        providerId: selectedProviderId,
       });
     } catch (error) {
       providerSelectionStatus.textContent = error.message;
       return;
     }
+    selectedProviderId = null;
     requestItem.value = "";
     requestDetail.value = "";
     providerSelectionStatus.textContent = "Request submitted. Choose a provider or enter an item manually.";
@@ -353,10 +357,12 @@
   });
 
   requestItem.addEventListener("input", () => {
+    selectedProviderId = null;
     providerSelectionStatus.textContent = "Manual request entry.";
   });
 
   requestType.addEventListener("change", () => {
+    selectedProviderId = null;
     providerSelectionStatus.textContent = "Request type changed. Check the item before submitting.";
   });
 

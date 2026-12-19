@@ -21,11 +21,12 @@ jobs:
       - run: npm test
       - name: Start local Kafka and exercise synthetic pipeline
         run: |
+          trap 'docker compose logs --no-color kafka || true; docker compose down -v || true' EXIT
           docker compose up -d --wait
           npm run init
           node cli.js worker > worker.log 2>&1 &
           worker=$!
-          trap 'kill "$worker" 2>/dev/null || true; docker compose down -v' EXIT
+          trap 'kill "$worker" 2>/dev/null || true; docker compose logs --no-color kafka || true; docker compose down -v || true' EXIT
           npm run demo
           for i in $(seq 1 30); do
             if grep -q 'Simulated pipeline complete' worker.log; then

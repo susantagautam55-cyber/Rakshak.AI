@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rakshak.AI Review Viewer</title>
+<link rel="stylesheet" href="viewer.css">
+<script src="viewer.js" defer></script>
+</head>
+<body>
+<header><h1>Rakshak.AI</h1><p>Synthetic review viewer</p></header>
+<main>
+<p>Open a JSON file exported by the review CLI. This viewer is read-only and does not connect to a database.</p>
+<label for="file">Review JSON file</label>
+<input id="file" type="file" accept=".json,application/json">
+<p id="message" role="status">No file selected.</p>
+<div class="layout">
+<section><h2>Reviews</h2><div id="items"></div></section>
+<section><h2>Details</h2><pre id="details">Select a review.</pre></section>
+</div>
+</main>
+</body>
+</html>

@@ -56,7 +56,7 @@ test("health demo serves its API and frontend", { timeout: 20000 }, async (t) =>
   assert.ok(ready, "Server did not become ready: " + output);
   const page = await fetch(base + "/");
   assert.equal(page.status, 200);
-  assert.match(page.headers.get("content-type") || "", /text\\/html/);
+  assert.ok((page.headers.get("content-type") || "").includes("text/html"));
   assert.match(await page.text(), /<html/i);
   const script = await fetch(base + "/js/api.js");
   assert.equal(script.status, 200);

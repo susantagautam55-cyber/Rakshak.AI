@@ -76,3 +76,15 @@ Use an existing item ID instead of 1. List also accepts approved and rejected.
 A decision can only be recorded once. The reviewer name is supplied by the
 caller and is not verified. This CLI does not connect to Kafka or dispatch
 anything. It is not an authenticated operator interface.
+
+## Candidate review adapter
+
+`candidate-review.js` validates a synthetic incident candidate and stores
+its original payload in the review queue. It acknowledges the source offset
+only after the queue transaction succeeds. A repeated delivery uses the
+source position to find the existing item. Conflicting payloads are rejected.
+
+This adapter is not connected to the running consumer. It does not create an
+incident, replay a decision or dispatch anything. The caller must provide a
+disposable database with the review schema and a Kafka offset commit function.
+The existing candidate consumer remains unchanged.

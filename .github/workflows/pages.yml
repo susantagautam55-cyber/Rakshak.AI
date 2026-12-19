@@ -13,6 +13,7 @@ on:
       - "research.html"
       - "data-privacy.html"
       - "experiments/accident-detection/frontend/**"
+      - "experiments/healthcare-ecosystem/provider-directory.js"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -43,6 +44,8 @@ jobs:
           mkdir -p _site/experiments/accident-detection/frontend
           cp index.html styles.css app.js favicon.svg safety.html research.html data-privacy.html _site/
           cp -r experiments/accident-detection/frontend/* _site/experiments/accident-detection/frontend/
+          mkdir -p _site/experiments/healthcare-ecosystem
+          cp experiments/healthcare-ecosystem/provider-directory.js _site/experiments/healthcare-ecosystem/
 
       - name: Upload website artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

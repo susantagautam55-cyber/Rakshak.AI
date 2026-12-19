@@ -1,16 +1,25 @@
-# Synthetic incident storage design
+# Synthetic incident storage
 
-001_incident_history.sql is a proposed PostgreSQL schema, not an automatic migration. It is not connected to the worker. Synthetic data only; no patient information or live dispatch.
+The PostgreSQL schema and transaction adapter are an isolated simulation experiment. They are not automatically applied or connected to the Kafka worker. Use synthetic data only; no patient information or live dispatch.
 
-The incident row represents the latest state; history rows represent accepted transitions. Revision numbers are per incident. The event ID is unique within an incident. The schema alone does not enforce the lifecycle or guarantee that the snapshot matches history.
+## Files
 
-## Next implementation
+- `001_incident_history.sql`: creates incident snapshots and transition history in a disposable PostgreSQL database.
+- `postgres.js`: accepts a pg-compatible pool, serializes writers per incident and uses the existing lifecycle reducer to validate and replay history.
+- `postgres.test.js`: transaction-stub tests for replay, duplicates, conflicts and rollback.
+- `postgres.integration.test.js`: optional real PostgreSQL test, enabled with `TEST_DATABASE_URL`.
 
-- Use the existing lifecycle reducer to validate transitions.
-- In one transaction, read the current revision, validate the command, append history and update the snapshot. Reject or retry concurrent revision conflicts.
-- For a repeated event ID, compare the normalized command with the stored command. Return the prior result for an identical command; reject conflicting content.
-- Commit the database transaction before acknowledging the Kafka input. Plan for redelivery after a crash between commit and acknowledgement.
-- Test rollback, duplicate delivery, conflicting IDs, concurrent updates, restart and replay against PostgreSQL.
+The snapshot and history are written in one transaction. An identical repeated event returns the reconstructed current state; conflicting content for the same event ID is rejected. A confirmed state does not authorize external actions.
+
+## Testing
+
+GitHub Actions runs the storage tests with a disposable PostgreSQL 16 service. The integration test applies the schema to the supplied database; never point it at an existing or production database. Without `TEST_DATABASE_URL`, the real database test is skipped.
+
+## Remaining work
+
+- Integrate the adapter with the Kafka worker in a separate, tested change.
+- Commit the database transaction before acknowledging the Kafka input; handle redelivery after a crash.
+- Expand restart, rollback and concurrency coverage against PostgreSQL.
 - Define retention, backup and recovery before any use beyond synthetic simulation.
 
-The schema is a design proposal; it has not been applied to a database or validated by an integration test. No external actions are authorized by a confirmed state.
+Passing synthetic tests does not establish real-world safety or readiness.

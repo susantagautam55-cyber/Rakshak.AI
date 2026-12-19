@@ -47,3 +47,12 @@ open design decisions. Use synthetic data only.
 The review queue integration test runs in the synthetic PostgreSQL workflow
 with a disposable database. It covers duplicate delivery, conflicting payloads
 and concurrent decisions.
+
+## Reading the review queue
+
+`review-reader.js` lists items by status and retrieves an item with its
+original payload and decision details. The list does not include payloads.
+The default list contains up to 50 pending items.
+
+This is a database helper, not an operator interface. It does not provide
+login, permissions or replay. The reader test uses a disposable database.

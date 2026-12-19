@@ -59,3 +59,9 @@ jobs:
           TEST_DATABASE_URL: postgres://test:test@localhost:5432/synthetic_test
           NODE_PATH: ${{ runner.temp }}/synthetic-drivers/node_modules
         run: node --test experiments/emergency-core/storage/worker-outbox.integration.test.js
+      - name: Test synthetic outbox publisher recovery
+        env:
+          TEST_DATABASE_URL: postgres://test:test@localhost:5432/synthetic_test
+          TEST_KAFKA_BROKERS: localhost:9092
+          NODE_PATH: ${{ runner.temp }}/synthetic-drivers/node_modules
+        run: node --test experiments/emergency-core/storage/outbox-publisher.integration.test.js

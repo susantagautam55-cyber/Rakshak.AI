@@ -1,0 +1,38 @@
+name: Synthetic emergency core
+on:
+  pull_request:
+    paths:
+      - 'experiments/emergency-core/**'
+      - '.github/workflows/synthetic-emergency-core.yml'
+  workflow_dispatch:
+jobs:
+  synthetic-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: experiments/emergency-core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - name: Start local Kafka and exercise synthetic pipeline
+        run: |
+          docker compose up -d --wait
+          npm run init
+          node cli.js worker > worker.log 2>&1 &
+          worker=$!
+          trap 'kill "$worker" 2>/dev/null || true; docker compose down -v' EXIT
+          npm run demo
+          for i in $(seq 1 30); do
+            if grep -q 'Simulated pipeline complete' worker.log; then
+              cat worker.log
+              exit 0
+            fi
+            sleep 2
+          done
+          cat worker.log
+          exit 1

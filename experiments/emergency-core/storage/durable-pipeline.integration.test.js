@@ -72,6 +72,21 @@ test("durable worker and outbox publish synthetic stages to broker", {
     assert.equal(snapshot.rows[0].is_simulated,true);
     const history = await pool.query("SELECT count(*) AS n FROM synthetic_incident_history WHERE incident_id=$1",[event.id]);
     assert.equal(Number(history.rows[0].n),1);
+    const { consumeRaw } = require("./durable-worker-consumer");
+    const { consumeCandidate } = require("./candidate-consumer");
+    const rawReplay = await consumeRaw({pool,partition:0,
+      message:{offset:"0",value:Buffer.from(JSON.stringify(event))},
+      commitOffsets:async()=>{}});
+    assert.equal(rawReplay.duplicate,true);
+    const candidate = expected.find(stage=>stage.topic==="incidents");
+    const replay = await consumeCandidate({pool,partition:0,
+      message:{offset:"0",value:Buffer.from(JSON.stringify(candidate.value))},
+      commitOffsets:async()=>{}});
+    assert.equal(replay.duplicate,true);
+    const replayHistory = await pool.query("SELECT count(*) AS n FROM synthetic_incident_history WHERE incident_id=$1",[event.id]);
+    assert.equal(Number(replayHistory.rows[0].n),1);
+    const replayOutbox = await pool.query("SELECT count(*) AS n FROM synthetic_worker_outbox WHERE event_id=$1",[event.id]);
+    assert.equal(Number(replayOutbox.rows[0].n),4);
     for(const [i,stage] of expected.entries()) {
       assert.equal(rows[i].topic,stage.topic);
       assert.deepEqual(rows[i].payload,stage.value);

@@ -87,6 +87,21 @@ test("durable worker and outbox publish synthetic stages to broker", {
     assert.equal(Number(replayHistory.rows[0].n),1);
     const replayOutbox = await pool.query("SELECT count(*) AS n FROM synthetic_worker_outbox WHERE event_id=$1",[event.id]);
     assert.equal(Number(replayOutbox.rows[0].n),4);
+    const duplicateSend = await producer.send({topic:"incidents",messages:[{key:event.id,value:JSON.stringify(candidate.value)}]});
+    const duplicateOffset = BigInt(duplicateSend[0].baseOffset);
+    const duplicateDeadline = Date.now()+30000;
+    let duplicateAcknowledged = false;
+    while(Date.now()<duplicateDeadline) {
+      const offsets = await admin.fetchOffsets({groupId:"rakshak-synthetic-storage-v1",topics:["incidents"]});
+      const partition = offsets[0].partitions.find(p=>p.partition===0);
+      if(partition && BigInt(partition.offset)>duplicateOffset) { duplicateAcknowledged=true; break; }
+      await delay(250);
+    }
+    assert.ok(duplicateAcknowledged,"Broker duplicate was not acknowledged");
+    const brokerHistory = await pool.query("SELECT count(*) AS n FROM synthetic_incident_history WHERE incident_id=$1",[event.id]);
+    assert.equal(Number(brokerHistory.rows[0].n),1);
+    const brokerSnapshot = await pool.query("SELECT revision FROM synthetic_incidents WHERE incident_id=$1",[event.id]);
+    assert.equal(Number(brokerSnapshot.rows[0].revision),1);
     const publisher = children[1];
     publisher.child.kill("SIGTERM");
     await publisher.done;

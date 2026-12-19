@@ -93,6 +93,17 @@ test("synthetic outbox resumes after publication acknowledgement loss", {
     assert.deepEqual(retriedOffsets,[[{topic:"incidents",partition:0,offset:"8"}]]);
     const retryHistory = await pool.query("SELECT count(*) AS n FROM synthetic_incident_history WHERE incident_id=$1",[retryEvent.id]);
     assert.equal(Number(retryHistory.rows[0].n),1);
+    const conflicting = {...retryCandidate.value,timestamp:"2026-01-02T00:00:00Z"};
+    let conflictAcknowledged = false;
+    await assert.rejects(consumeCandidate({pool,partition:0,
+      message:{offset:"8",value:Buffer.from(JSON.stringify(conflicting))},
+      commitOffsets:async()=>{conflictAcknowledged=true;}}),/Conflicting event ID/);
+    assert.equal(conflictAcknowledged,false);
+    const unchanged = await pool.query("SELECT revision FROM synthetic_incidents WHERE incident_id=$1",[retryEvent.id]);
+    assert.equal(Number(unchanged.rows[0].revision),1);
+    const unchangedHistory = await pool.query("SELECT count(*) AS n FROM synthetic_incident_history WHERE incident_id=$1",[retryEvent.id]);
+    assert.equal(Number(unchangedHistory.rows[0].n),1);
+
 
 
 

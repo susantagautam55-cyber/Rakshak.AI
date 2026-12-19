@@ -1,6 +1,8 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { consumeRaw } = require("./durable-worker-consumer");
 
 test("durable synthetic consumer commits only after enqueue and tolerates redelivery", {
@@ -13,6 +15,7 @@ test("durable synthetic consumer commits only after enqueue and tolerates redeli
   const message = {value:Buffer.from(JSON.stringify(event)),offset:"41"};
   let commits = 0;
   try {
+    await pool.query(fs.readFileSync(path.join(__dirname,"002_worker_outbox.sql"),"utf8"));
     const args = {pool,partition:0,message};
     await assert.rejects(consumeRaw({...args,commitOffsets:async()=>{throw new Error("lost offset acknowledgement");}}),/lost offset/);
     const result = await consumeRaw({...args,commitOffsets:async offsets=>{

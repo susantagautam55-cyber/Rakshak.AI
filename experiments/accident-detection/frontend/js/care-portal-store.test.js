@@ -109,3 +109,14 @@ test("a reviewed request cannot be resolved again", () => {
   assert.equal(result.status, "approved");
   assert.equal(result.clinicianNote, "First decision");
 });
+
+test("request capacity does not discard existing requests", () => {
+  const store = createCarePortalStore();
+  for (let i = 0; i < 19; i += 1) {
+    store.submitRequest({ type: "appointment", item: "Sample Clinic", detail: String(i) });
+  }
+  const before = store.getPatientView().requests;
+  assert.equal(before.length, 20);
+  assert.throws(() => store.submitRequest({ type: "refill", item: "Sample", detail: "Sample area" }), /Request limit reached/);
+  assert.deepEqual(store.getPatientView().requests, before);
+});

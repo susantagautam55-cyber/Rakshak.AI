@@ -109,6 +109,9 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (trimmedItem.length > MAX_TEXT_LENGTH || trimmedDetail.length > MAX_TEXT_LENGTH) {
       throw new TypeError(`Request item and detail must be ${MAX_TEXT_LENGTH} characters or fewer`);
     }
+    if (state.requests.length >= MAX_REQUESTS) {
+      throw new Error("Request limit reached for this preview session.");
+    }
     const timestamp = now();
     const request = {
       id: `req-${state.nextRequestNumber++}`,
@@ -121,9 +124,6 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       updatedAt: timestamp,
     };
     state.requests.unshift(request);
-    if (state.requests.length > MAX_REQUESTS) {
-      state.requests.length = MAX_REQUESTS;
-    }
     recordAudit("patient", `SUBMIT_${type.toUpperCase()}`, true);
     return { ...request };
   }

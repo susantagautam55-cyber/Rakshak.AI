@@ -34,6 +34,12 @@ The buildable scope today is a non-production vehicle-motion simulation and eval
 - If any participant data is proposed, obtain the university's required IRB/human-subjects determination and approvals before recruitment or collection.
 - Validate the written consent, minimization, access, retention, and deletion plan before any approved collection.
 
+## Separate Emergency Core simulation
+
+The Kafka-backed synthetic Emergency Core is a separate architecture experiment, not a validated crash detector or live response service. Its deterministic lifecycle and PostgreSQL incident-history adapter are being developed using synthetic events only. The adapter is not yet connected to the Kafka worker. The restriction on persistent storage above applies to participant data in the vehicle-impact research experiment; the isolated synthetic storage experiment does not authorize collecting real data.
+
+Next: integrate transactional history with Kafka consumption and test redelivery, restart and concurrency. Keep role-specific interfaces and healthcare integrations on the longer-term roadmap; no live dispatch or patient data is authorized.
+
 ## Long-term vision: connected care
 
 Rakshak began with a broader concept for connecting patients with clinicians, medicine providers, hospitals, blood donors, and emergency support, with patient-controlled access to health information. The public website is a concept/mockup, not an integrated care service.

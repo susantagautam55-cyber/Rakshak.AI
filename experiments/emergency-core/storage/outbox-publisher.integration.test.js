@@ -81,6 +81,19 @@ test("synthetic outbox resumes after publication acknowledgement loss", {
     const history = await pool.query("SELECT count(*) AS n FROM synthetic_incident_history WHERE incident_id=$1",[crashEvent.id]);
     assert.equal(Number(history.rows[0].n),1);
     assert.equal(offsets.length,2);
+    const retryEvent = {...event,id:"offset-retry-"+randomUUID()};
+    const retryCandidate = stages(retryEvent).find(stage=>stage.topic==="incidents");
+    const retryMessage = {offset:"7",value:Buffer.from(JSON.stringify(retryCandidate.value))};
+    await assert.rejects(consumeCandidate({pool,partition:0,message:retryMessage,
+      commitOffsets:async()=>{throw new Error("Simulated offset commit failure");}}),/offset commit failure/);
+    const retriedOffsets = [];
+    const retried = await consumeCandidate({pool,partition:0,message:retryMessage,
+      commitOffsets:async value=>{retriedOffsets.push(value);}});
+    assert.equal(retried.duplicate,true);
+    assert.deepEqual(retriedOffsets,[[{topic:"incidents",partition:0,offset:"8"}]]);
+    const retryHistory = await pool.query("SELECT count(*) AS n FROM synthetic_incident_history WHERE incident_id=$1",[retryEvent.id]);
+    assert.equal(Number(retryHistory.rows[0].n),1);
+
 
 
   } finally {

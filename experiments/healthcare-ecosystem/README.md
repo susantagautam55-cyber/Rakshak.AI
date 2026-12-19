@@ -40,3 +40,15 @@ A real pilot requires a defined partner and use case, independent clinical and p
 - Directory filters return predictable results.
 - Empty results are handled without errors.
 - Emergency Core behavior is unchanged.
+
+## Simulated appointment requests
+
+The appointment request model creates a pending request for a fictional hospital or clinician. It requires a demo identifier and an explicit simulation flag. Pharmacies do not accept appointments in this experiment.
+
+Requests are not stored or sent to providers. There is no patient information, scheduling, notification or emergency dispatch. The next step is to design a simulated review workflow before adding persistence.
+
+Run the tests from the repository root:
+
+```sh
+node --test experiments/healthcare-ecosystem/*.test.js
+```

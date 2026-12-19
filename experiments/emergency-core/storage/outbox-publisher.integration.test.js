@@ -69,6 +69,19 @@ test("synthetic outbox resumes after publication acknowledgement loss", {
     for(let i=0;i<4;i++) assert.equal((await publishNext(pool,reliable)).eventId,crashEvent.id);
     const completedCrash=await pool.query("SELECT count(*) AS n FROM synthetic_worker_outbox WHERE event_id=$1 AND published_at IS NOT NULL",[crashEvent.id]);
     assert.equal(Number(completedCrash.rows[0].n),4);
+    const { stages } = require("../events");
+    const { consumeCandidate } = require("./candidate-consumer");
+    const candidate = stages(crashEvent).find(stage=>stage.topic==="incidents");
+    const message = {offset:"0",value:Buffer.from(JSON.stringify(candidate.value))};
+    const offsets = [];
+    const consume = () => consumeCandidate({pool,partition:0,message,
+      commitOffsets:async value=>{offsets.push(value);}});
+    assert.equal((await consume()).duplicate,false);
+    assert.equal((await consume()).duplicate,true);
+    const history = await pool.query("SELECT count(*) AS n FROM synthetic_incident_history WHERE incident_id=$1",[crashEvent.id]);
+    assert.equal(Number(history.rows[0].n),1);
+    assert.equal(offsets.length,2);
+
 
   } finally {
     await producer.disconnect();

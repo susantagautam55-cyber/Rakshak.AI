@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hospital Portal — Rakshak.AI Health Ecosystem (Demo)</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="banner">
+    Synthetic Demo Only — Ambulance dispatch and blood drives are simulated. No real emergency services are contacted.
+  </div>
+
+  <main class="container">
+    <header class="topbar">
+      <div>
+        <h1>Rakshak.AI Health Ecosystem</h1>
+        <span class="muted" id="hospitalIdentity">Loading demo profile...</span>
+      </div>
+      <span class="role-pill">POV: Hospital</span>
+    </header>
+
+    <nav class="nav-links" aria-label="Role views">
+      <a href="patient.html">Patient</a>
+      <a href="doctor.html">Doctor</a>
+      <a href="hospital.html" class="active">Hospital</a>
+      <a href="pharmacy.html">Pharmacy</a>
+    </nav>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Ambulance Request Queue</h2>
+        <p class="muted" style="margin-top: 0;">
+          Strict transitions only: <code>pending → dispatched → arrived → completed</code>.
+        </p>
+        <div id="hospitalAmbulanceList"></div>
+      </section>
+
+      <section class="card">
+        <h2>Create Blood Donation Event</h2>
+        <form id="bloodEventForm">
+          <label for="evTitle">Event title</label>
+          <input id="evTitle" type="text" maxlength="100" required placeholder="e.g., Campus Blood Drive (Sample)">
+
+          <label for="evLocation">Location</label>
+          <input id="evLocation" type="text" maxlength="120" required placeholder="e.g., Demo Hospital Courtyard">
+
+          <label for="evDate">Event date</label>
+          <input id="evDate" type="date" required>
+
+          <label for="evGroups">Blood groups needed (comma-separated)</label>
+          <input id="evGroups" type="text" maxlength="40" required placeholder="e.g., O+, A-, B+">
+
+          <button type="submit">Publish Demo Event</button>
+          <p class="notice" id="evNotice" role="status"></p>
+        </form>
+      </section>
+    </div>
+
+    <div class="grid" style="margin-top: 1rem;">
+      <section class="card">
+        <h2>Managed Blood Events</h2>
+        <div id="hospitalEventsList"></div>
+      </section>
+
+      <section class="card">
+        <h2>Audit Log (Latest Demo Actions)</h2>
+        <div id="auditLogList" class="muted">No actions logged yet.</div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="js/hospital.js"></script>
+</body>
+</html>

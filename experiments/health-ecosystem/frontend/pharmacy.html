@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pharmacy Portal — Rakshak.AI Health Ecosystem (Demo)</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="banner">
+    Synthetic Demo Only — Only doctor-approved demo orders appear here. No real prescriptions or deliveries are processed.
+  </div>
+
+  <main class="container">
+    <header class="topbar">
+      <div>
+        <h1>Rakshak.AI Health Ecosystem</h1>
+        <span class="muted" id="pharmacyIdentity">Loading demo profile...</span>
+      </div>
+      <span class="role-pill">POV: Pharmacy</span>
+    </header>
+
+    <nav class="nav-links" aria-label="Role views">
+      <a href="patient.html">Patient</a>
+      <a href="doctor.html">Doctor</a>
+      <a href="hospital.html">Hospital</a>
+      <a href="pharmacy.html" class="active">Pharmacy</a>
+    </nav>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Doctor-Approved Orders Queue</h2>
+        <p class="muted" style="margin-top: 0;">
+          Strict least privilege: <code>pending_doctor</code> and <code>declined</code> orders are hidden, and no patient medical history is shown.
+        </p>
+        <div id="pharmacyOrdersList"></div>
+      </section>
+
+      <section class="card">
+        <h2>Audit Log (Latest Demo Actions)</h2>
+        <div id="auditLogList" class="muted">No actions logged yet.</div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="js/pharmacy.js"></script>
+</body>
+</html>

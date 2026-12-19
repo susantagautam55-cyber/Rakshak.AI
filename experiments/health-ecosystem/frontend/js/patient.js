@@ -1,0 +1,256 @@
+import { apiRequest, requireSessionRole, logoutAndRedirect } from "./api.js";
+
+let currentUser = null;
+const rsvpedEvents = new Set();
+
+function clearAndAppend(container, nodes) {
+  container.replaceChildren(...nodes);
+}
+
+function makeBadge(status) {
+  const span = document.createElement("span");
+  let cls = "warn";
+  if (["approved", "delivered", "completed", "going", "open"].includes(status)) cls = "ok";
+  if (["declined", "cancelled", "closed"].includes(status)) cls = "danger";
+  span.className = `badge ${cls}`;
+  span.textContent = status;
+  return span;
+}
+
+function makeLine(label, value) {
+  const div = document.createElement("div");
+  div.className = "muted";
+  div.textContent = value ? `${label}: ${value}` : label;
+  return div;
+}
+
+function addLogoutButton() {
+  const header = document.querySelector("header.topbar");
+  if (!header) return;
+  const btn = document.createElement("button");
+  btn.className = "secondary";
+  btn.style.marginTop = "0";
+  btn.textContent = "Sign Out";
+  btn.addEventListener("click", logoutAndRedirect);
+  header.append(btn);
+}
+
+function setNotice(id, text, isError = false) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.color = isError ? "#b3261e" : "#137333";
+  el.textContent = text;
+}
+
+async function loadProfile() {
+  const p = await apiRequest("/patients/me");
+  document.getElementById("patientIdentity").textContent = currentUser.displayName;
+  clearAndAppend(document.getElementById("profileSummary"), [
+    makeLine("Blood group", p.blood_group || "Not set"),
+    makeLine("Critical allergies", (p.critical_allergies || []).join(", ") || "None listed"),
+    makeLine("Emergency contact", p.emergency_contact || "Not set")
+  ]);
+  document.getElementById("consentDoctor").checked = Boolean(p.consent_doctor_access);
+  document.getElementById("consentHospital").checked = Boolean(p.consent_hospital_emergency);
+}
+
+async function loadBloodEvents() {
+  const events = await apiRequest("/blood-events");
+  const list = document.getElementById("bloodEventsList");
+  if (!events.length) {
+    list.textContent = "No blood donation events posted yet.";
+    return;
+  }
+
+  const rows = events.map((ev) => {
+    const isGoing = rsvpedEvents.has(ev.id);
+    const wrap = document.createElement("div");
+    wrap.className = "row-item";
+
+    const title = document.createElement("strong");
+    title.textContent = `${ev.title} `;
+
+    const btn = document.createElement("button");
+    btn.className = isGoing ? "secondary" : "";
+    btn.disabled = ev.status !== "open" && !isGoing;
+    btn.textContent = isGoing ? "Cancel RSVP" : "I will donate (Demo)";
+    btn.addEventListener("click", async () => {
+      try {
+        if (isGoing) {
+          await apiRequest(`/blood-events/${encodeURIComponent(ev.id)}/rsvp`, { method: "DELETE" });
+          rsvpedEvents.delete(ev.id);
+        } else {
+          await apiRequest(`/blood-events/${encodeURIComponent(ev.id)}/rsvp`, { method: "POST" });
+          rsvpedEvents.add(ev.id);
+        }
+        await loadBloodEvents();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    wrap.append(
+      title,
+      makeBadge(isGoing ? "going" : ev.status),
+      makeLine("Date", ev.event_date),
+      makeLine("Location", ev.location),
+      makeLine("Needed", (ev.blood_groups_needed || []).join(", ")),
+      makeLine("Total RSVPs", String(ev.rsvp_count ?? 0)),
+      btn
+    );
+    return wrap;
+  });
+
+  clearAndAppend(list, rows);
+}
+
+async function loadAmbulance() {
+  const rowsData = await apiRequest("/ambulance-requests");
+  const list = document.getElementById("ambulanceList");
+  if (!rowsData.length) {
+    list.textContent = "No ambulance requests yet.";
+    return;
+  }
+  const rows = rowsData.map((req) => {
+    const wrap = document.createElement("div");
+    wrap.className = "row-item";
+    const title = document.createElement("strong");
+    title.textContent = `${req.pickup_area} `;
+    wrap.append(title, makeBadge(req.status));
+    if (req.note) wrap.append(makeLine("Note", req.note));
+    return wrap;
+  });
+  clearAndAppend(list, rows);
+}
+
+async function loadAppointments() {
+  const rowsData = await apiRequest("/appointments");
+  const list = document.getElementById("appointmentsList");
+  if (!rowsData.length) {
+    list.textContent = "No appointments yet.";
+    return;
+  }
+  const rows = rowsData.map((appt) => {
+    const wrap = document.createElement("div");
+    wrap.className = "row-item";
+    const title = document.createElement("strong");
+    title.textContent = `${appt.preferred_date} `;
+    wrap.append(title, makeBadge(appt.status), makeLine("Reason", appt.reason));
+    if (appt.doctor_note) wrap.append(makeLine("Doctor note", appt.doctor_note));
+    return wrap;
+  });
+  clearAndAppend(list, rows);
+}
+
+async function loadMedicines() {
+  const rowsData = await apiRequest("/medicine-orders");
+  const list = document.getElementById("medicineList");
+  if (!rowsData.length) {
+    list.textContent = "No medicine orders yet.";
+    return;
+  }
+  const rows = rowsData.map((ord) => {
+    const wrap = document.createElement("div");
+    wrap.className = "row-item";
+    const title = document.createElement("strong");
+    title.textContent = `${ord.item_name} × ${ord.quantity} `;
+    wrap.append(title, makeBadge(ord.status));
+    if (ord.doctor_note) wrap.append(makeLine("Doctor note", ord.doctor_note));
+    return wrap;
+  });
+  clearAndAppend(list, rows);
+}
+
+document.getElementById("consentDoctor").addEventListener("change", async (e) => {
+  try {
+    await apiRequest("/patients/me/consent", {
+      method: "PATCH",
+      body: JSON.stringify({ consent_doctor_access: e.target.checked })
+    });
+    setNotice("consentNotice", "Doctor consent saved in SQLite.");
+  } catch (err) {
+    e.target.checked = !e.target.checked;
+    setNotice("consentNotice", err.message, true);
+  }
+});
+
+document.getElementById("consentHospital").addEventListener("change", async (e) => {
+  try {
+    await apiRequest("/patients/me/consent", {
+      method: "PATCH",
+      body: JSON.stringify({ consent_hospital_emergency: e.target.checked })
+    });
+    setNotice("consentNotice", "Hospital consent saved in SQLite.");
+  } catch (err) {
+    e.target.checked = !e.target.checked;
+    setNotice("consentNotice", err.message, true);
+  }
+});
+
+document.getElementById("ambulanceForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await apiRequest("/ambulance-requests", {
+      method: "POST",
+      body: JSON.stringify({
+        pickup_area: document.getElementById("pickupArea").value.trim(),
+        note: document.getElementById("ambNote").value.trim()
+      })
+    });
+    e.target.reset();
+    setNotice("ambNotice", "Ambulance request saved.");
+    await loadAmbulance();
+  } catch (err) {
+    setNotice("ambNotice", err.message, true);
+  }
+});
+
+document.getElementById("appointmentForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await apiRequest("/appointments", {
+      method: "POST",
+      body: JSON.stringify({
+        reason: document.getElementById("apptReason").value.trim(),
+        preferred_date: document.getElementById("apptDate").value
+      })
+    });
+    e.target.reset();
+    setNotice("apptNotice", "Appointment request saved.");
+    await loadAppointments();
+  } catch (err) {
+    setNotice("apptNotice", err.message, true);
+  }
+});
+
+document.getElementById("medicineForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await apiRequest("/medicine-orders", {
+      method: "POST",
+      body: JSON.stringify({
+        item_name: document.getElementById("medItem").value.trim(),
+        quantity: Number(document.getElementById("medQty").value)
+      })
+    });
+    e.target.reset();
+    document.getElementById("medQty").value = 1;
+    setNotice("medNotice", "Order sent to doctor queue.");
+    await loadMedicines();
+  } catch (err) {
+    setNotice("medNotice", err.message, true);
+  }
+});
+
+(async () => {
+  currentUser = await requireSessionRole("patient");
+  if (!currentUser) return;
+  addLogoutButton();
+  await Promise.all([
+    loadProfile(),
+    loadBloodEvents(),
+    loadAmbulance(),
+    loadAppointments(),
+    loadMedicines()
+  ]);
+})();

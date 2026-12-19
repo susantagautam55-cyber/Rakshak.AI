@@ -142,3 +142,7 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .DS_Store
+# Health Ecosystem local files
+experiments/health-ecosystem/backend/.env
+experiments/health-ecosystem/backend/data/
+experiments/health-ecosystem/backend/node_modules/

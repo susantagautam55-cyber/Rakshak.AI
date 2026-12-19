@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Doctor Portal — Rakshak.AI Health Ecosystem (Demo)</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="banner">
+    Synthetic Demo Only — Authorization is simulated in RAM here and will be enforced server-side when connected.
+  </div>
+
+  <main class="container">
+    <header class="topbar">
+      <div>
+        <h1>Rakshak.AI Health Ecosystem</h1>
+        <span class="muted" id="doctorIdentity">Loading demo profile...</span>
+      </div>
+      <span class="role-pill">POV: Doctor</span>
+    </header>
+
+    <nav class="nav-links" aria-label="Role views">
+      <a href="patient.html">Patient</a>
+      <a href="doctor.html" class="active">Doctor</a>
+      <a href="hospital.html">Hospital</a>
+      <a href="pharmacy.html">Pharmacy</a>
+    </nav>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Consented Patient Summary</h2>
+        <div id="patientSummary"></div>
+        <div class="toggle-row" style="margin-top: 0.75rem;">
+          <span class="muted">Demo switch: simulate patient consent</span>
+          <input type="checkbox" id="simulateConsent">
+        </div>
+        <p class="muted" style="margin: 0.5rem 0 0;">
+          When consent is off, the API must return <code>403</code> and log a <code>DENIED</code> audit event.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Audit Log (Latest Demo Actions)</h2>
+        <div id="auditLogList" class="muted">No actions logged yet.</div>
+      </section>
+    </div>
+
+    <div class="grid" style="margin-top: 1rem;">
+      <section class="card">
+        <h2>Pending &amp; Recent Medicine Orders</h2>
+        <div id="doctorOrdersList"></div>
+      </section>
+
+      <section class="card">
+        <h2>Pending &amp; Recent Appointments</h2>
+        <div id="doctorAppointmentsList"></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="js/doctor.js"></script>
+</body>
+</html>

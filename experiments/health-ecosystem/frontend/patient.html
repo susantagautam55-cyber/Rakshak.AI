@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patient Portal — Rakshak.AI Health Ecosystem (Demo)</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="banner">
+    Synthetic Demo Only — No real ambulances, prescriptions, or patient data are sent or stored.
+  </div>
+
+  <main class="container">
+    <header class="topbar">
+      <div>
+        <h1>Rakshak.AI Health Ecosystem</h1>
+        <span class="muted" id="patientIdentity">Loading demo profile...</span>
+      </div>
+      <span class="role-pill">POV: Patient</span>
+    </header>
+
+    <nav class="nav-links" aria-label="Role views">
+      <a href="patient.html" class="active">Patient</a>
+      <a href="doctor.html">Doctor</a>
+      <a href="hospital.html">Hospital</a>
+      <a href="pharmacy.html">Pharmacy</a>
+    </nav>
+
+    <div class="grid">
+      <section class="card">
+        <h2>My Summary &amp; Consent</h2>
+        <div id="profileSummary" class="muted"></div>
+        <div class="toggle-row">
+          <span>Allow doctor access to summary</span>
+          <input type="checkbox" id="consentDoctor">
+        </div>
+        <div class="toggle-row">
+          <span>Allow hospital emergency access</span>
+          <input type="checkbox" id="consentHospital">
+        </div>
+        <p class="notice" id="consentNotice" role="status"></p>
+      </section>
+
+      <section class="card">
+        <h2>Request Ambulance (Simulated)</h2>
+        <form id="ambulanceForm">
+          <label for="pickupArea">Pickup area / landmark</label>
+          <input id="pickupArea" type="text" maxlength="120" required placeholder="e.g., Lakeside Gate B (Sample)">
+          <label for="ambNote">Note (optional)</label>
+          <textarea id="ambNote" maxlength="200" placeholder="Short demo note"></textarea>
+          <button type="submit">Submit Demo Request</button>
+          <p class="notice" id="ambNotice" role="status"></p>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Book Appointment</h2>
+        <form id="appointmentForm">
+          <label for="apptReason">Reason</label>
+          <input id="apptReason" type="text" maxlength="200" required placeholder="e.g., Follow-up consultation">
+          <label for="apptDate">Preferred date</label>
+          <input id="apptDate" type="date" required>
+          <button type="submit">Request Appointment</button>
+          <p class="notice" id="apptNotice" role="status"></p>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Order Medicine (Doctor Approval Required)</h2>
+        <form id="medicineForm">
+          <label for="medItem">Medicine name</label>
+          <input id="medItem" type="text" maxlength="100" required placeholder="e.g., Cetirizine 10mg (Demo)">
+          <label for="medQty">Quantity (1–20)</label>
+          <input id="medQty" type="number" min="1" max="20" value="1" required>
+          <button type="submit">Send to Doctor for Approval</button>
+          <p class="notice" id="medNotice" role="status"></p>
+        </form>
+      </section>
+    </div>
+
+    <div class="grid" style="margin-top: 1rem;">
+      <section class="card">
+        <h2>Blood Donation Events</h2>
+        <div id="bloodEventsList"></div>
+      </section>
+
+      <section class="card">
+        <h2>My Ambulance Requests</h2>
+        <div id="ambulanceList"></div>
+      </section>
+
+      <section class="card">
+        <h2>My Appointments</h2>
+        <div id="appointmentsList"></div>
+      </section>
+
+      <section class="card">
+        <h2>My Medicine Orders</h2>
+        <div id="medicineList"></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="js/patient.js"></script>
+</body>
+</html>

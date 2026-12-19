@@ -336,11 +336,16 @@
     if (!item || !detail) {
       return;
     }
-    store.submitRequest({
-      type: requestType.value,
-      item,
-      detail,
-    });
+    try {
+      store.submitRequest({
+        type: requestType.value,
+        item,
+        detail,
+      });
+    } catch (error) {
+      providerSelectionStatus.textContent = error.message;
+      return;
+    }
     requestItem.value = "";
     requestDetail.value = "";
     providerSelectionStatus.textContent = "Request submitted. Choose a provider or enter an item manually.";

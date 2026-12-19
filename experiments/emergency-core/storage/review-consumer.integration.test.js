@@ -10,7 +10,7 @@ const { setTimeout: delay } = require("node:timers/promises");
 
 test("isolated review consumer stores and acknowledges a synthetic candidate", {
   skip: !process.env.TEST_DATABASE_URL || !process.env.TEST_KAFKA_BROKERS,
-  timeout: 90000
+  timeout: 150000
 }, async () => {
   const { Pool } = require("pg");
   const { Kafka } = require("kafkajs");
@@ -59,6 +59,40 @@ test("isolated review consumer stores and acknowledges a synthetic candidate", {
       await delay(250);
     }
     assert.ok(stored, "Candidate was not stored and acknowledged");
+
+    child.kill("SIGTERM");
+    const stoppedCleanly = await Promise.race([stopped.then(() => true), delay(3000).then(() => false)]);
+    if (!stoppedCleanly) { child.kill("SIGKILL"); await stopped; }
+    const next = { ...candidate, id: "review-" + randomUUID() };
+    const nextSent = await producer.send({ topic: "incidents", messages: [{ key: next.id, value: JSON.stringify(next) }] });
+    const nextOffset = nextSent[0].baseOffset;
+    child = spawn(process.execPath, [path.join(__dirname, "review-consumer.js")], {
+      env: { ...process.env, SYNTHETIC_DATABASE_URL: process.env.TEST_DATABASE_URL, KAFKA_BROKERS: process.env.TEST_KAFKA_BROKERS },
+      stdio: ["ignore", "pipe", "pipe"]
+    });
+    child.stdout.on("data", data => { output += data; });
+    child.stderr.on("data", data => { output += data; });
+    stopped = new Promise((resolve, reject) => { child.once("exit", resolve); child.once("error", reject); });
+    const restartDeadline = Date.now() + 65000;
+    let resumed = false;
+    while (Date.now() < restartDeadline) {
+      if (child.exitCode !== null || child.signalCode !== null) throw new Error("Restarted consumer exited: " + output);
+      const rows = await pool.query(
+        "SELECT payload,status FROM synthetic_review_items WHERE source_topic=$1 AND source_partition=0 AND source_offset=$2",
+        ["incidents", nextOffset]
+      );
+      const offsets = await admin.fetchOffsets({ groupId: "rakshak-synthetic-review-v1", topics: ["incidents"] });
+      const committed = offsets[0]?.partitions.find(p => p.partition === 0);
+      if (rows.rowCount && committed && BigInt(committed.offset) > BigInt(nextOffset)) {
+        assert.equal(rows.rows[0].payload, JSON.stringify(next));
+        assert.equal(rows.rows[0].status, "pending");
+        resumed = true;
+        break;
+      }
+      await delay(250);
+    }
+    assert.ok(resumed, "Restarted consumer did not resume");
+
   } finally {
     if (child && child.exitCode === null && child.signalCode === null) {
       child.kill("SIGTERM");

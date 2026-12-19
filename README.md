@@ -10,6 +10,12 @@ Read the [vehicle-impact problem statement](PROBLEM_STATEMENT.md), [faculty rese
 
 **Quick links:** [Research brief](RESEARCH_BRIEF.md) · [Local demo runbook](DEMO_RUNBOOK.md) · [GitHub Pages demo](https://susantagautam55-cyber.github.io/Rakshak.AI/)
 
+## Emergency Core: synthetic incident storage
+
+The separate [Emergency Core experiment](experiments/emergency-core/) uses a Kafka backbone and a deterministic, human-reviewed incident lifecycle. A PostgreSQL schema and transaction adapter support synthetic incident history, replay and duplicate handling. The adapter is not yet connected to the Kafka worker. See the [storage notes](experiments/emergency-core/storage/README.md) for scope and integration tests.
+
+This is a simulation only: no real patient data, live emergency notifications, or automated dispatch. PostgreSQL integration tests run in GitHub Actions; passing them does not establish real-world safety or readiness.
+
 ## Architecture
 
 ```mermaid

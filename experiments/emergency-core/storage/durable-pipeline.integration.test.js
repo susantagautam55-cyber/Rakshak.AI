@@ -1,0 +1,80 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
+const { randomUUID } = require("node:crypto");
+const { setTimeout:delay } = require("node:timers/promises");
+const path = require("node:path");
+
+test("durable worker and outbox publish synthetic stages to broker", {
+  skip: !process.env.TEST_DATABASE_URL || !process.env.TEST_KAFKA_BROKERS,
+  timeout: 120000
+}, async () => {
+  const { Pool } = require("pg");
+  const { Kafka } = require("kafkajs");
+  const { stages } = require("../events");
+  const pool = new Pool({connectionString:process.env.TEST_DATABASE_URL});
+  const kafka = new Kafka({clientId:"synthetic-pipeline-test",brokers:process.env.TEST_KAFKA_BROKERS.split(",")});
+  const producer = kafka.producer();
+  const consumer = kafka.consumer({groupId:"synthetic-output-test-"+randomUUID()});
+  const admin = kafka.admin();
+  const event = {schemaVersion:1,isSimulated:true,id:"pipeline-"+randomUUID(),deviceId:"demo-device",
+    timestamp:"2026-01-01T00:00:00Z",kind:"impact"};
+  const expected = stages(event);
+  const received = new Map();
+  const children = [];
+  function start(file) {
+    const child = spawn(process.execPath,[path.join(__dirname,file)],{
+      env:{...process.env,SYNTHETIC_DATABASE_URL:process.env.TEST_DATABASE_URL,KAFKA_BROKERS:process.env.TEST_KAFKA_BROKERS},
+      stdio:["ignore","pipe","pipe"]
+    });
+    let output = "";
+    child.stdout.on("data",d=>{output+=d;});
+    child.stderr.on("data",d=>{output+=d;});
+    const done = new Promise((resolve,reject)=>{child.once("error",reject);child.once("exit",resolve);});
+    children.push({child,done,output:()=>output});
+  }
+  try {
+    await pool.query("SELECT 1 FROM synthetic_worker_outbox LIMIT 1");
+    await admin.connect();
+    await admin.createTopics({waitForLeaders:true,topics:["raw.incoming",...expected.map(s=>s.topic)].map(topic=>({topic,numPartitions:1,replicationFactor:1}))});
+    await consumer.connect();
+    await consumer.subscribe({topics:expected.map(s=>s.topic),fromBeginning:true});
+    await consumer.run({eachMessage:async({topic,message})=>{
+      if (!message.value) return;
+      const value = JSON.parse(message.value.toString());
+      if(value.id===event.id) received.set(topic,value);
+    }});
+    start("durable-raw-worker.js");
+    start("durable-outbox-worker.js");
+    await producer.connect();
+    await producer.send({topic:"raw.incoming",messages:[{key:event.id,value:JSON.stringify(event)}]});
+    const deadline = Date.now()+75000;
+    let rows = [];
+    while(Date.now()<deadline) {
+      for(const p of children) if(p.child.exitCode!==null || p.child.signalCode!==null) throw new Error("Worker exited: "+p.output());
+      const result = await pool.query("SELECT stage_index,topic,payload,published_at FROM synthetic_worker_outbox WHERE event_id=$1 ORDER BY stage_index",[event.id]);
+      rows=result.rows;
+      if(rows.length===4 && rows.every(r=>r.published_at) && received.size===4) break;
+      await delay(250);
+    }
+    assert.equal(rows.length,4);
+    assert.ok(rows.every(r=>r.published_at),"Outbox publication incomplete");
+    assert.equal(received.size,4,"Missing broker output");
+    for(const [i,stage] of expected.entries()) {
+      assert.equal(rows[i].topic,stage.topic);
+      assert.deepEqual(rows[i].payload,stage.value);
+      assert.deepEqual(received.get(stage.topic),stage.value);
+    }
+  } finally {
+    for(const p of children) if(p.child.exitCode===null && p.child.signalCode===null) p.child.kill("SIGTERM");
+    await Promise.all(children.map(async p=>{
+      const stopped=await Promise.race([p.done.then(()=>true),delay(3000).then(()=>false)]);
+      if(!stopped) {p.child.kill("SIGKILL");await p.done;}
+    }));
+    await producer.disconnect();
+    await consumer.disconnect();
+    await admin.disconnect();
+    await pool.end();
+  }
+});

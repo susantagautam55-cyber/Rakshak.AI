@@ -82,3 +82,9 @@ jobs:
           TEST_KAFKA_BROKERS: localhost:9092
           NODE_PATH: ${{ runner.temp }}/synthetic-drivers/node_modules
         run: node --test experiments/emergency-core/storage/durable-raw-worker.integration.test.js
+      - name: Test durable synthetic pipeline processes
+        env:
+          TEST_DATABASE_URL: postgres://test:test@localhost:5432/synthetic_test
+          TEST_KAFKA_BROKERS: localhost:9092
+          NODE_PATH: ${{ runner.temp }}/synthetic-drivers/node_modules
+        run: node --test experiments/emergency-core/storage/durable-pipeline.integration.test.js

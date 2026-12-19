@@ -106,6 +106,25 @@ test("durable worker and outbox publish synthetic stages to broker", {
       await delay(250);
     }
     assert.ok(recovered,"Restarted publisher did not recover pending synthetic events");
+    const restarted = children[children.length-1];
+    restarted.child.kill("SIGKILL");
+    await restarted.done;
+    assert.equal(restarted.child.signalCode,"SIGKILL");
+    const abruptEvent = {...event,id:"abrupt-"+randomUUID()};
+    const abruptQueued = await enqueueEvent(pool,abruptEvent);
+    assert.equal(abruptQueued.duplicate,false);
+    const abruptPending = await pool.query("SELECT count(*) AS n FROM synthetic_worker_outbox WHERE event_id=$1 AND published_at IS NULL",[abruptEvent.id]);
+    assert.equal(Number(abruptPending.rows[0].n),4);
+    start("durable-outbox-worker.js");
+    const abruptDeadline = Date.now()+45000;
+    let abruptRecovered = false;
+    while(Date.now()<abruptDeadline) {
+      const result = await pool.query("SELECT count(*) AS n FROM synthetic_worker_outbox WHERE event_id=$1 AND published_at IS NOT NULL",[abruptEvent.id]);
+      const incident = await pool.query("SELECT count(*) AS n FROM synthetic_incident_history WHERE incident_id=$1",[abruptEvent.id]);
+      if(Number(result.rows[0].n)===4 && Number(incident.rows[0].n)===1) { abruptRecovered=true; break; }
+      await delay(250);
+    }
+    assert.ok(abruptRecovered,"Publisher did not recover after abrupt termination");
     for(const [i,stage] of expected.entries()) {
       assert.equal(rows[i].topic,stage.topic);
       assert.deepEqual(rows[i].payload,stage.value);

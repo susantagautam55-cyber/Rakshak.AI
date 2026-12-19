@@ -1,6 +1,6 @@
 # Health Ecosystem Prototype — Shared Schema and API Contract
 
-> **Implementation note:** This is a proposed contract, not a running API. See the [developer guide](DEVELOPMENT.md) for integration prerequisites.
+> **Implementation note:** A synthetic demo API and SQLite database exist in `backend/`. This document describes the intended contract; it is not proof of complete implementation or end-to-end verification. See the [developer guide](DEVELOPMENT.md) for setup and verification.
 >
 > **Status:** Synthetic demo prototype only (`is_simulated: true` on all records).  
 > **Location in repo:** `experiments/health-ecosystem/schema.md`  

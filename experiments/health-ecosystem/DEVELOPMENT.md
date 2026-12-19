@@ -1,32 +1,38 @@
-# Health ecosystem prototype: developer guide
+# Health ecosystem: local demo guide
 
 ## Scope
 
-The health ecosystem directory contains a synthetic workflow UI and a proposed shared schema. It is separate from the accident-detection research backend. The repository does not currently include the health API implementation described by the frontend; the accident-detection server is not a substitute for it.
+The health ecosystem has its own Node.js API, SQLite database and four-role frontend. It is separate from the accident-detection research server. All records and workflows are fictional; do not enter real patient information or use this prototype for medical decisions or dispatch.
 
-## Entry points
+## Local setup
 
-- `frontend/index.html`: demo sign-in.
-- `frontend/patient.html`: profile, consent and request workflows.
-- `frontend/doctor.html`: patient summary and review workflows.
-- `frontend/hospital.html`: simulated request queue and blood events.
-- `frontend/pharmacy.html`: simulated fulfillment queue.
+Use a recent Node.js version with the built-in `node:sqlite` module (Node 22.13+ or a compatible newer release). From the repository root:
 
-All pages are relative to `experiments/health-ecosystem/`. The JavaScript client uses same-origin `/api/v1` routes. Serving these files with a static server alone does not provide the API. A matching backend and demo accounts are required for interactive workflows.
+```sh
+cd experiments/health-ecosystem/backend
+npm ci
+npm run seed
+npm start
+```
 
-## Integration handoff
+Open http://127.0.0.1:3001/ in your browser. The backend serves the frontend and API on the same origin. The default database is `backend/data/health-ecosystem.sqlite` relative to the health ecosystem directory. Configuration is read from `backend/.env` if present; see `.env.example` for available settings. Use a disposable database for experiments.
 
-1. Implement the API against the contract in [schema.md](schema.md), using synthetic records only.
-2. Confirm request and response fields against each client module in `frontend/js/`.
-3. Serve the frontend and API on the same origin, or explicitly design a development proxy.
-4. Exercise each role with fictional accounts and record expected versus actual behavior.
-5. Verify consent changes, empty queues, failed requests and status transitions in an isolated demo environment.
+The seed command creates fictional patient, doctor, hospital and pharmacy accounts and prints a temporary password when it creates accounts. On an existing database it does not reset existing passwords; retain the original demo password. Use the same configured database path for seed and server.
 
-## Known limitations
+## Manual workflow checklist
 
-- No real patient data, prescriptions, dispatch or provider integrations.
-- The public concept website is separate from this prototype.
-- The doctor view currently uses a fixed demo patient identifier; the backend must provide a matching fictional fixture or the view will not show a summary.
-- Browser UI and API integration have not been verified end to end in this repository.
+1. Sign in as the fictional patient; view the profile and update the demo consent choices.
+2. Create an appointment, a medicine request and a simulated ambulance request. Record the IDs or visible entries.
+3. Sign in as the fictional doctor; review the appointment and medicine request and check the displayed status after a decision.
+4. Sign in as the fictional pharmacy; review an approved order and advance its simulated fulfillment status.
+5. Sign in as the fictional hospital; review the ambulance queue and create or review a blood event.
+6. Return as the patient; check the updated requests and RSVP to an open blood event.
+7. Record actual results, browser and Node versions, and any failures. Check empty lists and invalid transitions separately.
 
-See the root [ROADMAP.md](../../ROADMAP.md) for the distinction between current research and future connected-care work.
+## Integration boundaries
+
+- API routes are under `/api/v1`; the browser client uses relative URLs.
+- The seeded patient identifier is `user-patient-01`. Some demo views may use this fixed fixture rather than a newly registered patient.
+- The accident-detection service is a separate process; the health service is not yet a Kafka-connected emergency core.
+- This checklist is a proposed manual verification procedure, not evidence that tests have passed. No real provider, prescription, ambulance, or hospital integration is enabled.
+- See [schema.md](schema.md) for the intended contract; compare it with the current server and client before extending the prototype.

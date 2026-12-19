@@ -6,7 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "seed": "node seed.js"
+    "seed": "node seed.js",
+    "test": "node --test test/demo-smoke.test.js"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",

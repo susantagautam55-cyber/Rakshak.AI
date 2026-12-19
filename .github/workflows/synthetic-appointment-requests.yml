@@ -1,0 +1,22 @@
+name: Synthetic appointment requests
+
+on:
+  pull_request:
+    paths:
+      - 'experiments/healthcare-ecosystem/**'
+      - '.github/workflows/synthetic-appointment-requests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/healthcare-ecosystem/**'
+      - '.github/workflows/synthetic-appointment-requests.yml'
+
+jobs:
+  appointments:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test experiments/healthcare-ecosystem/*.test.js

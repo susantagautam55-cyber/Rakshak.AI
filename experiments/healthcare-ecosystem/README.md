@@ -17,7 +17,7 @@ Roles describe future workflows, not implemented accounts or permissions.
 
 ## First milestone
 
-Build a small fictional provider directory with hospitals, clinicians and pharmacies. Use a common provider identifier and provider type, with type-specific details kept separate. Start with read-only listing and filtering. Add synthetic appointment requests only after the directory is tested.
+Build a small fictional provider directory with hospitals, clinicians and pharmacies. Use a common provider identifier and provider type, with type-specific details kept separate. Start with read-only listing and filtering. The existing care portal also supports simulated appointment and refill requests. The directory can fill the request form, and the clinician view can review requests. Manual entry remains available.
 
 ## Data and events
 
@@ -26,6 +26,8 @@ Use a separate healthcare schema in the shared PostgreSQL database. Keep emergen
 Kafka events should use a healthcare namespace and a versioned envelope. Publish only after the related database change is committed, using an outbox when event publishing is introduced. Consumers must tolerate duplicate delivery. No healthcare event may trigger emergency dispatch.
 
 ## Interface
+
+The directory is available in the simulated care portal at `experiments/accident-detection/frontend/care-portal.html`. Requests are held in memory for the page session and are not saved to a database. The preview limits requests to 20 and preserves existing requests when the limit is reached.
 
 The directory should work on mobile and desktop. Show provider type, fictional location and available services. Include loading, empty and error states. Clearly label all content as simulated.
 

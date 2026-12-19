@@ -8,7 +8,8 @@ function nonempty(value, name) {
 async function enqueueReview(pool, input) {
   const topic = nonempty(input.topic, "topic");
   const classification = nonempty(input.classification, "classification");
-  const payload = nonempty(input.payload, "payload");
+  const payload = input.payload;
+  if (typeof payload !== "string") throw new Error("Invalid payload");
   const { partition, offset } = input;
   if (!Number.isSafeInteger(partition) || partition < 0 || partition > 2147483647 ||
       typeof offset !== "string" || !/^(0|[1-9][0-9]*)$/.test(offset)) {

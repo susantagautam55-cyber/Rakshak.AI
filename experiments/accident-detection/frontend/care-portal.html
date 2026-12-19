@@ -82,11 +82,12 @@
           </select>
         </label>
         <label>Item / Clinic
-          <input id="request-item" type="text" placeholder="e.g., Sample Clinic or Prescription B" required>
+          <input id="request-item" type="text" maxlength="200" placeholder="e.g., Sample Clinic or Prescription B" required>
         </label>
         <label>Details / Preferred Time or Area
-          <input id="request-detail" type="text" placeholder="e.g., Tomorrow 10:00 AM or North Zone" required>
+          <input id="request-detail" type="text" maxlength="200" placeholder="e.g., Tomorrow 10:00 AM or North Zone" required>
         </label>
+        <p id="provider-selection-status" class="clinician-note" aria-live="polite">Choose a fictional provider above or enter an item manually.</p>
         <button type="submit">Submit Simulated Request</button>
       </form>
 

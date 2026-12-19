@@ -1,6 +1,6 @@
 # Synthetic incident storage
 
-The PostgreSQL schema and transaction adapter are an isolated simulation experiment. They are not automatically applied or connected to the Kafka worker. Use synthetic data only; no patient information or live dispatch.
+The PostgreSQL schema and transaction adapter are an isolated simulation experiment. The schema is not automatically applied. An optional synthetic candidate consumer is provided separately from the Kafka worker. Use synthetic data only; no patient information or live dispatch.
 
 ## Files
 
@@ -17,9 +17,17 @@ GitHub Actions runs the storage tests with a disposable PostgreSQL 16 service. T
 
 ## Remaining work
 
-- Integrate the adapter with the Kafka worker in a separate, tested change.
-- Commit the database transaction before acknowledging the Kafka input; handle redelivery after a crash.
+- Verify the optional consumer against a real broker and database, including restart and redelivery.
+- Expand coverage for broker failures and partial upstream publication.
 - Expand restart, rollback and concurrency coverage against PostgreSQL.
 - Define retention, backup and recovery before any use beyond synthetic simulation.
 
 Passing synthetic tests does not establish real-world safety or readiness.
+
+## Optional candidate consumer
+
+The separate `consumer.js` reads the synthetic `incidents` topic and stores only incident candidates as detected. It commits the Kafka offset after the database transaction succeeds. A crash before offset commit can cause redelivery; the database recognizes identical events. This does not make the upstream producer or other topics exactly-once.
+
+For a disposable local environment only, install the optional driver with `npm install --no-save pg@8` in the emergency-core directory. Apply `001_incident_history.sql` to a new disposable PostgreSQL database, set `SYNTHETIC_DATABASE_URL` to its connection URL, and run `node storage/consumer.js`. Kafka must already be running and topics initialized. Run the existing worker and demo separately. Never use a production database or real data.
+
+The candidate mapping and failure-before-acknowledgement boundary have unit tests. The optional broker/database integration test simulates a lost acknowledgement after a database commit and checks redelivery after consumer restart. Run it only with disposable services; see `.github/workflows/synthetic-kafka-postgres.yml`. It does not test the complete upstream worker, actual broker outages, or process termination. Those remain required. No external actions are performed.

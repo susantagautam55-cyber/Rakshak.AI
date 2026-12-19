@@ -1,0 +1,16 @@
+{
+  "name": "rakshak-emergency-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Synthetic-only Kafka emergency core experiment",
+  "type": "commonjs",
+  "scripts": {
+    "init": "node cli.js init",
+    "worker": "node cli.js worker",
+    "demo": "node cli.js demo",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "kafkajs": "2.2.4"
+  }
+}

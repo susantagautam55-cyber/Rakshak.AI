@@ -38,6 +38,38 @@ test("synthetic outbox resumes after publication acknowledgement loss", {
     assert.deepEqual(sent,["decoded.events","decoded.events","incidents","dispatch.commands","telemetry"]);
     const done = await pool.query("SELECT count(*) AS n FROM synthetic_worker_outbox WHERE published_at IS NOT NULL");
     assert.equal(Number(done.rows[0].n),4);
+    const { spawn } = require("node:child_process");
+    const { randomUUID } = require("node:crypto");
+    const crashEvent = {...event,id:"inflight-"+randomUUID()};
+    await enqueueEvent(pool,crashEvent);
+    const script = `
+      const {Pool}=require("pg");
+      const {Kafka}=require("kafkajs");
+      const {publishNext}=require(${JSON.stringify(require.resolve("./outbox-publisher"))});
+      (async()=>{
+        const pool=new Pool({connectionString:process.env.TEST_DATABASE_URL});
+        const producer=new Kafka({clientId:"synthetic-crash",brokers:process.env.TEST_KAFKA_BROKERS.split(",")}).producer();
+        await producer.connect();
+        await publishNext(pool,{send:async request=>{
+          await producer.send(request);
+          process.kill(process.pid,"SIGKILL");
+          return new Promise(()=>{});
+        }});
+        process.exit(2);
+      })().catch(()=>process.exit(3));
+    `;
+    const child=spawn(process.execPath,["-e",script],{env:process.env,stdio:"inherit"});
+    const exit=await new Promise((resolve,reject)=>{
+      child.once("error",reject);
+      child.once("exit",(code,signal)=>resolve({code,signal}));
+    });
+    assert.equal(exit.signal,"SIGKILL");
+    const pendingCrash=await pool.query("SELECT count(*) AS n FROM synthetic_worker_outbox WHERE event_id=$1 AND published_at IS NULL",[crashEvent.id]);
+    assert.equal(Number(pendingCrash.rows[0].n),4);
+    for(let i=0;i<4;i++) assert.equal((await publishNext(pool,reliable)).eventId,crashEvent.id);
+    const completedCrash=await pool.query("SELECT count(*) AS n FROM synthetic_worker_outbox WHERE event_id=$1 AND published_at IS NOT NULL",[crashEvent.id]);
+    assert.equal(Number(completedCrash.rows[0].n),4);
+
   } finally {
     await producer.disconnect();
     await admin.disconnect();

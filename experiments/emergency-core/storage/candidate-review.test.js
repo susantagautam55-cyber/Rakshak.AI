@@ -14,7 +14,7 @@ test("candidate is committed to the queue before acknowledging", async () => {
   const calls = [];
   const client = {
     async query(sql, values) {
-      calls.push(sql.trim().split(/\\s+/)[0]);
+      calls.push(sql.trim().split(/\s+/)[0]);
       if (sql.includes("INSERT INTO")) {
         assert.deepEqual(values, ["incidents", 2, "9", JSON.stringify(candidate), "manual_review"]);
         return { rowCount: 1, rows: [{ id: "1" }] };

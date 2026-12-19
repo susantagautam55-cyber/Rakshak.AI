@@ -47,20 +47,31 @@ test("durable worker and outbox publish synthetic stages to broker", {
     }});
     start("durable-raw-worker.js");
     start("durable-outbox-worker.js");
+    start("consumer.js");
     await producer.connect();
     await producer.send({topic:"raw.incoming",messages:[{key:event.id,value:JSON.stringify(event)}]});
     const deadline = Date.now()+75000;
     let rows = [];
+    let stored = false;
     while(Date.now()<deadline) {
       for(const p of children) if(p.child.exitCode!==null || p.child.signalCode!==null) throw new Error("Worker exited: "+p.output());
       const result = await pool.query("SELECT stage_index,topic,payload,published_at FROM synthetic_worker_outbox WHERE event_id=$1 ORDER BY stage_index",[event.id]);
       rows=result.rows;
-      if(rows.length===4 && rows.every(r=>r.published_at) && received.size===4) break;
+      const snapshot = await pool.query("SELECT status,revision,is_simulated FROM synthetic_incidents WHERE incident_id=$1",[event.id]);
+      stored = snapshot.rows.length === 1;
+      if(rows.length===4 && rows.every(r=>r.published_at) && received.size===4 && stored) break;
       await delay(250);
     }
     assert.equal(rows.length,4);
     assert.ok(rows.every(r=>r.published_at),"Outbox publication incomplete");
     assert.equal(received.size,4,"Missing broker output");
+    assert.ok(stored,"Incident snapshot missing");
+    const snapshot = await pool.query("SELECT status,revision,is_simulated FROM synthetic_incidents WHERE incident_id=$1",[event.id]);
+    assert.equal(snapshot.rows[0].status,"detected");
+    assert.equal(Number(snapshot.rows[0].revision),1);
+    assert.equal(snapshot.rows[0].is_simulated,true);
+    const history = await pool.query("SELECT count(*) AS n FROM synthetic_incident_history WHERE incident_id=$1",[event.id]);
+    assert.equal(Number(history.rows[0].n),1);
     for(const [i,stage] of expected.entries()) {
       assert.equal(rows[i].topic,stage.topic);
       assert.deepEqual(rows[i].payload,stage.value);

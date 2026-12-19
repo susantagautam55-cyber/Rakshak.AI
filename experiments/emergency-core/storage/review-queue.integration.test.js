@@ -8,7 +8,7 @@ const { enqueueReview, decideReview } = require("./review-queue");
 test("review queue validates source position before opening a transaction", async () => {
   const pool = { connect() { throw new Error("unexpected connection"); } };
   const input = {topic:"incidents",partition:0,offset:"0",payload:"{}",classification:"invalid"};
-  for (const change of [{partition:-1},{offset:"01"},{offset:"-1"},{payload:""}]) {
+  for (const change of [{partition:-1},{offset:"01"},{offset:"-1"},{payload:null}]) {
     await assert.rejects(enqueueReview(pool,{...input,...change}), /Invalid/);
   }
   await assert.rejects(decideReview(pool,{id:"1",reviewer:"operator",reason:"test",decision:"replay"}), /Invalid/);

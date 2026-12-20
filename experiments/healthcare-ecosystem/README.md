@@ -100,3 +100,7 @@ The queue summary reports full-queue status totals and the number of matching re
 The portal uses a shared directory lookup for provider-linked requests. Patient and clinician request cards display the fictional provider name, location and type. Manual requests remain separate from directory-linked requests. Provider lookup returns a copy of the record, including its service list.
 
 Directory information is for the simulated preview only. It does not establish real provider availability, prescription approval or medicine supply.
+
+## Pharmacy catalog preview
+
+Selecting a fictional pharmacy shows the number of available and unavailable catalog entries. These counts describe the demo catalog only. A refill request still requires separate simulated clinician review; the catalog does not approve a request or reserve stock.

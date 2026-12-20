@@ -194,6 +194,23 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     };
   }
 
+  function updateAppointmentTime(requestId, detail) {
+    const target = state.requests.find((req) => req.id === requestId);
+    if (!target) {
+      throw new TypeError(`Unknown request: ${requestId}`);
+    }
+    if (target.type !== "appointment" || target.status !== "pending") {
+      throw new Error("Only pending appointments can be updated.");
+    }
+    if (typeof detail !== "string" || !detail.trim() || detail.trim().length > MAX_TEXT_LENGTH) {
+      throw new TypeError(`Appointment details must contain 1 to ${MAX_TEXT_LENGTH} characters.`);
+    }
+    target.detail = detail.trim();
+    target.updatedAt = now();
+    recordAudit("patient", "UPDATE_APPOINTMENT_DETAILS", true);
+    return { ...target };
+  }
+
   function cancelRequest(requestId) {
     const target = state.requests.find((req) => req.id === requestId);
     if (!target) {
@@ -244,6 +261,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     setConsent,
     submitRequest,
     triggerSimulatedTriage,
+    updateAppointmentTime,
   });
 }
 

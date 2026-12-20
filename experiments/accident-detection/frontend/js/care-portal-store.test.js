@@ -270,3 +270,25 @@ test("declined and cancelled requests cannot be completed", () => {
   assert.throws(() => store.completeRequest(first.id), /Only approved/);
   assert.throws(() => store.completeRequest(second.id), /Only approved/);
 });
+
+test("queue breakdown groups requests by type and provider without exposing hidden data", () => {
+  const store = createCarePortalStore();
+  const appointment = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", detail: "Morning", providerId: "demo-hospital-1" });
+  const refill = store.submitRequest({ type: "refill", item: "Sample", detail: "Area" });
+  store.resolveRequest(appointment.id, "approved");
+  store.completeRequest(appointment.id);
+  store.cancelRequest(refill.id);
+  const summary = store.getPatientView().requestSummary;
+  assert.equal(summary.byType.appointment.total, 1);
+  assert.equal(summary.byType.appointment.completed, 1);
+  assert.equal(summary.byType.refill.total, 2);
+  assert.equal(summary.byType.refill.cancelled, 1);
+  assert.equal(summary.byProvider["demo-hospital-1"].completed, 1);
+  assert.equal(summary.byProvider.manual.total, 2);
+  assert.deepEqual(store.getDoctorView().requestSummary, summary);
+  summary.byType.appointment.total = 99;
+  assert.equal(store.getPatientView().requestSummary.byType.appointment.total, 1);
+  store.setConsent({ doctorAccess: false });
+  assert.equal(store.getDoctorView().requestSummary, null);
+  assert.equal(store.getPatientView().requestSummary.byType.appointment.total, 1);
+});

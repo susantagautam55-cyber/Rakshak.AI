@@ -232,12 +232,21 @@
         const actions = document.createElement("div");
         actions.className = "action-row";
 
+        const noteLabel = document.createElement("label");
+        noteLabel.textContent = "Review note (optional)";
+        const noteInput = document.createElement("input");
+        noteInput.type = "text";
+        noteInput.maxLength = 200;
+        noteInput.placeholder = "Enter a short review note";
+        noteLabel.appendChild(noteInput);
+        li.appendChild(noteLabel);
+
         const approveBtn = document.createElement("button");
         approveBtn.type = "button";
         approveBtn.className = "btn-approve";
         approveBtn.textContent = "Approve";
         approveBtn.addEventListener("click", () => {
-          store.resolveRequest(req.id, "approved", "Approved in simulated clinician queue.");
+          store.resolveRequest(req.id, "approved", noteInput.value);
           renderActiveRole();
         });
 
@@ -246,7 +255,7 @@
         declineBtn.className = "btn-decline";
         declineBtn.textContent = "Decline";
         declineBtn.addEventListener("click", () => {
-          store.resolveRequest(req.id, "declined", "Declined in simulated clinician queue.");
+          store.resolveRequest(req.id, "declined", noteInput.value);
           renderActiveRole();
         });
 

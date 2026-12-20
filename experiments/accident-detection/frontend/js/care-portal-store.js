@@ -16,6 +16,13 @@ const MAX_TEXT_LENGTH = 200;
 const MAX_HISTORY_ENTRIES = 50;
 
 function filterRequests(requests, filters = {}) {
+  if (!Array.isArray(requests)) throw new TypeError("Requests must be an array");
+  if (!filters || typeof filters !== "object" || Array.isArray(filters)) throw new TypeError("Invalid request filters");
+  const statuses = ["pending", "approved", "declined", "cancelled", "completed"];
+  const types = ["refill", "appointment"];
+  if (filters.status && !statuses.includes(filters.status)) throw new TypeError("Invalid request status");
+  if (filters.type && !types.includes(filters.type)) throw new TypeError("Invalid request type");
+  if (filters.provider && typeof filters.provider !== "string") throw new TypeError("Invalid request provider");
   return requests.filter(request =>
     (!filters.status || request.status === filters.status) &&
     (!filters.type || request.type === filters.type) &&
@@ -24,6 +31,7 @@ function filterRequests(requests, filters = {}) {
 }
 
 function sortRequests(requests, order = "newest") {
+  if (!Array.isArray(requests)) throw new TypeError("Requests must be an array");
   if (order !== "newest" && order !== "oldest") throw new TypeError("Invalid request order");
   return requests.slice().sort((a, b) => {
     const difference = Date.parse(a.createdAt) - Date.parse(b.createdAt);

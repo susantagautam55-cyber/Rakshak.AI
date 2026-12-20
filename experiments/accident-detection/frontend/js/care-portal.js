@@ -164,6 +164,10 @@
       element.appendChild(line);
     };
     add("Appointments", summary.byType.appointment);
+    const workload = summary.appointments.workload;
+    const appointmentWork = document.createElement("p");
+    appointmentWork.textContent = `Appointment workload: ${workload.awaitingReview} awaiting review · ${workload.awaitingCompletion} awaiting completion · ${workload.closed} closed.`;
+    element.appendChild(appointmentWork);
     Object.entries(summary.appointments.byProvider).forEach(([id, counts]) => {
       const provider = id === "manual" ? null : window.RakshakProviderDirectory.getProvider(id);
       add(`Appointment queue — ${provider ? provider.name : "Manual entry"}`, counts);

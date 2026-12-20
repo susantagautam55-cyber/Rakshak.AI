@@ -83,6 +83,21 @@
       details.textContent = `${provider.type} · ${provider.location} · ${provider.services.join(", ")}`;
       item.appendChild(title);
       item.appendChild(details);
+      if (provider.type === "pharmacy") {
+        const catalog = document.createElement("ul");
+        const medicines = window.RakshakProviderDirectory.listMedicineAvailability(provider.id);
+        medicines.forEach(medicine => {
+          const entry = document.createElement("li");
+          entry.textContent = `${medicine.name}: ${medicine.status} (fictional)`;
+          catalog.appendChild(entry);
+        });
+        if (!medicines.length) {
+          const entry = document.createElement("li");
+          entry.textContent = "No fictional availability listed.";
+          catalog.appendChild(entry);
+        }
+        item.appendChild(catalog);
+      }
       const selectButton = document.createElement("button");
       selectButton.type = "button";
       selectButton.className = "btn-secondary";

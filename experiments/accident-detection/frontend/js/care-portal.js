@@ -374,6 +374,7 @@
       return;
     }
     selectedProviderId = null;
+    patientRequestStatus.value = "";
     requestItem.value = "";
     requestDetail.value = "";
     providerSelectionStatus.textContent = "Request submitted. Choose a provider or enter an item manually.";

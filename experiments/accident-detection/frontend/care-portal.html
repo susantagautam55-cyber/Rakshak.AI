@@ -30,6 +30,7 @@
     .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
     .badge-pending { background: #78350f; color: #fde68a; }
     .badge-approved { background: #064e3b; color: #a7f3d0; }
+    .badge-completed { background: #164e63; color: #a5f3fc; }
     .badge-cancelled { background: #334155; color: #cbd5e1; }
     .badge-declined { background: #450a0a; color: #fecaca; }
     .audit-item { font-family: ui-monospace, monospace; font-size: 0.84rem; padding: 6px 0; border-bottom: 1px solid #334155; }
@@ -57,8 +58,14 @@
       <label><input id="consent-responder" type="checkbox"> Allow Responder Emergency Card Access (Blood Group &amp; Allergies Only)</label>
 
       <h3>Simulated Triage Handoff Preview</h3>
+      <label>Simulated pattern
+        <select id="triage-pattern">
+          <option value="staged_impact_like_pattern">Staged impact-like pattern</option>
+          <option value="brief_impulse_with_continued_speed_pattern">Brief impulse with continued speed</option>
+        </select>
+      </label>
       <div class="action-row">
-        <button id="simulate-triage-btn" class="btn-secondary" type="button">Simulate Impact-Like Handoff</button>
+        <button id="simulate-triage-btn" class="btn-secondary" type="button">Simulate Handoff</button>
         <button id="clear-triage-btn" class="btn-secondary" type="button" disabled>Clear Simulated Handoff</button>
       </div>
       <p id="patient-triage-status" class="clinician-note">No active simulated triage handoff.</p>

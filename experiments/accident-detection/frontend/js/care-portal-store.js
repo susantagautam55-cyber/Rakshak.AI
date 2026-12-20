@@ -350,6 +350,15 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { ...target };
   }
 
+  function getAppointmentQueue(providerId, filters = {}) {
+    if (providerId !== "manual") {
+      const provider = directory.getProvider(providerId);
+      if (!provider || provider.type === "pharmacy") throw new TypeError("Appointment provider required");
+    }
+    const queue = getProviderQueue(providerId, { ...filters, type: "appointment" });
+    return queue;
+  }
+
   function updateAppointmentTime(requestId, detail) {
     const target = state.requests.find((req) => req.id === requestId);
     if (!target) throw new TypeError(`Unknown request: ${requestId}`);
@@ -430,6 +439,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     clearSimulatedTriage,
     getDoctorView,
     getProviderQueue,
+    getAppointmentQueue,
     getRequestHistory,
     getRequestHistorySummary,
     getPatientView,

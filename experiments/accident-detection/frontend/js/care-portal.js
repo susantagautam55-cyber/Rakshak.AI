@@ -251,6 +251,9 @@
     patientRequestSummary.textContent += ` · Showing: ${requests.length}/${view.requests.length}`;
     const patientCounts = window.RakshakCarePortalStore.getQueueCounts(requests);
     patientRequestSummary.textContent += ` · Filtered pending: ${patientCounts.pending} · Filtered approved: ${patientCounts.approved}`;
+    const filteredAppointments = window.RakshakCarePortalStore.getQueueCounts(requests.filter(request => request.type === "appointment"));
+    const filteredRefills = window.RakshakCarePortalStore.getQueueCounts(requests.filter(request => request.type === "refill"));
+    patientRequestSummary.textContent += ` · Appointments: ${filteredAppointments.total} · Refills: ${filteredRefills.total}`;
     if (!requests.length) {
       const empty = document.createElement("li");
       empty.textContent = "No requests match these filters.";

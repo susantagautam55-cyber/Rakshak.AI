@@ -519,6 +519,7 @@
       const isSelected = role === activeRole;
       panels[role].hidden = !isSelected;
       tabButtons[role].setAttribute("aria-selected", String(isSelected));
+      tabButtons[role].tabIndex = isSelected ? 0 : -1;
       tabButtons[role].classList.toggle("active", isSelected);
     });
 
@@ -530,6 +531,22 @@
       renderResponderPanel();
     }
   }
+
+  const roleOrder = ["patient", "doctor", "responder"];
+  roleOrder.forEach((role, index) => {
+    tabButtons[role].addEventListener("keydown", event => {
+      let next;
+      if (event.key === "ArrowRight") next = (index + 1) % roleOrder.length;
+      else if (event.key === "ArrowLeft") next = (index + roleOrder.length - 1) % roleOrder.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = roleOrder.length - 1;
+      else return;
+      event.preventDefault();
+      activeRole = roleOrder[next];
+      renderActiveRole();
+      tabButtons[activeRole].focus();
+    });
+  });
 
   tabButtons.patient.addEventListener("click", () => {
     activeRole = "patient";

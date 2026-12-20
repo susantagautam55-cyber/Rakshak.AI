@@ -17,9 +17,12 @@ function listProviders({ type, location, query, medicineStatus } = {}) {
   return providers
     .filter(provider => {
       const medicines = medicineAvailability.filter(item => item.providerId === provider.id);
-      const searchable = [provider.name, provider.location, provider.type, ...provider.services, ...medicines.map(item => item.name)];
+      const matchingMedicines = medicineStatus
+        ? medicines.filter(item => item.status === medicineStatus)
+        : medicines;
+      const searchable = [provider.name, provider.location, provider.type, ...provider.services, ...matchingMedicines.map(item => item.name)];
       return (!type || provider.type === type) && (!location || provider.location === location) &&
-        (!medicineStatus || medicines.some(item => item.status === medicineStatus)) &&
+        (!medicineStatus || matchingMedicines.length > 0) &&
         (!search || searchable.some(value => value.toLowerCase().includes(search)));
     })
     .map(provider => ({ ...provider, services: [...provider.services] }));

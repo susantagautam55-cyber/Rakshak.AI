@@ -340,7 +340,7 @@ test("unchanged request details do not create timeline entries", () => {
   const updated = store.updateRequestDetails(request.id, "  Morning  ");
   assert.equal(updated.updatedAt, request.updatedAt);
   assert.deepEqual(store.getRequestHistory(request.id, "patient"), history);
-  assert.equal(tick, 2);
+  assert.equal(tick, 1);
 });
 
 test("unchanged consent does not create audit entries", () => {

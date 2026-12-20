@@ -287,12 +287,21 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
 
   function getAuditSummary() {
     const retained = { allowed: 0, denied: 0, patient: 0, doctor: 0, responder: 0, system: 0 };
+    const byActor = {
+      patient: { allowed: 0, denied: 0 },
+      doctor: { allowed: 0, denied: 0 },
+      responder: { allowed: 0, denied: 0 },
+      system: { allowed: 0, denied: 0 },
+    };
     state.auditLog.forEach(entry => {
-      retained[entry.outcome === "ALLOWED" ? "allowed" : "denied"] += 1;
+      const outcome = entry.outcome === "ALLOWED" ? "allowed" : "denied";
+      retained[outcome] += 1;
       retained[entry.actor] += 1;
+      byActor[entry.actor][outcome] += 1;
     });
     return {
       retained,
+      byActor,
       omitted: state.auditEntriesOmitted,
       total: state.auditLog.length + state.auditEntriesOmitted,
       limit: MAX_AUDIT_ENTRIES,

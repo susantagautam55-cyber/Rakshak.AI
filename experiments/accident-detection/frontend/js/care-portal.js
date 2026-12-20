@@ -4,6 +4,8 @@
   const store = window.RakshakCarePortalStore.createCarePortalStore();
   let activeRole = "patient";
   let selectedProviderId = null;
+  const reviewDrafts = new Map();
+  const followUpDrafts = new Map();
   const medicineSelection = document.getElementById("medicine-selection");
   const medicineLabel = document.getElementById("medicine-selection-label");
 
@@ -426,6 +428,10 @@
 
   function renderDoctorPanel() {
     const view = store.getDoctorView();
+    if (!view.accessAllowed) {
+      reviewDrafts.clear();
+      followUpDrafts.clear();
+    }
     doctorAccessStatus.textContent = view.reason;
     doctorAccessStatus.className = view.accessAllowed ? "status-banner status-allowed" : "status-banner status-denied";
 
@@ -539,6 +545,8 @@
         noteInput.type = "text";
         noteInput.maxLength = 200;
         noteInput.placeholder = "Enter a short review note";
+        noteInput.value = reviewDrafts.get(req.id) || "";
+        noteInput.addEventListener("input", () => reviewDrafts.set(req.id, noteInput.value));
         noteLabel.appendChild(noteInput);
         li.appendChild(noteLabel);
 
@@ -548,6 +556,7 @@
         approveBtn.textContent = "Approve";
         approveBtn.addEventListener("click", () => {
           store.resolveRequest(req.id, "approved", noteInput.value);
+          reviewDrafts.delete(req.id);
           renderActiveRole();
         });
 
@@ -557,6 +566,7 @@
         declineBtn.textContent = "Decline";
         declineBtn.addEventListener("click", () => {
           store.resolveRequest(req.id, "declined", noteInput.value);
+          reviewDrafts.delete(req.id);
           renderActiveRole();
         });
 
@@ -583,6 +593,8 @@
         const followUpInput = document.createElement("input");
         followUpInput.type = "text";
         followUpInput.maxLength = 200;
+        followUpInput.value = followUpDrafts.get(req.id) || "";
+        followUpInput.addEventListener("input", () => followUpDrafts.set(req.id, followUpInput.value));
         followUpLabel.appendChild(followUpInput);
         const complete = document.createElement("button");
         complete.type = "button";
@@ -590,6 +602,7 @@
         complete.textContent = "Mark simulation completed";
         complete.addEventListener("click", () => {
           store.completeRequest(req.id, followUpInput.value);
+          followUpDrafts.delete(req.id);
           renderActiveRole();
         });
         li.appendChild(followUpLabel);
@@ -700,6 +713,10 @@
 
   consentDoctor.addEventListener("change", () => {
     store.setConsent({ doctorAccess: consentDoctor.checked });
+    if (!consentDoctor.checked) {
+      reviewDrafts.clear();
+      followUpDrafts.clear();
+    }
     renderPatientPanel();
   });
 

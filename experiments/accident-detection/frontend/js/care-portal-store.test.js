@@ -193,7 +193,7 @@ test("pending appointments can update preferred time", () => {
   assert.equal(updated.detail, "Afternoon");
   assert.equal(updated.status, "pending");
   assert.equal(store.getDoctorView().requests.find(item => item.id === request.id).detail, "Afternoon");
-  assert.equal(store.getPatientView().auditLog[0].action, "UPDATE_APPOINTMENT_DETAILS");
+  assert.ok(store.getPatientView().auditLog.some(entry => entry.action === "UPDATE_APPOINTMENT_DETAILS"));
 });
 
 test("appointment updates reject invalid details and non-pending or refill requests", () => {

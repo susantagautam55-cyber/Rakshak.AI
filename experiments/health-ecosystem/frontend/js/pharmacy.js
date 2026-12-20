@@ -58,7 +58,7 @@ async function loadOrders() {
     wrap.append(
       title,
       makeBadge(ord.status),
-      makeLine("Patient label", ord.patient_label || "Hidden"),
+      makeLine("Patient label", ord.patient_name || "Not available"),
       makeLine("Order ID", ord.id)
     );
 

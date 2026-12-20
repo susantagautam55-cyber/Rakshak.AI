@@ -28,7 +28,9 @@
   const requestDetail = document.getElementById("request-detail");
   const patientRequestsList = document.getElementById("patient-requests-list");
   const patientRequestStatus = document.getElementById("patient-request-status");
+  const patientRequestType = document.getElementById("patient-request-type");
   const doctorRequestStatus = document.getElementById("doctor-request-status");
+  const doctorRequestType = document.getElementById("doctor-request-type");
   const auditLogList = document.getElementById("audit-log-list");
   const providerType = document.getElementById("provider-type");
   const providerList = document.getElementById("provider-list");
@@ -106,10 +108,10 @@
     }
 
     clearElement(patientRequestsList);
-    const requests = view.requests.filter(req => !patientRequestStatus.value || req.status === patientRequestStatus.value);
+    const requests = view.requests.filter(req => (!patientRequestStatus.value || req.status === patientRequestStatus.value) && (!patientRequestType.value || req.type === patientRequestType.value));
     if (!requests.length) {
       const empty = document.createElement("li");
-      empty.textContent = "No requests match this status.";
+      empty.textContent = "No requests match these filters.";
       patientRequestsList.appendChild(empty);
     }
     requests.forEach((req) => {
@@ -194,10 +196,10 @@
     }
 
     clearElement(doctorRequestsList);
-    const requests = view.requests.filter(req => !doctorRequestStatus.value || req.status === doctorRequestStatus.value);
+    const requests = view.requests.filter(req => (!doctorRequestStatus.value || req.status === doctorRequestStatus.value) && (!doctorRequestType.value || req.type === doctorRequestType.value));
     if (!requests.length) {
       const empty = document.createElement("li");
-      empty.textContent = view.accessAllowed ? "No requests match this status." : "Requests are hidden until doctor consent is enabled.";
+      empty.textContent = view.accessAllowed ? "No requests match these filters." : "Requests are hidden until doctor consent is enabled.";
       doctorRequestsList.appendChild(empty);
     }
     requests.forEach((req) => {
@@ -383,9 +385,10 @@
     }
     selectedProviderId = null;
     patientRequestStatus.value = "";
+    patientRequestType.value = "";
     requestItem.value = "";
     requestDetail.value = "";
-    providerSelectionStatus.textContent = "Request submitted. All request statuses are now visible below.";
+    providerSelectionStatus.textContent = "Request submitted. All request types and statuses are now visible below.";
     renderPatientPanel();
   });
 
@@ -400,7 +403,9 @@
   });
 
   patientRequestStatus.addEventListener("change", renderPatientPanel);
+  patientRequestType.addEventListener("change", renderPatientPanel);
   doctorRequestStatus.addEventListener("change", renderDoctorPanel);
+  doctorRequestType.addEventListener("change", renderDoctorPanel);
   providerType.addEventListener("change", renderProviderDirectory);
   renderProviderDirectory();
   renderActiveRole();

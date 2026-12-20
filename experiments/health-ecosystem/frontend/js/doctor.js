@@ -145,10 +145,10 @@ async function loadAppointments() {
 
       const decide = async (decision) => {
         try {
-          await apiRequest(`/appointments/${encodeURIComponent(appt.id)}/decision`, {
+          await apiRequest(`/appointments/${encodeURIComponent(appt.id)}/status`, {
             method: "PATCH",
             body: JSON.stringify({
-              decision,
+              status: decision,
               doctor_note: noteInput.value.trim()
             })
           });

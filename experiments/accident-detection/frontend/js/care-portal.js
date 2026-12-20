@@ -29,6 +29,7 @@
   const patientRequestsList = document.getElementById("patient-requests-list");
   const patientRequestStatus = document.getElementById("patient-request-status");
   const patientRequestType = document.getElementById("patient-request-type");
+  const patientRequestProvider = document.getElementById("patient-request-provider");
   const doctorRequestStatus = document.getElementById("doctor-request-status");
   const doctorRequestType = document.getElementById("doctor-request-type");
   const doctorRequestProvider = document.getElementById("doctor-request-provider");
@@ -180,7 +181,7 @@
     renderRequestSummary(patientRequestSummary, view.requests);
     renderQueueBreakdown(document.getElementById("patient-queue-breakdown"), view.requestSummary);
     clearElement(patientRequestsList);
-    const requests = view.requests.filter(req => (!patientRequestStatus.value || req.status === patientRequestStatus.value) && (!patientRequestType.value || req.type === patientRequestType.value));
+    const requests = view.requests.filter(req => (!patientRequestStatus.value || req.status === patientRequestStatus.value) && (!patientRequestType.value || req.type === patientRequestType.value) && (!patientRequestProvider.value || (patientRequestProvider.value === "manual" ? !req.providerId : req.providerId === patientRequestProvider.value)));
     if (!requests.length) {
       const empty = document.createElement("li");
       empty.textContent = "No requests match these filters.";
@@ -546,6 +547,7 @@
     selectedProviderId = null;
     patientRequestStatus.value = "";
     patientRequestType.value = "";
+    patientRequestProvider.value = "";
     requestItem.value = "";
     requestDetail.value = "";
     providerSelectionStatus.textContent = "Request submitted. All request types and statuses are now visible below.";
@@ -564,6 +566,7 @@
 
   patientRequestStatus.addEventListener("change", renderPatientPanel);
   patientRequestType.addEventListener("change", renderPatientPanel);
+  patientRequestProvider.addEventListener("change", renderPatientPanel);
   doctorRequestStatus.addEventListener("change", renderDoctorPanel);
   doctorRequestType.addEventListener("change", renderDoctorPanel);
   doctorRequestProvider.addEventListener("change", renderDoctorPanel);
@@ -572,6 +575,10 @@
     option.value = provider.id;
     option.textContent = provider.name;
     doctorRequestProvider.appendChild(option);
+    const patientOption = document.createElement("option");
+    patientOption.value = provider.id;
+    patientOption.textContent = provider.name;
+    patientRequestProvider.appendChild(patientOption);
   });
   medicineStatus.addEventListener("change", renderProviderDirectory);
   providerType.addEventListener("change", renderProviderDirectory);

@@ -422,3 +422,32 @@ test("request ordering is deterministic and does not mutate the queue", () => {
   assert.deepEqual(requests, original);
   assert.throws(() => sortRequests(requests, "unknown"), /Invalid request order/);
 });
+
+test("queue filters combine and preserve the original requests", () => {
+  const { filterRequests } = require("./care-portal-store");
+  const requests = [
+    { id: "req-1", status: "pending", type: "refill", providerId: null },
+    { id: "req-2", status: "approved", type: "appointment", providerId: "demo-hospital-1" },
+    { id: "req-3", status: "pending", type: "appointment", providerId: "demo-hospital-1" },
+  ];
+  assert.deepEqual(filterRequests(requests, { status: "pending", type: "appointment", provider: "demo-hospital-1" }).map(r => r.id), ["req-3"]);
+  assert.deepEqual(filterRequests(requests, { provider: "manual" }).map(r => r.id), ["req-1"]);
+  assert.deepEqual(filterRequests(requests, { status: "completed" }), []);
+  assert.equal(requests.length, 3);
+});
+
+test("failed timestamp creation does not partially change a request", () => {
+  let fail = false;
+  const store = createCarePortalStore(() => {
+    if (fail) throw new Error("Clock unavailable");
+    return "2026-12-20T10:00:00.000Z";
+  });
+  const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" });
+  const history = store.getRequestHistory(request.id, "patient");
+  fail = true;
+  assert.throws(() => store.updateRequestDetails(request.id, "Afternoon"), /Clock unavailable/);
+  assert.throws(() => store.cancelRequest(request.id), /Clock unavailable/);
+  assert.throws(() => store.resolveRequest(request.id, "approved"), /Clock unavailable/);
+  assert.deepEqual(store.getPatientView().requests.find(r => r.id === request.id), request);
+  assert.deepEqual(store.getRequestHistory(request.id, "patient"), history);
+});

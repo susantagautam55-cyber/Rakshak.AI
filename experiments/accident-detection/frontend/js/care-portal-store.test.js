@@ -342,3 +342,26 @@ test("unchanged request details do not create timeline entries", () => {
   assert.deepEqual(store.getRequestHistory(request.id, "patient"), history);
   assert.equal(tick, 2);
 });
+
+test("unchanged consent does not create audit entries", () => {
+  const store = createCarePortalStore();
+  store.setConsent({ doctorAccess: true, responderAccess: false });
+  assert.equal(store.getPatientView().auditLog.length, 0);
+  store.setConsent({ doctorAccess: false, responderAccess: true });
+  const entries = store.getPatientView().auditLog;
+  assert.equal(entries.length, 2);
+  store.setConsent({ doctorAccess: false, responderAccess: true });
+  assert.deepEqual(store.getPatientView().auditLog, entries);
+});
+
+test("clearing an inactive simulation does not create audit entries", () => {
+  const store = createCarePortalStore();
+  store.clearSimulatedTriage();
+  assert.equal(store.getPatientView().auditLog.length, 0);
+  store.triggerSimulatedTriage();
+  store.clearSimulatedTriage();
+  const entries = store.getPatientView().auditLog;
+  store.clearSimulatedTriage();
+  assert.deepEqual(store.getPatientView().auditLog, entries);
+  assert.equal(store.getPatientView().triageEvent, null);
+});

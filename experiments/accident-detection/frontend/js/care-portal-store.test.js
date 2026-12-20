@@ -851,3 +851,14 @@ test("provider summaries separate request types", () => {
   summary.byProviderType.manual.refill.pending = 99;
   assert.equal(store.getPatientView().requestSummary.byProviderType.manual.refill.pending, 1);
 });
+
+test("pharmacy refill queue respects provider and consent", () => {
+  const store = createCarePortalStore();
+  store.submitRequest({ type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", medicineId: "demo-medicine-1", detail: "Sample refill" });
+  assert.equal(store.getRefillQueue("demo-pharmacy-1").counts.pending, 1);
+  assert.equal(store.getRefillQueue("manual").counts.pending, 1);
+  assert.equal(store.getRefillQueue("demo-pharmacy-1", { medicine: "unavailable" }).counts.total, 0);
+  assert.throws(() => store.getRefillQueue("demo-hospital-1"), /Pharmacy provider/);
+  store.setConsent({ doctorAccess: false });
+  assert.deepEqual(store.getRefillQueue("demo-pharmacy-1"), { accessAllowed: false, requests: [], counts: null });
+});

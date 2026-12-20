@@ -13,6 +13,7 @@
 const MAX_AUDIT_ENTRIES = 20;
 const MAX_REQUESTS = 20;
 const MAX_TEXT_LENGTH = 200;
+const MAX_HISTORY_ENTRIES = 50;
 
 function filterRequests(requests, filters = {}) {
   return requests.filter(request =>
@@ -71,7 +72,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   function recordHistory(request, action) {
     const entries = histories.get(request.id) || [];
     entries.push({ action, timestamp: request.updatedAt });
-    if (entries.length > 50) entries.splice(1, 1);
+    if (entries.length > MAX_HISTORY_ENTRIES) entries.splice(1, 1);
     histories.set(request.id, entries);
   }
 
@@ -83,6 +84,14 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     }
     if (!state.requests.some(request => request.id === requestId)) throw new TypeError("Unknown request");
     return (histories.get(requestId) || []).map(entry => ({ ...entry }));
+  }
+
+  function getRequestHistorySummary(requestId, role) {
+    const entries = getRequestHistory(requestId, role);
+    return {
+      entries,
+      atCapacity: entries.length === MAX_HISTORY_ENTRIES,
+    };
   }
 
   function recordAudit(actor, action, allowed, timestamp = now()) {
@@ -353,6 +362,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     clearSimulatedTriage,
     getDoctorView,
     getRequestHistory,
+    getRequestHistorySummary,
     getPatientView,
     getResponderView,
     resolveRequest,

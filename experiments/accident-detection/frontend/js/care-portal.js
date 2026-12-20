@@ -236,6 +236,9 @@
         list.appendChild(notice);
         return;
       }
+      const overview = document.createElement("li");
+      overview.textContent = `Retained events: ${history.entries.length} · Latest: ${history.latestEntry.action}`;
+      list.appendChild(overview);
       if (history.truncated) {
         const notice = document.createElement("li");
         notice.textContent = "Earlier intermediate events were omitted from this preview.";

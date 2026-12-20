@@ -408,3 +408,17 @@ test("completion preserves the original review timestamp", () => {
   assert.notEqual(completed.reviewedAt, completed.completedAt);
   assert.equal(store.getPatientView().requests.find(item => item.id === request.id).reviewedAt, reviewed.updatedAt);
 });
+
+test("request ordering is deterministic and does not mutate the queue", () => {
+  const { sortRequests } = require("./care-portal-store");
+  const requests = [
+    { id: "req-2", createdAt: "2026-12-20T10:00:00.000Z" },
+    { id: "req-1", createdAt: "2026-12-19T10:00:00.000Z" },
+    { id: "req-3", createdAt: "2026-12-20T10:00:00.000Z" },
+  ];
+  const original = requests.map(request => ({ ...request }));
+  assert.deepEqual(sortRequests(requests).map(request => request.id), ["req-3", "req-2", "req-1"]);
+  assert.deepEqual(sortRequests(requests, "oldest").map(request => request.id), ["req-1", "req-2", "req-3"]);
+  assert.deepEqual(requests, original);
+  assert.throws(() => sortRequests(requests, "unknown"), /Invalid request order/);
+});

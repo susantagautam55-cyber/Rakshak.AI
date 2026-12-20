@@ -106,3 +106,9 @@ Directory information is for the simulated preview only. It does not establish r
 Selecting a fictional pharmacy shows the number of available and unavailable catalog entries. These counts describe the demo catalog only. A refill request still requires separate simulated clinician review; the catalog does not approve a request or reserve stock.
 
 The selection can be cleared explicitly without removing the item text. Editing the item or changing the request type also clears the provider link. The remaining text is treated as a manual entry.
+
+### Fictional pharmacy request context
+
+The care portal allows an optional catalog selection after choosing a fictional pharmacy. The selected medicine name and availability are recorded as a submission-time snapshot on the request. Both patient and doctor previews show this context. Manual requests remain supported.
+
+Availability is fictional, does not reserve stock, and does not approve a request. Review and completion remain separate simulated actions. No prescription, dispensing, or real pharmacy integration is performed.

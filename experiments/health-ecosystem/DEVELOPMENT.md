@@ -41,6 +41,8 @@ The seed command creates fictional patient, doctor, hospital and pharmacy accoun
 
 The portal API contract alignment is in progress on the phase-1-healthcare-foundation branch. The patient portal now includes a fictional profile editor. Consent updates use the patient profile endpoint, and blood event RSVPs use the event status returned by the API.
 
+Patients can cancel pending appointments, medicine orders and simulated ambulance requests from their portal. These actions use the existing API transitions; completed or reviewed requests cannot be cancelled through these controls.
+
 The doctor summary still uses the seeded demo patient. The four-role workflow requires runtime verification before merging. The existing smoke test only checks the server and static assets.
 
 Research experiments are paused until university supervision is available. Use synthetic data only. Do not connect real patients or live dispatch services.

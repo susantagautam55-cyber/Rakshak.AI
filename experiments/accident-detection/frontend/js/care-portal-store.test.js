@@ -488,3 +488,26 @@ test("consent changes share a timestamp and unchanged values do not use the cloc
   assert.equal(audit.length, 2);
   assert.equal(audit[0].timestamp, audit[1].timestamp);
 });
+
+test("timeline reports truncation only after an intermediate event is removed", () => {
+  const store = createCarePortalStore(() => "2026-12-16T10:00:00.000Z");
+  const request = store.submitRequest({ type: "appointment", item: "Sample Clinic", detail: "Initial" });
+  for (let i = 0; i < 49; i += 1) store.updateRequestDetails(request.id, "Update " + i);
+  const full = store.getRequestHistorySummary(request.id, "patient");
+  assert.equal(full.entries.length, 50);
+  assert.equal(full.atCapacity, true);
+  assert.equal(full.truncated, false);
+  store.updateRequestDetails(request.id, "Final");
+  const truncated = store.getRequestHistorySummary(request.id, "patient");
+  assert.equal(truncated.entries.length, 50);
+  assert.equal(truncated.truncated, true);
+  assert.equal(truncated.entries[0].action, "submitted");
+  assert.equal(truncated.entries.at(-1).action, "updated");
+  truncated.entries[0].action = "changed";
+  assert.equal(store.getRequestHistorySummary(request.id, "patient").entries[0].action, "submitted");
+  store.setConsent({ doctorAccess: false });
+  const denied = store.getRequestHistorySummary(request.id, "doctor");
+  assert.deepEqual(denied.entries, []);
+  assert.equal(denied.truncated, false);
+  assert.equal(denied.atCapacity, false);
+});

@@ -122,3 +122,11 @@ The queue breakdown counts refill snapshots independently of approval status. Co
 ### Request lifecycle guidance
 
 Request cards show the next simulated step based on the current status. Pending requests await review, and approved requests await completion. Declined, cancelled, and completed requests show their terminal state. These labels do not schedule appointments, dispense medicines, or contact providers.
+
+### Provider queue preview
+
+The store exposes a simulated provider queue for a directory provider ID or the manual-entry bucket. It applies the same request filters and returns counts for the matching records. Doctor consent is required; a denied view returns no requests or counts.
+
+This is a clinician preview, not provider authentication or a production access-control boundary. Provider queues do not contact a hospital, doctor or pharmacy.
+
+Both portal views show pending and approved counts for the currently filtered queue. The full-queue breakdown remains separate.

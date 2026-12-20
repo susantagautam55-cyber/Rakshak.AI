@@ -16,7 +16,19 @@ function listProviders({ type, location } = {}) {
     .map(provider => ({ ...provider, services: [...provider.services] }));
 }
 
-const api = Object.freeze({ PROVIDER_TYPES, listProviders });
+const medicineAvailability = [
+  { id: "demo-medicine-1", providerId: "demo-pharmacy-1", name: "Sample Medicine A", status: "available", isSimulated: true },
+  { id: "demo-medicine-2", providerId: "demo-pharmacy-1", name: "Sample Medicine B", status: "unavailable", isSimulated: true }
+];
+
+function listMedicineAvailability(providerId) {
+  if (typeof providerId !== "string" || !providers.some(provider => provider.id === providerId && provider.type === "pharmacy")) {
+    throw new Error("Invalid pharmacy");
+  }
+  return medicineAvailability.filter(item => item.providerId === providerId).map(item => ({ ...item }));
+}
+
+const api = Object.freeze({ PROVIDER_TYPES, listProviders, listMedicineAvailability });
 
 if (typeof module === "object" && module.exports) {
   module.exports = api;

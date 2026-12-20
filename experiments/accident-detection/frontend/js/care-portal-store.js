@@ -80,11 +80,11 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   }
 
   function setConsent(updates) {
-    if (typeof updates?.doctorAccess === "boolean") {
+    if (typeof updates?.doctorAccess === "boolean" && updates.doctorAccess !== state.consent.doctorAccess) {
       state.consent.doctorAccess = updates.doctorAccess;
       recordAudit("patient", `SET_DOCTOR_CONSENT_${updates.doctorAccess ? "ON" : "OFF"}`, true);
     }
-    if (typeof updates?.responderAccess === "boolean") {
+    if (typeof updates?.responderAccess === "boolean" && updates.responderAccess !== state.consent.responderAccess) {
       state.consent.responderAccess = updates.responderAccess;
       recordAudit("patient", `SET_RESPONDER_CONSENT_${updates.responderAccess ? "ON" : "OFF"}`, true);
     }
@@ -111,6 +111,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   }
 
   function clearSimulatedTriage() {
+    if (!state.triageEvent) return;
     state.triageEvent = null;
     recordAudit("patient", "CLEAR_SIMULATED_TRIAGE", true);
   }

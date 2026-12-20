@@ -118,6 +118,25 @@ async function loadAmbulance() {
     title.textContent = `${req.pickup_area} `;
     wrap.append(title, makeBadge(req.status));
     if (req.note) wrap.append(makeLine("Note", req.note));
+    if (req.status === "pending") {
+      const button = document.createElement("button");
+      button.className = "secondary";
+      button.textContent = "Cancel request";
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+          await apiRequest(`/ambulance-requests/${encodeURIComponent(req.id)}/status`, {
+            method: "PATCH",
+            body: JSON.stringify({ status: "cancelled" })
+          });
+          await loadAmbulance();
+        } catch (err) {
+          setNotice("ambNotice", err.message, true);
+          button.disabled = false;
+        }
+      });
+      wrap.append(button);
+    }
     return wrap;
   });
   clearAndAppend(list, rows);
@@ -137,6 +156,25 @@ async function loadAppointments() {
     title.textContent = `${appt.preferred_date} `;
     wrap.append(title, makeBadge(appt.status), makeLine("Reason", appt.reason));
     if (appt.doctor_note) wrap.append(makeLine("Doctor note", appt.doctor_note));
+    if (appt.status === "pending") {
+      const button = document.createElement("button");
+      button.className = "secondary";
+      button.textContent = "Cancel appointment";
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+          await apiRequest(`/appointments/${encodeURIComponent(appt.id)}/status`, {
+            method: "PATCH",
+            body: JSON.stringify({ status: "cancelled" })
+          });
+          await loadAppointments();
+        } catch (err) {
+          setNotice("apptNotice", err.message, true);
+          button.disabled = false;
+        }
+      });
+      wrap.append(button);
+    }
     return wrap;
   });
   clearAndAppend(list, rows);
@@ -156,6 +194,22 @@ async function loadMedicines() {
     title.textContent = `${ord.item_name} × ${ord.quantity} `;
     wrap.append(title, makeBadge(ord.status));
     if (ord.doctor_note) wrap.append(makeLine("Doctor note", ord.doctor_note));
+    if (ord.status === "pending_doctor") {
+      const button = document.createElement("button");
+      button.className = "secondary";
+      button.textContent = "Cancel order";
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+          await apiRequest(`/medicine-orders/${encodeURIComponent(ord.id)}/cancel`, { method: "PATCH" });
+          await loadMedicines();
+        } catch (err) {
+          setNotice("medNotice", err.message, true);
+          button.disabled = false;
+        }
+      });
+      wrap.append(button);
+    }
     return wrap;
   });
   clearAndAppend(list, rows);

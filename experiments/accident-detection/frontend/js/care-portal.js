@@ -191,6 +191,10 @@
       const breakdown = document.createElement("p");
       breakdown.textContent = `Appointments: ${types.appointment.total} · Refills: ${types.refill.total}`;
       element.appendChild(breakdown);
+      const typeWork = document.createElement("p");
+      const openCount = count => count.pending + count.approved;
+      typeWork.textContent = `Open appointments: ${openCount(types.appointment)} · Open refills: ${openCount(types.refill)}`;
+      element.appendChild(typeWork);
     });
   }
 

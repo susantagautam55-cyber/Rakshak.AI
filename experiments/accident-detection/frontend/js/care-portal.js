@@ -447,6 +447,8 @@
       doctorRequestSummary.textContent += ` · Showing: ${requests.length}/${view.requests.length} · Filtered pending: ${counts.pending} · Filtered approved: ${counts.approved}`;
       const appointmentCounts = window.RakshakCarePortalStore.getQueueCounts(requests.filter(request => request.type === "appointment"));
       doctorRequestSummary.textContent += ` · Filtered appointments: ${appointmentCounts.total} (${appointmentCounts.pending} pending, ${appointmentCounts.approved} approved)`;
+      const refillCounts = window.RakshakCarePortalStore.getQueueCounts(requests.filter(request => request.type === "refill"));
+      doctorRequestSummary.textContent += ` · Filtered refills: ${refillCounts.total} (${refillCounts.pending} pending, ${refillCounts.approved} approved)`;
       if (doctorRequestProvider.value) {
         const provider = doctorRequestProvider.value === "manual"
           ? null : window.RakshakProviderDirectory.getProvider(doctorRequestProvider.value);

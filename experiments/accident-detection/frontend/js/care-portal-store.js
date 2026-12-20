@@ -69,10 +69,15 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
 
   const histories = new Map([["req-1", [{ action: "submitted", timestamp: state.requests[0].createdAt }]]]);
 
+  const truncatedHistories = new Set();
+
   function recordHistory(request, action) {
     const entries = histories.get(request.id) || [];
     entries.push({ action, timestamp: request.updatedAt });
-    if (entries.length > MAX_HISTORY_ENTRIES) entries.splice(1, 1);
+    if (entries.length > MAX_HISTORY_ENTRIES) {
+      entries.splice(1, 1);
+      truncatedHistories.add(request.id);
+    }
     histories.set(request.id, entries);
   }
 
@@ -91,6 +96,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return {
       entries,
       atCapacity: entries.length === MAX_HISTORY_ENTRIES,
+      truncated: entries.length > 0 && truncatedHistories.has(requestId),
     };
   }
 

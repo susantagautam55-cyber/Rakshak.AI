@@ -170,7 +170,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   function summarizeRequests(requests) {
     const counts = () => ({ total: 0, pending: 0, approved: 0, declined: 0, cancelled: 0, completed: 0 });
     const byType = { appointment: counts(), refill: counts() };
-    const byProvider = {};
+    const byProvider = Object.create(null);
     requests.forEach((request) => {
       const type = byType[request.type];
       type.total += 1;
@@ -255,8 +255,9 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       throw new TypeError(`Request details must contain 1 to ${MAX_TEXT_LENGTH} characters.`);
     }
     if (target.detail === detail.trim()) return { ...target };
+    const timestamp = now();
     target.detail = detail.trim();
-    target.updatedAt = now();
+    target.updatedAt = timestamp;
     recordHistory(target, "updated");
     recordAudit("patient", `UPDATE_${target.type.toUpperCase()}_DETAILS`, true);
     return { ...target };
@@ -277,8 +278,9 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (target.status !== "pending") {
       throw new Error("Only pending requests can be cancelled.");
     }
+    const timestamp = now();
     target.status = "cancelled";
-    target.updatedAt = now();
+    target.updatedAt = timestamp;
     recordHistory(target, "cancelled");
     recordAudit("patient", `CANCEL_${target.type.toUpperCase()}`, true);
     return { ...target };
@@ -295,9 +297,10 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (typeof note !== "string" || note.trim().length > MAX_TEXT_LENGTH) {
       throw new TypeError(`Follow-up note must be ${MAX_TEXT_LENGTH} characters or fewer`);
     }
+    const timestamp = now();
     target.status = "completed";
     target.followUpNote = note.trim();
-    target.updatedAt = now();
+    target.updatedAt = timestamp;
     target.completedAt = target.updatedAt;
     recordHistory(target, "completed");
     recordAudit("doctor", `COMPLETE_${target.type.toUpperCase()}`, true);
@@ -324,9 +327,10 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (trimmedNote.length > MAX_TEXT_LENGTH) {
       throw new TypeError(`Clinician note must be ${MAX_TEXT_LENGTH} characters or fewer`);
     }
+    const timestamp = now();
     target.status = decision;
     target.clinicianNote = trimmedNote;
-    target.updatedAt = now();
+    target.updatedAt = timestamp;
     target.reviewedAt = target.updatedAt;
     recordHistory(target, decision);
     recordAudit("doctor", `${decision.toUpperCase()}_${target.type.toUpperCase()}`, true);

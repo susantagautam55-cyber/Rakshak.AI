@@ -451,3 +451,20 @@ test("failed timestamp creation does not partially change a request", () => {
   assert.deepEqual(store.getPatientView().requests.find(r => r.id === request.id), request);
   assert.deepEqual(store.getRequestHistory(request.id, "patient"), history);
 });
+
+test("request transitions use one timestamp for history and audit", () => {
+  let tick = 0;
+  const store = createCarePortalStore(() => {
+    tick += 1;
+    return new Date(1760000000000 + tick * 1000).toISOString();
+  });
+  const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" });
+  const updated = store.updateRequestDetails(request.id, "Afternoon");
+  const approved = store.resolveRequest(request.id, "approved");
+  const completed = store.completeRequest(request.id);
+  const view = store.getPatientView();
+  const history = store.getRequestHistory(request.id, "patient");
+  assert.equal(tick, 4);
+  assert.deepEqual(history.map(entry => entry.timestamp), [request, updated, approved, completed].map(entry => entry.updatedAt));
+  assert.deepEqual(view.auditLog.map(entry => entry.timestamp), history.map(entry => entry.timestamp).reverse());
+});

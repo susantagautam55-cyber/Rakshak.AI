@@ -286,6 +286,10 @@
       detail.textContent = `Details: ${req.detail}`;
 
       li.appendChild(header);
+      const reference = document.createElement("p");
+      reference.className = "clinician-note";
+      reference.textContent = `Reference: ${req.id} · Last updated: ${req.updatedAt}`;
+      li.appendChild(reference);
       li.appendChild(detail);
       const nextStep = document.createElement("p");
       nextStep.className = "clinician-note";
@@ -498,6 +502,10 @@
       detail.textContent = `Details: ${req.detail}`;
 
       li.appendChild(header);
+      const reference = document.createElement("p");
+      reference.className = "clinician-note";
+      reference.textContent = `Reference: ${req.id} · Last updated: ${req.updatedAt}`;
+      li.appendChild(reference);
       li.appendChild(detail);
       const nextStep = document.createElement("p");
       nextStep.className = "clinician-note";

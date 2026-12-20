@@ -79,3 +79,18 @@ test("provider lookup returns isolated directory records", () => {
   assert.equal(getProvider("missing"), null);
   assert.throws(() => getProvider(""), /Invalid provider ID/);
 });
+
+test("pharmacy summary reports fictional availability without sharing records", () => {
+  const { getPharmacySummary } = require("./provider-directory");
+  const summary = getPharmacySummary("demo-pharmacy-1");
+  assert.equal(summary.isSimulated, true);
+  assert.equal(summary.available, 1);
+  assert.equal(summary.unavailable, 1);
+  summary.medicines[0].status = "changed";
+  summary.provider.services.push("changed");
+  const next = getPharmacySummary("demo-pharmacy-1");
+  assert.equal(next.medicines[0].status, "available");
+  assert.equal(next.provider.services.includes("changed"), false);
+  assert.throws(() => getPharmacySummary("demo-hospital-1"), /Invalid pharmacy/);
+  assert.throws(() => getPharmacySummary("missing"), /Invalid pharmacy/);
+});

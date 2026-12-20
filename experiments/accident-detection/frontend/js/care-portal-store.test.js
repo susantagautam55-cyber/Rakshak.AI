@@ -664,3 +664,19 @@ test("queue breakdown counts refill catalog snapshots separately from approval",
   store.setConsent({ doctorAccess: false });
   assert.equal(store.getDoctorView().requestSummary, null);
 });
+
+test("catalog snapshot filters combine with provider and status", () => {
+  const store = createCarePortalStore();
+  const base = { type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" };
+  const available = store.submitRequest({ ...base, medicineId: "demo-medicine-1" });
+  store.submitRequest({ ...base, medicineId: "demo-medicine-2" });
+  store.submitRequest(base);
+  store.resolveRequest(available.id, "approved");
+  const { filterRequests } = require("./care-portal-store");
+  const requests = store.getPatientView().requests;
+  assert.deepEqual(filterRequests(requests, { medicine: "available", status: "approved" }).map(item => item.id), [available.id]);
+  assert.equal(filterRequests(requests, { medicine: "unavailable", provider: "demo-pharmacy-1" }).length, 1);
+  assert.equal(filterRequests(requests, { medicine: "notSelected", type: "refill" }).length, 2);
+  assert.deepEqual(filterRequests(requests, { medicine: "available", type: "appointment" }), []);
+  assert.throws(() => filterRequests(requests, { medicine: "unknown" }), /Invalid medicine filter/);
+});

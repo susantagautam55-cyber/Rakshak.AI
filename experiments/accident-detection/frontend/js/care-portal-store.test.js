@@ -899,3 +899,15 @@ test("directory medicine search respects the selected availability", () => {
   assert.equal(directory.listProviders({ query: "Sample Medicine B", medicineStatus: "available" }).length, 0);
   assert.equal(directory.listProviders({ query: "Community Pharmacy", medicineStatus: "available" }).length, 1);
 });
+
+test("request search combines ID, item and existing filters", () => {
+  const store = createCarePortalStore();
+  const request = store.submitRequest({ type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", medicineId: "demo-medicine-1", detail: "Private detail" });
+  const requests = store.getPatientView().requests;
+  assert.equal(filterRequests(requests, { search: "  SAMPLE MEDICINE A " }).length, 1);
+  assert.equal(filterRequests(requests, { search: request.id, status: "pending" }).length, 1);
+  assert.equal(filterRequests(requests, { search: request.id, status: "completed" }).length, 0);
+  assert.equal(filterRequests(requests, { search: "Private detail" }).length, 0);
+  assert.throws(() => filterRequests(requests, { search: 42 }), /Invalid request search/);
+  assert.equal(store.getProviderQueue("demo-pharmacy-1", { search: "Medicine A" }).counts.total, 1);
+});

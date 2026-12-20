@@ -68,3 +68,9 @@ Each simulated request has a timeline of submission, edits, review, cancellation
 Patients can discard an unsaved edit or save changed details while a request is pending. Saving unchanged details does not add a timeline entry. Cancelling a pending request requires confirmation and cannot be undone in the preview.
 
 Completed requests show the optional simulated follow-up note in both the patient and consented clinician views. These actions remain local to the current preview session.
+
+## Queue filters and handoff preview
+
+Patient and doctor queues can be filtered by request status, type and provider. Each queue has a clear-filters control. Queue totals continue to describe the full visible queue.
+
+The simulated handoff selector offers two predefined patterns. Both are synthetic labels only and do not contact emergency services or run a live detection model. Clearing an inactive handoff and setting consent to its current value do not create additional audit entries.

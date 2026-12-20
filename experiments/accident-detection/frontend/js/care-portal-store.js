@@ -25,8 +25,12 @@ function filterRequests(requests, filters = {}) {
   if (filters.provider !== undefined && typeof filters.provider !== "string") throw new TypeError("Invalid request provider");
   if (filters.medicine !== undefined && filters.medicine !== "" && !["available", "unavailable", "notSelected"].includes(filters.medicine)) throw new TypeError("Invalid medicine filter");
   if (filters.search !== undefined && typeof filters.search !== "string") throw new TypeError("Invalid request search");
+  if (filters.workload !== undefined && !["", "open", "closed"].includes(filters.workload)) throw new TypeError("Invalid workload filter");
   const search = (filters.search || "").trim().toLowerCase();
   return requests.filter(request =>
+    (!filters.workload || (filters.workload === "open"
+      ? ["pending", "approved"].includes(request.status)
+      : ["declined", "cancelled", "completed"].includes(request.status))) &&
     (!search || [request.id, request.item, request.medicineName].some(value =>
       typeof value === "string" && value.toLowerCase().includes(search))) &&
     (!filters.status || request.status === filters.status) &&

@@ -331,6 +331,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (typeof providerId !== "string" || !providerId) throw new TypeError("Provider ID is required");
     if (providerId !== "manual" && !directory.getProvider(providerId)) throw new TypeError("Unknown provider");
     if (!filters || typeof filters !== "object" || Array.isArray(filters)) throw new TypeError("Invalid request filters");
+    filterRequests([], { ...filters, provider: providerId });
     const view = getDoctorView();
     if (!view.accessAllowed) return { accessAllowed: false, requests: [], counts: null };
     const requests = filterRequests(view.requests, { ...filters, provider: providerId });
@@ -426,8 +427,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       const provider = directory.getProvider(providerId);
       if (!provider || provider.type === "pharmacy") throw new TypeError("Appointment provider required");
     }
-    const queue = getProviderQueue(providerId, { ...filters, type: "appointment" });
-    return queue;
+    return getProviderQueue(providerId, { ...filters, type: "appointment" });
   }
 
   function getAppointmentSummary(requests) {

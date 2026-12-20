@@ -141,6 +141,45 @@
         li.appendChild(provider);
       }
 
+      if (req.status === "pending" && req.type === "appointment") {
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "btn-secondary";
+        edit.textContent = "Update preferred time";
+        const field = document.createElement("input");
+        field.type = "text";
+        field.maxLength = 200;
+        field.value = req.detail;
+        field.setAttribute("aria-label", "Updated appointment details");
+        field.hidden = true;
+        const message = document.createElement("p");
+        message.className = "clinician-note";
+        message.setAttribute("aria-live", "polite");
+        const save = document.createElement("button");
+        save.type = "button";
+        save.className = "btn-secondary";
+        save.textContent = "Save update";
+        save.hidden = true;
+        edit.addEventListener("click", () => {
+          field.hidden = false;
+          save.hidden = false;
+          edit.hidden = true;
+          field.focus();
+        });
+        save.addEventListener("click", () => {
+          try {
+            store.updateAppointmentTime(req.id, field.value);
+            renderPatientPanel();
+          } catch (error) {
+            message.textContent = error.message;
+          }
+        });
+        li.appendChild(edit);
+        li.appendChild(field);
+        li.appendChild(save);
+        li.appendChild(message);
+      }
+
       if (req.status === "pending") {
         const cancel = document.createElement("button");
         cancel.type = "button";

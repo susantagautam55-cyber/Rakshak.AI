@@ -730,3 +730,16 @@ test("appointment time edits preserve provider and cannot change reviewed reques
   assert.throws(() => store.updateAppointmentTime("req-1", "Evening"), /Only pending appointments/);
   assert.equal(store.getPatientView().requests.find(entry => entry.id === request.id).detail, "Afternoon");
 });
+
+test("appointment queues exclude refills and reject pharmacy providers", () => {
+  const store = createCarePortalStore();
+  const appointment = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
+  store.submitRequest({ type: "appointment", item: "Manual clinic", detail: "Afternoon" });
+  const queue = store.getAppointmentQueue("demo-hospital-1", { status: "pending" });
+  assert.deepEqual(queue.requests.map(request => request.id), [appointment.id]);
+  assert.equal(queue.counts.pending, 1);
+  assert.equal(store.getAppointmentQueue("manual").counts.total, 1);
+  assert.throws(() => store.getAppointmentQueue("demo-pharmacy-1"), /Appointment provider/);
+  store.setConsent({ doctorAccess: false });
+  assert.deepEqual(store.getAppointmentQueue("demo-hospital-1"), { accessAllowed: false, requests: [], counts: null });
+});

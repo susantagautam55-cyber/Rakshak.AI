@@ -186,7 +186,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (trimmedItem.length > MAX_TEXT_LENGTH || trimmedDetail.length > MAX_TEXT_LENGTH) {
       throw new TypeError(`Request item and detail must be ${MAX_TEXT_LENGTH} characters or fewer`);
     }
-    const provider = providerId === null ? null : directory.listProviders().find(entry => entry.id === providerId);
+    const provider = providerId === null ? null : directory.getProvider(providerId);
     if (providerId !== null && (!provider || provider.name !== trimmedItem ||
         (provider.type === "pharmacy" ? "refill" : "appointment") !== type)) {
       throw new TypeError("Selected provider does not match the request.");

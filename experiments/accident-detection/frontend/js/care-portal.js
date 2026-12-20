@@ -151,7 +151,13 @@
     details.addEventListener("toggle", () => {
       if (!details.open) return;
       clearElement(list);
-      store.getRequestHistory(requestId, role).forEach(entry => {
+      const history = store.getRequestHistorySummary(requestId, role);
+      if (history.truncated) {
+        const notice = document.createElement("li");
+        notice.textContent = "Earlier intermediate events were omitted from this preview.";
+        list.appendChild(notice);
+      }
+      history.entries.forEach(entry => {
         const item = document.createElement("li");
         item.textContent = `${entry.action} · ${entry.timestamp}`;
         list.appendChild(item);
@@ -297,13 +303,6 @@
           renderPatientPanel();
         });
         li.appendChild(cancel);
-      }
-
-      if (req.clinicianNote) {
-        const note = document.createElement("p");
-        note.className = "clinician-note";
-        note.textContent = `Doctor note: ${req.clinicianNote}`;
-        li.appendChild(note);
       }
 
       appendRequestHistory(li, req.id, "patient");

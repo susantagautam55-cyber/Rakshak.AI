@@ -133,7 +133,7 @@
       li.appendChild(detail);
       const timestamp = document.createElement("p");
       timestamp.className = "clinician-note";
-      timestamp.textContent = `Submitted: ${req.createdAt}${req.status !== "pending" ? ` · Reviewed: ${req.updatedAt}` : ""}`;
+      timestamp.textContent = `Submitted: ${req.createdAt}${req.status === "cancelled" ? ` · Cancelled: ${req.updatedAt}` : req.status !== "pending" ? ` · Reviewed: ${req.updatedAt}` : ""}`;
       li.appendChild(timestamp);
       if (req.providerId) {
         const provider = document.createElement("p");
@@ -146,6 +146,18 @@
         note.className = "clinician-note";
         note.textContent = `Doctor note: ${req.clinicianNote}`;
         li.appendChild(note);
+      }
+
+      if (req.status === "pending") {
+        const cancelButton = document.createElement("button");
+        cancelButton.type = "button";
+        cancelButton.className = "btn-secondary";
+        cancelButton.textContent = "Cancel request";
+        cancelButton.addEventListener("click", () => {
+          store.cancelRequest(req.id);
+          renderPatientPanel();
+        });
+        li.appendChild(cancelButton);
       }
 
       patientRequestsList.appendChild(li);

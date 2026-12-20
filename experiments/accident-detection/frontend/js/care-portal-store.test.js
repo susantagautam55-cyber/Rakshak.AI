@@ -821,3 +821,18 @@ test("refill workload includes the initial sample and tracks review", () => {
   store.setConsent({ doctorAccess: false });
   assert.equal(store.getDoctorView().requestSummary, null);
 });
+
+test("provider workload reflects open and closed requests", () => {
+  const store = createCarePortalStore();
+  const first = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
+  const second = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Afternoon" });
+  store.resolveRequest(first.id, "approved");
+  store.cancelRequest(second.id);
+  const queue = store.getProviderQueue("demo-hospital-1");
+  assert.deepEqual(queue.workload, { open: 1, closed: 1 });
+  assert.deepEqual(store.getProviderQueue("demo-hospital-1", { status: "cancelled" }).workload, { open: 0, closed: 1 });
+  store.completeRequest(first.id);
+  assert.deepEqual(store.getProviderQueue("demo-hospital-1").workload, { open: 0, closed: 2 });
+  store.setConsent({ doctorAccess: false });
+  assert.equal(store.getProviderQueue("demo-hospital-1").counts, null);
+});

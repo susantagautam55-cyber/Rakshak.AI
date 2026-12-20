@@ -313,7 +313,16 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     const view = getDoctorView();
     if (!view.accessAllowed) return { accessAllowed: false, requests: [], counts: null };
     const requests = filterRequests(view.requests, { ...filters, provider: providerId });
-    return { accessAllowed: true, requests, counts: getQueueCounts(requests) };
+    const counts = getQueueCounts(requests);
+    return {
+      accessAllowed: true,
+      requests,
+      counts,
+      workload: {
+        open: counts.pending + counts.approved,
+        closed: counts.declined + counts.cancelled + counts.completed,
+      },
+    };
   }
 
   function getResponderView() {

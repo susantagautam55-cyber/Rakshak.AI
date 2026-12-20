@@ -310,7 +310,11 @@
         });
         save.addEventListener("click", () => {
           try {
-            store.updateRequestDetails(req.id, field.value);
+            if (req.type === "appointment") {
+              store.updateAppointmentTime(req.id, field.value);
+            } else {
+              store.updateRequestDetails(req.id, field.value);
+            }
             renderPatientPanel();
           } catch (error) {
             message.textContent = error.message;

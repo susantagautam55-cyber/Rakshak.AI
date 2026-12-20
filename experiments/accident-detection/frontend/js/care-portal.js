@@ -231,7 +231,10 @@
       li.appendChild(timestamp);
       if (req.providerId) {
         const provider = document.createElement("p");
-        provider.textContent = `Directory provider: ${req.item}`;
+        const entry = window.RakshakProviderDirectory.getProvider(req.providerId);
+        provider.textContent = entry
+          ? `Directory provider: ${entry.name} · ${entry.location} · ${entry.type}`
+          : "Directory provider unavailable in this preview.";
         li.appendChild(provider);
       }
 
@@ -395,7 +398,10 @@
       li.appendChild(timestamp);
       if (req.providerId) {
         const provider = document.createElement("p");
-        provider.textContent = `Directory provider: ${req.item}`;
+        const entry = window.RakshakProviderDirectory.getProvider(req.providerId);
+        provider.textContent = entry
+          ? `Directory provider: ${entry.name} · ${entry.location} · ${entry.type}`
+          : "Directory provider unavailable in this preview.";
         li.appendChild(provider);
       }
 

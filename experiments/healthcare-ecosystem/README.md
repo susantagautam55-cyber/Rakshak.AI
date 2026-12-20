@@ -216,3 +216,7 @@ Request history summaries distinguish consent denial from an empty history. Doct
 The request timeline shows the latest retained event and counts of retained actions. Counts describe only the events still in the preview. When the timeline limit is reached, the first event and recent events are kept; intermediate events may be omitted. A denied doctor view returns no timeline entries or action counts.
 
 The timeline and its summary are in memory and reset with the preview. Runtime verification remains paused until the university review.
+
+Timeline summaries also report the number of omitted intermediate events. The first event and the latest 49 events are retained when the 50-entry limit is exceeded. Action counts cover retained entries only. A denied doctor view does not disclose omitted counts.
+
+Regression cases cover timeline summaries, returned-data isolation and retention. These cases have been added but are not yet run; runtime verification is paused until the university review.

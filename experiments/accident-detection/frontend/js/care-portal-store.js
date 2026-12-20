@@ -136,6 +136,22 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { ...request };
   }
 
+  function summarizeRequests(requests) {
+    const counts = () => ({ total: 0, pending: 0, approved: 0, declined: 0, cancelled: 0, completed: 0 });
+    const byType = { appointment: counts(), refill: counts() };
+    const byProvider = {};
+    requests.forEach((request) => {
+      const type = byType[request.type];
+      type.total += 1;
+      type[request.status] += 1;
+      const key = request.providerId || "manual";
+      if (!byProvider[key]) byProvider[key] = counts();
+      byProvider[key].total += 1;
+      byProvider[key][request.status] += 1;
+    });
+    return { byType, byProvider };
+  }
+
   function getPatientView() {
     return {
       is_simulated: true,
@@ -146,6 +162,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       },
       consent: { ...state.consent },
       triageEvent: state.triageEvent ? { ...state.triageEvent } : null,
+      requestSummary: summarizeRequests(state.requests),
       requests: state.requests.map((req) => ({ ...req })),
       auditLog: state.auditLog.map((entry) => ({ ...entry })),
     };
@@ -170,6 +187,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       reason: allowed
         ? "Clinical summary visible (emergency contact masked)."
         : "Clinical record hidden: patient disabled doctor access consent.",
+      requestSummary: allowed ? summarizeRequests(state.requests) : null,
       requests: allowed ? state.requests.map((req) => ({ ...req })) : [],
     };
   }

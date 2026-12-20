@@ -243,6 +243,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (typeof detail !== "string" || !detail.trim() || detail.trim().length > MAX_TEXT_LENGTH) {
       throw new TypeError(`Request details must contain 1 to ${MAX_TEXT_LENGTH} characters.`);
     }
+    if (target.detail === detail.trim()) return { ...target };
     target.detail = detail.trim();
     target.updatedAt = now();
     recordHistory(target, "updated");

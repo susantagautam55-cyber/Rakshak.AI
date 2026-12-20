@@ -54,9 +54,10 @@ function getRequestNextStep(request) {
 
 function sortRequests(requests, order = "newest") {
   if (!Array.isArray(requests)) throw new TypeError("Requests must be an array");
-  if (order !== "newest" && order !== "oldest") throw new TypeError("Invalid request order");
+  if (!["newest", "oldest", "recentlyUpdated"].includes(order)) throw new TypeError("Invalid request order");
   return requests.slice().sort((a, b) => {
-    const difference = Date.parse(a.createdAt) - Date.parse(b.createdAt);
+    const field = order === "recentlyUpdated" ? "updatedAt" : "createdAt";
+    const difference = Date.parse(a[field]) - Date.parse(b[field]);
     const tie = Number(a.id.slice(4)) - Number(b.id.slice(4));
     return (difference || tie) * (order === "oldest" ? 1 : -1);
   });

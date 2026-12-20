@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { listProviders, PROVIDER_TYPES } = require("./provider-directory");
+const { listProviders, PROVIDER_TYPES, listMedicineAvailability } = require("./provider-directory");
 
 test("directory contains only fictional providers", () => {
   const providers = listProviders();
@@ -46,4 +46,15 @@ test("care portal uses the shared directory module", () => {
   assert.ok(html.includes('id="provider-list"'));
   assert.ok(script.includes("RakshakProviderDirectory.listProviders"));
   assert.ok(pages.includes("cp experiments/healthcare-ecosystem/provider-directory.js"));
+});
+
+test("pharmacy availability is fictional and isolated from callers", () => {
+  const medicines = listMedicineAvailability("demo-pharmacy-1");
+  assert.equal(medicines.length, 2);
+  assert.ok(medicines.every(item => item.isSimulated && item.providerId === "demo-pharmacy-1"));
+  assert.deepEqual(medicines.map(item => item.status), ["available", "unavailable"]);
+  medicines[0].status = "changed";
+  assert.equal(listMedicineAvailability("demo-pharmacy-1")[0].status, "available");
+  assert.throws(() => listMedicineAvailability("demo-hospital-1"), /Invalid pharmacy/);
+  assert.throws(() => listMedicineAvailability("unknown"), /Invalid pharmacy/);
 });

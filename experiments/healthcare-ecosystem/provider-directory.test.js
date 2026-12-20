@@ -69,3 +69,13 @@ test("directory searches provider and fictional medicine names with combined fil
   assert.throws(() => listProviders({ query: 3 }), /Invalid query/);
   assert.throws(() => listProviders({ medicineStatus: "unknown" }), /Invalid medicine status/);
 });
+
+test("provider lookup returns isolated directory records", () => {
+  const { getProvider } = require("./provider-directory");
+  const provider = getProvider("demo-pharmacy-1");
+  assert.equal(provider.type, "pharmacy");
+  provider.services.push("changed");
+  assert.equal(getProvider("demo-pharmacy-1").services.includes("changed"), false);
+  assert.equal(getProvider("missing"), null);
+  assert.throws(() => getProvider(""), /Invalid provider ID/);
+});

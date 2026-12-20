@@ -104,3 +104,9 @@ test("provider directory rejects inherited filter values", () => {
   const filters = Object.create({ type: "hospital" });
   assert.throws(() => listProviders(filters), /Invalid provider filters/);
 });
+
+test("provider directory rejects symbol filter keys", () => {
+  const filters = { type: "hospital" };
+  filters[Symbol("unexpected")] = "ignored";
+  assert.throws(() => listProviders(filters), /Unknown provider filter/);
+});

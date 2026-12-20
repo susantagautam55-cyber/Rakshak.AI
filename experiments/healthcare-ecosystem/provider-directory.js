@@ -37,7 +37,14 @@ function listMedicineAvailability(providerId) {
   return medicineAvailability.filter(item => item.providerId === providerId).map(item => ({ ...item }));
 }
 
-const api = Object.freeze({ PROVIDER_TYPES, listProviders, listMedicineAvailability });
+function getProvider(providerId) {
+  if (typeof providerId !== "string" || !providerId.trim()) throw new TypeError("Invalid provider ID");
+  const provider = providers.find(entry => entry.id === providerId);
+  if (!provider) return null;
+  return { ...provider, services: [...provider.services] };
+}
+
+const api = Object.freeze({ PROVIDER_TYPES, listProviders, listMedicineAvailability, getProvider });
 
 if (typeof module === "object" && module.exports) {
   module.exports = api;

@@ -112,3 +112,9 @@ The selection can be cleared explicitly without removing the item text. Editing 
 The care portal allows an optional catalog selection after choosing a fictional pharmacy. The selected medicine name and availability are recorded as a submission-time snapshot on the request. Both patient and doctor previews show this context. Manual requests remain supported.
 
 Availability is fictional, does not reserve stock, and does not approve a request. Review and completion remain separate simulated actions. No prescription, dispensing, or real pharmacy integration is performed.
+
+### Refill queue filters
+
+Patient and doctor previews can filter requests by the fictional catalog snapshot: available, unavailable, or no catalog selection. The filter combines with provider, request type, and lifecycle status. Selecting a snapshot excludes appointment requests.
+
+The queue breakdown counts refill snapshots independently of approval status. Counts describe the full visible queue, not only filtered results. Doctor queue information remains hidden when doctor consent is disabled.

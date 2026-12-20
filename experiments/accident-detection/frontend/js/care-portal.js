@@ -281,6 +281,7 @@
         cancel.className = "btn-secondary";
         cancel.textContent = "Cancel request";
         cancel.addEventListener("click", () => {
+          if (!window.confirm("Cancel this simulated request? This cannot be undone.")) return;
           store.cancelRequest(req.id);
           renderPatientPanel();
         });

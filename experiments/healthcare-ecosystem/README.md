@@ -165,3 +165,8 @@ Appointment summaries contain request counts and open/closed workload. Pharmacy 
 ### Combined directory search
 
 When a medicine availability filter is selected, medicine-name searches match only catalog entries with that status. Provider names, locations and services remain searchable. The directory still shows the full fictional catalog for each matching pharmacy.
+
+
+### Request search
+
+Patient and doctor queues support case-insensitive search by request ID, item name or selected fictional medicine name. Search combines with the existing status, type, provider and catalog filters. Notes and request details are not searched. Clearing filters also clears search and restores newest-first ordering.

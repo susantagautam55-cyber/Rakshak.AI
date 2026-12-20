@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { createCarePortalStore, filterRequests } = require("./care-portal-store");
+const { createCarePortalStore, filterRequests, sortRequests } = require("./care-portal-store");
 
 test("patient request appears in doctor queue and updates patient status when resolved", () => {
   const store = createCarePortalStore(() => "2026-12-16T10:00:00.000Z");
@@ -972,4 +972,18 @@ test("directory summaries reflect the filtered results", () => {
   summary.byType.pharmacy = 99;
   assert.equal(directory.getDirectorySummary({ location: "Demo Ridge" }).byType.pharmacy, 1);
   assert.equal(directory.getDirectorySummary({ query: "no match" }).total, 0);
+});
+
+test("recently updated sorting differs from submission order", () => {
+  let time = 0;
+  const store = createCarePortalStore(() => new Date(1700000000000 + time++ * 1000).toISOString());
+  const first = store.submitRequest({ type: "appointment", item: "First", detail: "Morning" });
+  const second = store.submitRequest({ type: "appointment", item: "Second", detail: "Afternoon" });
+  store.updateRequestDetails(first.id, "Evening");
+  const requests = store.getPatientView().requests;
+  assert.equal(sortRequests(requests, "newest")[0].id, second.id);
+  assert.equal(sortRequests(requests, "recentlyUpdated")[0].id, first.id);
+  assert.equal(sortRequests(requests, "oldest")[0].id, "req-1");
+  assert.equal(requests[0].id, second.id);
+  assert.throws(() => sortRequests(requests, "invalid"), /Invalid request order/);
 });

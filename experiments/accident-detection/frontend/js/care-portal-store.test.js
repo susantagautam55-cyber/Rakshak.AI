@@ -1145,3 +1145,20 @@ test("timeline summary reports retained actions and isolated latest entry", () =
   assert.deepEqual(denied.actionCounts, {});
   assert.equal(denied.latestEntry, null);
 });
+
+test("timeline retention counts omitted events without exposing them on denied access", () => {
+  const store = createCarePortalStore();
+  const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Initial" });
+  for (let i = 0; i < 55; i++) store.updateRequestDetails(request.id, `Update ${i}`);
+  const summary = store.getRequestHistorySummary(request.id, "patient");
+  assert.equal(summary.entries.length, 50);
+  assert.equal(summary.omittedCount, 6);
+  assert.equal(summary.truncated, true);
+  assert.equal(summary.entries[0].action, "submitted");
+  assert.equal(summary.actionCounts.updated, 49);
+  assert.equal(summary.latestEntry.action, "updated");
+  store.setConsent({ doctorAccess: false });
+  const denied = store.getRequestHistorySummary(request.id, "doctor");
+  assert.equal(denied.omittedCount, 0);
+  assert.equal(denied.truncated, false);
+});

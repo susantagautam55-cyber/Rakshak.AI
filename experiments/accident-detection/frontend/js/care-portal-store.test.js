@@ -1016,3 +1016,26 @@ test("appointment provider summaries include independent status counts", () => {
   summary.byProvider["demo-hospital-1"].approved = 99;
   assert.equal(store.getPatientView().requestSummary.appointments.byProvider["demo-hospital-1"].approved, 1);
 });
+
+
+test("invalid queue filters do not record a patient view", () => {
+  const store = createCarePortalStore();
+  const before = store.getPatientView().auditLog.length;
+  assert.throws(() => store.getProviderQueue("demo-hospital-1", { status: "invalid" }), /Invalid request status/);
+  assert.equal(store.getPatientView().auditLog.length, before);
+  store.setConsent({ doctorAccess: false });
+  assert.throws(() => store.getProviderQueue("demo-hospital-1", { workload: false }), /Invalid workload/);
+  const denied = store.getProviderQueue("demo-hospital-1");
+  assert.deepEqual(denied, { accessAllowed: false, requests: [], counts: null });
+});
+
+test("queue filters cannot override the selected provider or request type", () => {
+  const store = createCarePortalStore();
+  store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
+  store.submitRequest({ type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" });
+  const queue = store.getAppointmentQueue("demo-hospital-1", { provider: "demo-pharmacy-1", type: "refill" });
+  assert.equal(queue.counts.total, 1);
+  assert.equal(queue.requests[0].providerId, "demo-hospital-1");
+  assert.equal(queue.requests[0].type, "appointment");
+  assert.deepEqual(queue.workloadByType.refill, { open: 0, closed: 0 });
+});

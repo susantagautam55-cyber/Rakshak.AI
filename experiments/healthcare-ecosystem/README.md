@@ -82,3 +82,7 @@ The directory shows a result count and supports clearing all directory filters. 
 ## Queue ordering
 
 Patient and clinician queues can be sorted by submission time, newest or oldest first. Equal timestamps use the request number as a stable tie-breaker. Clearing filters restores newest first. Sorting does not change request records or their timelines.
+
+## Shared queue logic
+
+Patient and clinician views use the same filtering and ordering functions. Filters combine status, request type and provider without changing the original queue. Request transitions use one timestamp for the record, timeline and audit entry. These are in-memory preview guarantees, not database transactions.

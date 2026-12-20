@@ -183,21 +183,23 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (!allowedPatterns.has(pattern)) {
       throw new TypeError("Unsupported simulated triage pattern");
     }
+    const timestamp = now();
     state.triageEvent = {
       is_simulated: true,
       automatedDispatch: false,
       pattern,
-      createdAt: now(),
+      createdAt: timestamp,
       dispatchNote: "Simulation only — no emergency services contacted.",
     };
-    recordAudit("system", `SIMULATED_TRIAGE_${pattern.toUpperCase()}`, true);
+    recordAudit("system", `SIMULATED_TRIAGE_${pattern.toUpperCase()}`, true, timestamp);
     return { ...state.triageEvent };
   }
 
   function clearSimulatedTriage() {
     if (!state.triageEvent) return;
+    const timestamp = now();
     state.triageEvent = null;
-    recordAudit("patient", "CLEAR_SIMULATED_TRIAGE", true);
+    recordAudit("patient", "CLEAR_SIMULATED_TRIAGE", true, timestamp);
   }
 
   function submitRequest({ type, item, detail, providerId = null, medicineId = null }) {
@@ -435,7 +437,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     const byProvider = Object.create(null);
     appointments.forEach(request => {
       const key = request.providerId || "manual";
-      if (!byProvider[key]) byProvider[key] = { total: 0, pending: 0, approved: 0, declined: 0, cancelled: 0, completed: 0 };
+      if (!byProvider[key]) byProvider[key] = getQueueCounts([]);
       byProvider[key].total += 1;
       byProvider[key][request.status] += 1;
     });

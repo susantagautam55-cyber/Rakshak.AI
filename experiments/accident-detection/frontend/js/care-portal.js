@@ -44,9 +44,11 @@
   const patientRequestSort = document.getElementById("patient-request-sort");
   const doctorRequestMedicine = document.getElementById("doctor-request-medicine");
   const doctorRequestSort = document.getElementById("doctor-request-sort");
+  const patientRequestSearch = document.getElementById("patient-request-search");
   const patientRequestStatus = document.getElementById("patient-request-status");
   const patientRequestType = document.getElementById("patient-request-type");
   const patientRequestProvider = document.getElementById("patient-request-provider");
+  const doctorRequestSearch = document.getElementById("doctor-request-search");
   const doctorRequestStatus = document.getElementById("doctor-request-status");
   const doctorRequestType = document.getElementById("doctor-request-type");
   const doctorRequestProvider = document.getElementById("doctor-request-provider");
@@ -247,7 +249,7 @@
     requestForm.querySelector('button[type="submit"]').disabled = view.requestCapacity.remaining === 0;
     renderQueueBreakdown(document.getElementById("patient-queue-breakdown"), view.requestSummary);
     clearElement(patientRequestsList);
-    const requests = window.RakshakCarePortalStore.sortRequests(window.RakshakCarePortalStore.filterRequests(view.requests, { status: patientRequestStatus.value, type: patientRequestType.value, provider: patientRequestProvider.value, medicine: patientRequestMedicine.value }), patientRequestSort.value);
+    const requests = window.RakshakCarePortalStore.sortRequests(window.RakshakCarePortalStore.filterRequests(view.requests, { search: patientRequestSearch.value, status: patientRequestStatus.value, type: patientRequestType.value, provider: patientRequestProvider.value, medicine: patientRequestMedicine.value }), patientRequestSort.value);
     patientRequestSummary.textContent += ` · Showing: ${requests.length}/${view.requests.length}`;
     const patientCounts = window.RakshakCarePortalStore.getQueueCounts(requests);
     patientRequestSummary.textContent += ` · Filtered pending: ${patientCounts.pending} · Filtered approved: ${patientCounts.approved}`;
@@ -444,7 +446,7 @@
     }
     renderQueueBreakdown(document.getElementById("doctor-queue-breakdown"), view.requestSummary);
     clearElement(doctorRequestsList);
-    const requests = window.RakshakCarePortalStore.sortRequests(window.RakshakCarePortalStore.filterRequests(view.requests, { status: doctorRequestStatus.value, type: doctorRequestType.value, provider: doctorRequestProvider.value, medicine: doctorRequestMedicine.value }), doctorRequestSort.value);
+    const requests = window.RakshakCarePortalStore.sortRequests(window.RakshakCarePortalStore.filterRequests(view.requests, { search: doctorRequestSearch.value, status: doctorRequestStatus.value, type: doctorRequestType.value, provider: doctorRequestProvider.value, medicine: doctorRequestMedicine.value }), doctorRequestSort.value);
     if (view.accessAllowed) {
       const counts = window.RakshakCarePortalStore.getQueueCounts(requests);
       doctorRequestSummary.textContent += ` · Showing: ${requests.length}/${view.requests.length} · Filtered pending: ${counts.pending} · Filtered approved: ${counts.approved}`;
@@ -719,6 +721,7 @@
     selectedProviderId = null;
     resetMedicineSelection();
     clearProviderSelection.disabled = true;
+    patientRequestSearch.value = "";
     patientRequestStatus.value = "";
     patientRequestType.value = "";
     patientRequestProvider.value = "";
@@ -755,10 +758,12 @@
   patientRequestSort.addEventListener("change", renderPatientPanel);
   doctorRequestMedicine.addEventListener("change", renderDoctorPanel);
   doctorRequestSort.addEventListener("change", renderDoctorPanel);
+  patientRequestSearch.addEventListener("input", renderPatientPanel);
   patientRequestStatus.addEventListener("change", renderPatientPanel);
   patientRequestType.addEventListener("change", renderPatientPanel);
   patientRequestProvider.addEventListener("change", renderPatientPanel);
   document.getElementById("patient-clear-filters").addEventListener("click", () => {
+    patientRequestSearch.value = "";
     patientRequestStatus.value = "";
     patientRequestType.value = "";
     patientRequestProvider.value = "";
@@ -767,6 +772,7 @@
     renderPatientPanel();
   });
   document.getElementById("doctor-clear-filters").addEventListener("click", () => {
+    doctorRequestSearch.value = "";
     doctorRequestStatus.value = "";
     doctorRequestType.value = "";
     doctorRequestProvider.value = "";
@@ -774,6 +780,7 @@
     doctorRequestSort.value = "newest";
     renderDoctorPanel();
   });
+  doctorRequestSearch.addEventListener("input", renderDoctorPanel);
   doctorRequestStatus.addEventListener("change", renderDoctorPanel);
   doctorRequestType.addEventListener("change", renderDoctorPanel);
   doctorRequestProvider.addEventListener("change", renderDoctorPanel);

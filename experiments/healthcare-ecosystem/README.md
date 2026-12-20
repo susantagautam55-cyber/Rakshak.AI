@@ -226,3 +226,5 @@ Regression cases cover timeline summaries, returned-data isolation and retention
 Request queues and the provider directory reject unknown filter names instead of silently ignoring misspelled filters. Both interfaces also require plain filter objects, preventing inherited values from changing a query unexpectedly. Supported filters continue to combine as documented.
 
 Regression cases have been added for unknown and inherited filter values. They have not been executed; runtime verification remains paused for the planned university review.
+
+Filter validation checks all own keys, including symbol keys, so unsupported filter fields cannot be silently ignored. Request and directory filters accept plain objects only; inherited filter values are rejected.

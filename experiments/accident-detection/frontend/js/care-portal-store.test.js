@@ -610,3 +610,13 @@ test("pharmacy catalog availability does not automatically approve a refill", ()
   assert.equal(store.getPatientView().requests.find(item => item.id === request.id).status, "declined");
   assert.equal(directory.getPharmacySummary(summary.provider.id).available, summary.available);
 });
+
+test("provider selection reset control is connected to the portal", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const html = fs.readFileSync(path.join(__dirname, "../care-portal.html"), "utf8");
+  const script = fs.readFileSync(path.join(__dirname, "care-portal.js"), "utf8");
+  assert.ok(html.includes('id="clear-provider-selection"'));
+  assert.ok(script.includes('clearProviderSelection.addEventListener("click"'));
+  assert.ok(script.includes("clearProviderSelection.disabled = false"));
+});

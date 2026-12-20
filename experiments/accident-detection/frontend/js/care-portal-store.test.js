@@ -365,3 +365,17 @@ test("clearing an inactive simulation does not create audit entries", () => {
   assert.deepEqual(store.getPatientView().auditLog, entries);
   assert.equal(store.getPatientView().triageEvent, null);
 });
+
+test("both synthetic handoff patterns remain simulation only", () => {
+  const store = createCarePortalStore();
+  for (const pattern of ["staged_impact_like_pattern", "brief_impulse_with_continued_speed_pattern"]) {
+    const event = store.triggerSimulatedTriage(pattern);
+    assert.equal(event.pattern, pattern);
+    assert.equal(event.is_simulated, true);
+    assert.equal(event.automatedDispatch, false);
+    assert.equal(store.getResponderView().triageEvent.pattern, pattern);
+  }
+  const previous = store.getPatientView().triageEvent;
+  assert.throws(() => store.triggerSimulatedTriage("unknown"), /Unsupported/);
+  assert.deepEqual(store.getPatientView().triageEvent, previous);
+});

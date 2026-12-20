@@ -49,6 +49,9 @@ async function loadProfile() {
     makeLine("Critical allergies", (p.critical_allergies || []).join(", ") || "None listed"),
     makeLine("Emergency contact", p.emergency_contact || "Not set")
   ]);
+  document.getElementById("profileBloodGroup").value = p.blood_group || "";
+  document.getElementById("profileAllergies").value = (p.critical_allergies || []).join(", ");
+  document.getElementById("profileContact").value = p.emergency_contact || "";
   document.getElementById("consentDoctor").checked = Boolean(p.consent_doctor_access);
   document.getElementById("consentHospital").checked = Boolean(p.consent_hospital_emergency);
 }
@@ -157,6 +160,24 @@ async function loadMedicines() {
   });
   clearAndAppend(list, rows);
 }
+
+document.getElementById("profileForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await apiRequest("/patient/profile", {
+      method: "PUT",
+      body: JSON.stringify({
+        blood_group: document.getElementById("profileBloodGroup").value,
+        critical_allergies: document.getElementById("profileAllergies").value,
+        emergency_contact: document.getElementById("profileContact").value
+      })
+    });
+    await loadProfile();
+    setNotice("profileNotice", "Demo profile saved.");
+  } catch (err) {
+    setNotice("profileNotice", err.message, true);
+  }
+});
 
 document.getElementById("consentDoctor").addEventListener("change", async (e) => {
   try {

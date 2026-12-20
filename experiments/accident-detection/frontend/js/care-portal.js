@@ -189,6 +189,8 @@
     }
 
     renderRequestSummary(patientRequestSummary, view.requests);
+    patientRequestSummary.textContent += ` · Preview slots remaining: ${view.requestCapacity.remaining}/${view.requestCapacity.limit}`;
+    requestForm.querySelector('button[type="submit"]').disabled = view.requestCapacity.remaining === 0;
     renderQueueBreakdown(document.getElementById("patient-queue-breakdown"), view.requestSummary);
     clearElement(patientRequestsList);
     const requests = window.RakshakCarePortalStore.sortRequests(window.RakshakCarePortalStore.filterRequests(view.requests, { status: patientRequestStatus.value, type: patientRequestType.value, provider: patientRequestProvider.value }), patientRequestSort.value);

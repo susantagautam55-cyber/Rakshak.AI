@@ -36,3 +36,11 @@ The seed command creates fictional patient, doctor, hospital and pharmacy accoun
 - The accident-detection service is a separate process; the health service is not yet a Kafka-connected emergency core.
 - This checklist is a proposed manual verification procedure, not evidence that tests have passed. No real provider, prescription, ambulance, or hospital integration is enabled.
 - See [schema.md](schema.md) for the intended contract; compare it with the current server and client before extending the prototype.
+
+## Phase 1: Healthcare foundation
+
+The portal API contract alignment is in progress on the phase-1-healthcare-foundation branch. The patient portal now includes a fictional profile editor. Consent updates use the patient profile endpoint, and blood event RSVPs use the event status returned by the API.
+
+The doctor summary still uses the seeded demo patient. The four-role workflow requires runtime verification before merging. The existing smoke test only checks the server and static assets.
+
+Research experiments are paused until university supervision is available. Use synthetic data only. Do not connect real patients or live dispatch services.

@@ -1092,3 +1092,24 @@ test("audit summary separates retained outcomes from omitted events", () => {
   summary.retained.denied = 0;
   assert.equal(store.getPatientView().auditSummary.retained.denied, 20);
 });
+
+test("retained audit actor counts reconcile with outcome totals", () => {
+  const store = createCarePortalStore();
+  store.setConsent({ doctorAccess: false });
+  store.getDoctorView();
+  store.getResponderView();
+  store.triggerSimulatedTriage();
+  const summary = store.getPatientView().auditSummary;
+  assert.deepEqual(summary.byActor.patient, { allowed: 1, denied: 0 });
+  assert.deepEqual(summary.byActor.doctor, { allowed: 0, denied: 1 });
+  assert.deepEqual(summary.byActor.responder, { allowed: 0, denied: 1 });
+  assert.deepEqual(summary.byActor.system, { allowed: 1, denied: 0 });
+  const totals = Object.values(summary.byActor).reduce((sum, actor) => ({
+    allowed: sum.allowed + actor.allowed,
+    denied: sum.denied + actor.denied,
+  }), { allowed: 0, denied: 0 });
+  assert.equal(totals.allowed, summary.retained.allowed);
+  assert.equal(totals.denied, summary.retained.denied);
+  summary.byActor.doctor.denied = 0;
+  assert.equal(store.getPatientView().auditSummary.byActor.doctor.denied, 1);
+});

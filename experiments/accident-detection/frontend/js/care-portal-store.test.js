@@ -292,3 +292,31 @@ test("queue breakdown groups requests by type and provider without exposing hidd
   assert.equal(store.getDoctorView().requestSummary, null);
   assert.equal(store.getPatientView().requestSummary.byType.appointment.total, 1);
 });
+
+test("request timelines preserve lifecycle order and return independent copies", () => {
+  const store = createCarePortalStore(() => "2026-12-20T10:00:00.000Z");
+  const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" });
+  store.updateRequestDetails(request.id, "Afternoon");
+  store.resolveRequest(request.id, "approved");
+  store.completeRequest(request.id);
+  const history = store.getRequestHistory(request.id, "patient");
+  assert.deepEqual(history.map(entry => entry.action), ["submitted", "updated", "approved", "completed"]);
+  assert.deepEqual(store.getRequestHistory(request.id, "doctor"), history);
+  history[0].action = "changed";
+  assert.equal(store.getRequestHistory(request.id, "patient")[0].action, "submitted");
+  store.setConsent({ doctorAccess: false });
+  assert.deepEqual(store.getRequestHistory(request.id, "doctor"), []);
+  assert.equal(store.getRequestHistory(request.id, "patient").length, 4);
+  assert.throws(() => store.getRequestHistory(request.id, "responder"), /Invalid history role/);
+  assert.throws(() => store.getRequestHistory("unknown", "patient"), /Unknown request/);
+});
+
+test("request timelines include cancellation and decline", () => {
+  const store = createCarePortalStore();
+  const first = store.submitRequest({ type: "refill", item: "Sample", detail: "Area" });
+  const second = store.submitRequest({ type: "appointment", item: "Sample", detail: "Time" });
+  store.cancelRequest(first.id);
+  store.resolveRequest(second.id, "declined");
+  assert.deepEqual(store.getRequestHistory(first.id, "patient").map(entry => entry.action), ["submitted", "cancelled"]);
+  assert.deepEqual(store.getRequestHistory(second.id, "patient").map(entry => entry.action), ["submitted", "declined"]);
+});

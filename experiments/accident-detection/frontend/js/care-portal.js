@@ -456,6 +456,13 @@
         const provider = doctorRequestProvider.value === "manual"
           ? null : window.RakshakProviderDirectory.getProvider(doctorRequestProvider.value);
         doctorRequestSummary.textContent += ` · Queue: ${provider ? provider.name : "Manual entries"}`;
+        if (provider && provider.type === "pharmacy") {
+          const availability = { available: 0, unavailable: 0, notSelected: 0 };
+          requests.forEach(request => {
+            if (request.type === "refill") availability[request.medicineStatus || "notSelected"] += 1;
+          });
+          doctorRequestSummary.textContent += ` · Fictional medicine availability: ${availability.available} available, ${availability.unavailable} unavailable, ${availability.notSelected} not selected`;
+        }
       }
     }
     if (!requests.length) {

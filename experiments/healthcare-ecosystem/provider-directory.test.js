@@ -94,3 +94,8 @@ test("pharmacy summary reports fictional availability without sharing records", 
   assert.throws(() => getPharmacySummary("demo-hospital-1"), /Invalid pharmacy/);
   assert.throws(() => getPharmacySummary("missing"), /Invalid pharmacy/);
 });
+
+test("provider directory rejects unknown filter keys rather than ignoring them", () => {
+  assert.throws(() => listProviders({ loction: "Demo Valley" }), /Unknown provider filter/);
+  assert.deepEqual(listProviders({ location: "Demo Valley", type: "hospital" }).map(provider => provider.id), ["demo-hospital-1"]);
+});

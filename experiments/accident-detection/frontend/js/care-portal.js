@@ -317,6 +317,11 @@
       return;
     }
 
+    if (view.auditEntriesOmitted > 0) {
+      const notice = document.createElement("li");
+      notice.textContent = `${view.auditEntriesOmitted} older audit events omitted from this preview.`;
+      auditLogList.appendChild(notice);
+    }
     view.auditLog.forEach((entry) => {
       const li = document.createElement("li");
       li.className = "audit-item";

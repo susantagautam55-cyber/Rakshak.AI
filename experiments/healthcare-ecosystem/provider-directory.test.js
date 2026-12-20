@@ -99,3 +99,8 @@ test("provider directory rejects unknown filter keys rather than ignoring them",
   assert.throws(() => listProviders({ loction: "Demo Valley" }), /Unknown provider filter/);
   assert.deepEqual(listProviders({ location: "Demo Valley", type: "hospital" }).map(provider => provider.id), ["demo-hospital-1"]);
 });
+
+test("provider directory rejects inherited filter values", () => {
+  const filters = Object.create({ type: "hospital" });
+  assert.throws(() => listProviders(filters), /Invalid provider filters/);
+});

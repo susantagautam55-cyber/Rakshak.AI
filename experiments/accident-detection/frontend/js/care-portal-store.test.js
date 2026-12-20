@@ -911,3 +911,13 @@ test("request search combines ID, item and existing filters", () => {
   assert.throws(() => filterRequests(requests, { search: 42 }), /Invalid request search/);
   assert.equal(store.getProviderQueue("demo-pharmacy-1", { search: "Medicine A" }).counts.total, 1);
 });
+
+test("queue filters reject malformed falsy values", () => {
+  const requests = createCarePortalStore().getPatientView().requests;
+  for (const key of ["status", "type", "provider", "medicine", "search"]) {
+    for (const value of [null, false, 0, [], {}]) {
+      assert.throws(() => filterRequests(requests, { [key]: value }), TypeError);
+    }
+    assert.equal(filterRequests(requests, { [key]: "" }).length, requests.length);
+  }
+});

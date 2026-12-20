@@ -743,3 +743,18 @@ test("appointment queues exclude refills and reject pharmacy providers", () => {
   store.setConsent({ doctorAccess: false });
   assert.deepEqual(store.getAppointmentQueue("demo-hospital-1"), { accessAllowed: false, requests: [], counts: null });
 });
+
+test("appointment summary separates providers and lifecycle states", () => {
+  const store = createCarePortalStore();
+  const a = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
+  store.submitRequest({ type: "appointment", item: "Manual clinic", detail: "Afternoon" });
+  store.resolveRequest(a.id, "approved");
+  const summary = store.getPatientView().requestSummary.appointments;
+  assert.equal(summary.counts.total, 2);
+  assert.equal(summary.counts.approved, 1);
+  assert.equal(summary.byProvider["demo-hospital-1"].approved, 1);
+  assert.equal(summary.byProvider.manual.pending, 1);
+  assert.deepEqual(store.getDoctorView().requestSummary.appointments, summary);
+  store.setConsent({ doctorAccess: false });
+  assert.equal(store.getDoctorView().requestSummary, null);
+});

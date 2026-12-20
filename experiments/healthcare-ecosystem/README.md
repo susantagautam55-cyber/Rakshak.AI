@@ -62,3 +62,9 @@ Search also matches fictional medicine names. The availability filter shows phar
 ## Request timelines
 
 Each simulated request has a timeline of submission, edits, review, cancellation and completion. Patient and consented doctor views can expand the timeline. The latest 50 entries are retained, including the original submission. Timelines reset when the page reloads and do not represent real clinical records.
+
+## Pending request editing
+
+Patients can discard an unsaved edit or save changed details while a request is pending. Saving unchanged details does not add a timeline entry. Cancelling a pending request requires confirmation and cannot be undone in the preview.
+
+Completed requests show the optional simulated follow-up note in both the patient and consented clinician views. These actions remain local to the current preview session.

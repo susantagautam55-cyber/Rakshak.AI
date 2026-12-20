@@ -204,3 +204,9 @@ Drafts are not persisted across page reloads and are not submitted until the cor
 ### Audit retention summary
 
 The patient preview shows the total number of session audit events, the allowed and denied counts among retained events, and the number omitted from the preview. The latest 20 events are retained. Omitted events are counted but their details are not stored. This is an in-memory demonstration, not a persistent audit trail.
+
+### Audit actors and history access
+
+The retained audit preview separates allowed and denied events by patient, doctor, responder and system actor. Actor counts describe only the retained events, not omitted events.
+
+Request history summaries distinguish consent denial from an empty history. Doctor history access is blocked when doctor consent is disabled; the patient can still view their own simulated history.

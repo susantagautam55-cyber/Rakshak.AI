@@ -289,6 +289,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     target.status = "completed";
     target.followUpNote = note.trim();
     target.updatedAt = now();
+    target.completedAt = target.updatedAt;
     recordHistory(target, "completed");
     recordAudit("doctor", `COMPLETE_${target.type.toUpperCase()}`, true);
     return { ...target };
@@ -317,6 +318,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     target.status = decision;
     target.clinicianNote = trimmedNote;
     target.updatedAt = now();
+    target.reviewedAt = target.updatedAt;
     recordHistory(target, decision);
     recordAudit("doctor", `${decision.toUpperCase()}_${target.type.toUpperCase()}`, true);
     return { ...target };

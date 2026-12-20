@@ -72,6 +72,7 @@
     if (medicineStatus.value) filters.medicineStatus = medicineStatus.value;
     const providers = window.RakshakProviderDirectory.listProviders(filters);
 
+    document.getElementById("provider-result-count").textContent = `${providers.length} fictional provider${providers.length === 1 ? "" : "s"} found.`;
     if (providers.length === 0) {
       const empty = document.createElement("li");
       empty.textContent = "No fictional providers found.";
@@ -628,6 +629,12 @@
     patientOption.value = provider.id;
     patientOption.textContent = provider.name;
     patientRequestProvider.appendChild(patientOption);
+  });
+  document.getElementById("provider-clear-filters").addEventListener("click", () => {
+    providerType.value = "";
+    providerSearch.value = "";
+    medicineStatus.value = "";
+    renderProviderDirectory();
   });
   medicineStatus.addEventListener("change", renderProviderDirectory);
   providerType.addEventListener("change", renderProviderDirectory);

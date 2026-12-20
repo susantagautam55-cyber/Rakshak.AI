@@ -155,6 +155,12 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   }
 
   function setConsent(updates) {
+    if (!updates || typeof updates !== "object" || Array.isArray(updates)) throw new TypeError("Invalid consent updates");
+    for (const key of Object.keys(updates)) {
+      if (!["doctorAccess", "responderAccess"].includes(key) || typeof updates[key] !== "boolean") {
+        throw new TypeError("Invalid consent updates");
+      }
+    }
     const changes = ["doctorAccess", "responderAccess"].filter(
       key => typeof updates?.[key] === "boolean" && updates[key] !== state.consent[key]
     );

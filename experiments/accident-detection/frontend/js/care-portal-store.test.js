@@ -890,3 +890,12 @@ test("appointment queue summary follows filters and consent", () => {
   store.setConsent({ doctorAccess: false });
   assert.deepEqual(store.getAppointmentQueueSummary("demo-hospital-1"), { accessAllowed: false, summary: null });
 });
+
+test("directory medicine search respects the selected availability", () => {
+  const directory = require("../../../healthcare-ecosystem/provider-directory");
+  assert.equal(directory.listProviders({ query: "Sample Medicine A", medicineStatus: "unavailable" }).length, 0);
+  assert.equal(directory.listProviders({ query: "Sample Medicine A", medicineStatus: "available" }).length, 1);
+  assert.equal(directory.listProviders({ query: "Sample Medicine B", medicineStatus: "unavailable" }).length, 1);
+  assert.equal(directory.listProviders({ query: "Sample Medicine B", medicineStatus: "available" }).length, 0);
+  assert.equal(directory.listProviders({ query: "Community Pharmacy", medicineStatus: "available" }).length, 1);
+});

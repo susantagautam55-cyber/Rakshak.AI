@@ -247,6 +247,10 @@
 
       li.appendChild(header);
       li.appendChild(detail);
+      const nextStep = document.createElement("p");
+      nextStep.className = "clinician-note";
+      nextStep.textContent = window.RakshakCarePortalStore.getRequestNextStep(req);
+      li.appendChild(nextStep);
       if (req.clinicianNote) {
         const review = document.createElement("p");
         review.className = "clinician-note";
@@ -431,6 +435,10 @@
 
       li.appendChild(header);
       li.appendChild(detail);
+      const nextStep = document.createElement("p");
+      nextStep.className = "clinician-note";
+      nextStep.textContent = window.RakshakCarePortalStore.getRequestNextStep(req);
+      li.appendChild(nextStep);
       const timestamp = document.createElement("p");
       timestamp.className = "clinician-note";
       timestamp.textContent = `Submitted: ${req.createdAt}${req.reviewedAt ? ` · Reviewed: ${req.reviewedAt}` : ""}${req.completedAt ? ` · Completed: ${req.completedAt}` : ""}${req.status === "cancelled" ? ` · Cancelled: ${req.updatedAt}` : ""}`;

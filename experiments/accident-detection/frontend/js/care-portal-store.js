@@ -371,7 +371,12 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       byProvider[key].total += 1;
       byProvider[key][request.status] += 1;
     });
-    return { counts, byProvider };
+    const workload = {
+      awaitingReview: counts.pending,
+      awaitingCompletion: counts.approved,
+      closed: counts.declined + counts.cancelled + counts.completed,
+    };
+    return { counts, byProvider, workload };
   }
 
   function updateAppointmentTime(requestId, detail) {

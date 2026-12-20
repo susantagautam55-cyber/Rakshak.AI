@@ -936,3 +936,15 @@ test("workload filters group request lifecycle states", () => {
   store.completeRequest(a.id);
   assert.equal(filterRequests(store.getPatientView().requests, { workload: "closed" }).length, 2);
 });
+
+test("invalid consent updates do not partially change access", () => {
+  const store = createCarePortalStore();
+  for (const updates of [null, [], "off", { doctorAccess: false, responderAccess: 1 }, { unknown: true }]) {
+    assert.throws(() => store.setConsent(updates), /Invalid consent updates/);
+    assert.equal(store.getDoctorView().accessAllowed, true);
+    assert.equal(store.getResponderView().accessAllowed, false);
+  }
+  store.setConsent({ doctorAccess: false, responderAccess: true });
+  assert.equal(store.getDoctorView().accessAllowed, false);
+  assert.equal(store.getResponderView().accessAllowed, true);
+});

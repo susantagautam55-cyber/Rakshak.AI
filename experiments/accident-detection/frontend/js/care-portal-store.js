@@ -285,6 +285,20 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { byType, byProvider, byProviderType, byMedicineAvailability, appointments: getAppointmentSummary(requests), refillWorkload };
   }
 
+  function getAuditSummary() {
+    const retained = { allowed: 0, denied: 0, patient: 0, doctor: 0, responder: 0, system: 0 };
+    state.auditLog.forEach(entry => {
+      retained[entry.outcome === "ALLOWED" ? "allowed" : "denied"] += 1;
+      retained[entry.actor] += 1;
+    });
+    return {
+      retained,
+      omitted: state.auditEntriesOmitted,
+      total: state.auditLog.length + state.auditEntriesOmitted,
+      limit: MAX_AUDIT_ENTRIES,
+    };
+  }
+
   function getPatientView() {
     return {
       is_simulated: true,
@@ -300,6 +314,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       requests: state.requests.map((req) => ({ ...req })),
       auditLog: state.auditLog.map((entry) => ({ ...entry })),
       auditEntriesOmitted: state.auditEntriesOmitted,
+      auditSummary: getAuditSummary(),
     };
   }
 

@@ -150,3 +150,19 @@ test("invalid provider selections do not create requests", () => {
   const manual = store.submitRequest({ type: "appointment", item: "Manual clinic", detail: "Sample time" });
   assert.equal(manual.providerId, null);
 });
+
+test("review notes are trimmed and bounded before a decision is saved", () => {
+  const store = createCarePortalStore();
+  const request = store.submitRequest({ type: "appointment", item: "Sample Clinic", detail: "Sample time" });
+  assert.throws(() => store.resolveRequest(request.id, "approved", "x".repeat(201)), /200 characters/);
+  assert.equal(store.getPatientView().requests.find(item => item.id === request.id).status, "pending");
+  const reviewed = store.resolveRequest(request.id, "declined", "  Please choose another time.  ");
+  assert.equal(reviewed.clinicianNote, "Please choose another time.");
+  assert.equal(store.getPatientView().requests.find(item => item.id === request.id).clinicianNote, reviewed.clinicianNote);
+});
+
+test("review notes may be omitted", () => {
+  const store = createCarePortalStore();
+  const request = store.submitRequest({ type: "refill", item: "Sample refill", detail: "Sample area" });
+  assert.equal(store.resolveRequest(request.id, "approved").clinicianNote, "");
+});

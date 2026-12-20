@@ -98,6 +98,11 @@
 
     const summary = window.RakshakProviderDirectory.getDirectorySummary(filters);
     document.getElementById("provider-result-count").textContent = `${summary.total} fictional providers · Hospitals: ${summary.byType.hospital} · Clinicians: ${summary.byType.clinician} · Pharmacies: ${summary.byType.pharmacy}`;
+    const locations = Object.entries(summary.byLocation).sort(([a], [b]) => a.localeCompare(b));
+    if (locations.length) {
+      document.getElementById("provider-result-count").textContent += " · " +
+        locations.map(([location, count]) => `${location}: ${count}`).join(" · ");
+    }
     if (providers.length === 0) {
       const empty = document.createElement("li");
       empty.textContent = "No fictional providers found.";

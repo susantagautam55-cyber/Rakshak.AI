@@ -1,7 +1,6 @@
 import { apiRequest, requireSessionRole, logoutAndRedirect } from "./api.js";
 
 let currentUser = null;
-const rsvpedEvents = new Set();
 
 function clearAndAppend(container, nodes) {
   container.replaceChildren(...nodes);
@@ -43,8 +42,8 @@ function setNotice(id, text, isError = false) {
 }
 
 async function loadProfile() {
-  const p = await apiRequest("/patients/me");
-  document.getElementById("patientIdentity").textContent = currentUser.displayName;
+  const p = await apiRequest("/patient/profile");
+  document.getElementById("patientIdentity").textContent = currentUser.display_name;
   clearAndAppend(document.getElementById("profileSummary"), [
     makeLine("Blood group", p.blood_group || "Not set"),
     makeLine("Critical allergies", (p.critical_allergies || []).join(", ") || "None listed"),
@@ -63,7 +62,7 @@ async function loadBloodEvents() {
   }
 
   const rows = events.map((ev) => {
-    const isGoing = rsvpedEvents.has(ev.id);
+    const isGoing = ev.my_rsvp === "going";
     const wrap = document.createElement("div");
     wrap.className = "row-item";
 
@@ -77,11 +76,9 @@ async function loadBloodEvents() {
     btn.addEventListener("click", async () => {
       try {
         if (isGoing) {
-          await apiRequest(`/blood-events/${encodeURIComponent(ev.id)}/rsvp`, { method: "DELETE" });
-          rsvpedEvents.delete(ev.id);
+          await apiRequest(`/blood-events/${encodeURIComponent(ev.id)}/rsvp`, { method: "POST", body: JSON.stringify({ status: "cancelled" }) });
         } else {
-          await apiRequest(`/blood-events/${encodeURIComponent(ev.id)}/rsvp`, { method: "POST" });
-          rsvpedEvents.add(ev.id);
+          await apiRequest(`/blood-events/${encodeURIComponent(ev.id)}/rsvp`, { method: "POST", body: JSON.stringify({ status: "going" }) });
         }
         await loadBloodEvents();
       } catch (err) {
@@ -95,7 +92,7 @@ async function loadBloodEvents() {
       makeLine("Date", ev.event_date),
       makeLine("Location", ev.location),
       makeLine("Needed", (ev.blood_groups_needed || []).join(", ")),
-      makeLine("Total RSVPs", String(ev.rsvp_count ?? 0)),
+      makeLine("Total RSVPs", String(ev.going_count ?? 0)),
       btn
     );
     return wrap;
@@ -163,8 +160,8 @@ async function loadMedicines() {
 
 document.getElementById("consentDoctor").addEventListener("change", async (e) => {
   try {
-    await apiRequest("/patients/me/consent", {
-      method: "PATCH",
+    await apiRequest("/patient/profile", {
+      method: "PUT",
       body: JSON.stringify({ consent_doctor_access: e.target.checked })
     });
     setNotice("consentNotice", "Doctor consent saved in SQLite.");
@@ -176,8 +173,8 @@ document.getElementById("consentDoctor").addEventListener("change", async (e) =>
 
 document.getElementById("consentHospital").addEventListener("change", async (e) => {
   try {
-    await apiRequest("/patients/me/consent", {
-      method: "PATCH",
+    await apiRequest("/patient/profile", {
+      method: "PUT",
       body: JSON.stringify({ consent_hospital_emergency: e.target.checked })
     });
     setNotice("consentNotice", "Hospital consent saved in SQLite.");

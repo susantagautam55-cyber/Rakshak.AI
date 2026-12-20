@@ -648,3 +648,19 @@ test("medicine selection requires a matching pharmacy and known catalog item", (
   assert.equal(request.medicineStatus, "available");
   assert.equal(request.status, "pending");
 });
+
+test("queue breakdown counts refill catalog snapshots separately from approval", () => {
+  const store = createCarePortalStore();
+  const base = { type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" };
+  const available = store.submitRequest({ ...base, medicineId: "demo-medicine-1" });
+  store.submitRequest({ ...base, medicineId: "demo-medicine-2" });
+  store.submitRequest(base);
+  store.resolveRequest(available.id, "declined");
+  const patient = store.getPatientView().requestSummary;
+  const doctor = store.getDoctorView().requestSummary;
+  assert.deepEqual(patient.byMedicineAvailability, { available: 1, unavailable: 1, notSelected: 2 });
+  assert.deepEqual(doctor.byMedicineAvailability, patient.byMedicineAvailability);
+  assert.equal(patient.byType.refill.declined, 1);
+  store.setConsent({ doctorAccess: false });
+  assert.equal(store.getDoctorView().requestSummary, null);
+});

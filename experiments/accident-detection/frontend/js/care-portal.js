@@ -173,6 +173,10 @@
       add(`Appointment queue — ${provider ? provider.name : "Manual entry"}`, counts);
     });
     add("Medicine refills", summary.byType.refill);
+    const refill = summary.refillWorkload;
+    const refillWork = document.createElement("p");
+    refillWork.textContent = `Refill workload: ${refill.awaitingReview} awaiting review · ${refill.awaitingCompletion} awaiting completion · ${refill.closed} closed.`;
+    element.appendChild(refillWork);
     const catalog = document.createElement("p");
     const availability = summary.byMedicineAvailability;
     catalog.textContent = `Refill catalog snapshots: ${availability.available} available · ${availability.unavailable} unavailable · ${availability.notSelected} not selected (not approval).`;

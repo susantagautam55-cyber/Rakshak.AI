@@ -314,10 +314,19 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (!view.accessAllowed) return { accessAllowed: false, requests: [], counts: null };
     const requests = filterRequests(view.requests, { ...filters, provider: providerId });
     const counts = getQueueCounts(requests);
+    const workloadByType = {};
+    for (const type of ["appointment", "refill"]) {
+      const typeCounts = getQueueCounts(requests.filter(request => request.type === type));
+      workloadByType[type] = {
+        open: typeCounts.pending + typeCounts.approved,
+        closed: typeCounts.declined + typeCounts.cancelled + typeCounts.completed,
+      };
+    }
     return {
       accessAllowed: true,
       requests,
       counts,
+      workloadByType,
       workload: {
         open: counts.pending + counts.approved,
         closed: counts.declined + counts.cancelled + counts.completed,

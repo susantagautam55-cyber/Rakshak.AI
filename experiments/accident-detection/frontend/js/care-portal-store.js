@@ -255,7 +255,13 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
         byMedicineAvailability[status] += 1;
       }
     });
-    return { byType, byProvider, byMedicineAvailability, appointments: getAppointmentSummary(requests) };
+    const refill = byType.refill;
+    const refillWorkload = {
+      awaitingReview: refill.pending,
+      awaitingCompletion: refill.approved,
+      closed: refill.declined + refill.cancelled + refill.completed,
+    };
+    return { byType, byProvider, byMedicineAvailability, appointments: getAppointmentSummary(requests), refillWorkload };
   }
 
   function getPatientView() {

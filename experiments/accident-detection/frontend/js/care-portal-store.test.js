@@ -557,3 +557,19 @@ test("role tabs reference their panels and support keyboard navigation", () => {
   }
   for (const key of ["ArrowRight", "ArrowLeft", "Home", "End"]) assert.ok(script.includes('"' + key + '"'));
 });
+
+test("audit retention reports omitted events without exposing mutable records", () => {
+  const store = createCarePortalStore(() => "2026-12-16T10:00:00.000Z");
+  for (let i = 0; i < 20; i += 1) store.getResponderView();
+  let view = store.getPatientView();
+  assert.equal(view.auditLog.length, 20);
+  assert.equal(view.auditEntriesOmitted, 0);
+  store.getDoctorView();
+  store.getDoctorView();
+  view = store.getPatientView();
+  assert.equal(view.auditLog.length, 20);
+  assert.equal(view.auditEntriesOmitted, 2);
+  assert.equal(view.auditLog[0].actor, "doctor");
+  view.auditLog[0].actor = "changed";
+  assert.equal(store.getPatientView().auditLog[0].actor, "doctor");
+});

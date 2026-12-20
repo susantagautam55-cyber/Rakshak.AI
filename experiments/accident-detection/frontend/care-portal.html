@@ -122,6 +122,13 @@
       <label>Search request ID or item
         <input id="patient-request-search" type="search" maxlength="200" placeholder="Request ID or item">
       </label>
+      <label>Workload
+        <select id="patient-request-workload">
+          <option value="">All workloads</option>
+          <option value="open">Open requests</option>
+          <option value="closed">Closed requests</option>
+        </select>
+      </label>
       <label>Request Status
         <select id="patient-request-status">
           <option value="">All statuses</option>
@@ -170,6 +177,13 @@
       <details><summary>Queue breakdown</summary><div id="doctor-queue-breakdown" class="clinician-note"></div></details>
       <label>Search request ID or item
         <input id="doctor-request-search" type="search" maxlength="200" placeholder="Request ID or item">
+      </label>
+      <label>Workload
+        <select id="doctor-request-workload">
+          <option value="">All workloads</option>
+          <option value="open">Open requests</option>
+          <option value="closed">Closed requests</option>
+        </select>
       </label>
       <label>Request Status
         <select id="doctor-request-status">

@@ -1169,3 +1169,9 @@ test("request filtering rejects unknown keys rather than silently ignoring typos
   assert.throws(() => filterRequests([request], { workload: "urgent" }), /Invalid workload filter/);
   assert.deepEqual(filterRequests([request], { status: "pending", workload: "open" }), [request]);
 });
+
+test("request filtering rejects inherited filter values", () => {
+  const request = { id: "req-1", item: "Sample", status: "pending", type: "appointment", providerId: null, medicineStatus: null };
+  const filters = Object.create({ status: "completed" });
+  assert.throws(() => filterRequests([request], filters), /Invalid request filters/);
+});

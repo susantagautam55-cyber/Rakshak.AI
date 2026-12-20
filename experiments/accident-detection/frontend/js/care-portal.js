@@ -19,6 +19,7 @@
 
   const consentDoctor = document.getElementById("consent-doctor");
   const consentResponder = document.getElementById("consent-responder");
+  const triagePattern = document.getElementById("triage-pattern");
   const simulateTriageBtn = document.getElementById("simulate-triage-btn");
   const clearTriageBtn = document.getElementById("clear-triage-btn");
   const patientTriageStatus = document.getElementById("patient-triage-status");
@@ -546,7 +547,7 @@
   });
 
   simulateTriageBtn.addEventListener("click", () => {
-    store.triggerSimulatedTriage("staged_impact_like_pattern");
+    store.triggerSimulatedTriage(triagePattern.value);
     renderPatientPanel();
   });
 

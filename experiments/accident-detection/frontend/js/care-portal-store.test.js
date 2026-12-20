@@ -592,3 +592,21 @@ test("provider-linked requests preserve directory identity through review", () =
   store.setConsent({ doctorAccess: false });
   assert.deepEqual(store.getDoctorView().requests, []);
 });
+
+test("pharmacy catalog availability does not automatically approve a refill", () => {
+  const directory = require("../../../healthcare-ecosystem/provider-directory");
+  const summary = directory.getPharmacySummary("demo-pharmacy-1");
+  const store = createCarePortalStore();
+  const request = store.submitRequest({
+    type: "refill",
+    item: summary.provider.name,
+    providerId: summary.provider.id,
+    detail: "Fictional request"
+  });
+  assert.equal(request.status, "pending");
+  assert.equal(directory.getPharmacySummary(summary.provider.id).available, summary.available);
+  assert.throws(() => store.completeRequest(request.id), /Only approved requests/);
+  store.resolveRequest(request.id, "declined");
+  assert.equal(store.getPatientView().requests.find(item => item.id === request.id).status, "declined");
+  assert.equal(directory.getPharmacySummary(summary.provider.id).available, summary.available);
+});

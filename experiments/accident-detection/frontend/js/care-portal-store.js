@@ -18,6 +18,8 @@ const MAX_HISTORY_ENTRIES = 50;
 function filterRequests(requests, filters = {}) {
   if (!Array.isArray(requests)) throw new TypeError("Requests must be an array");
   if (!filters || typeof filters !== "object" || Array.isArray(filters)) throw new TypeError("Invalid request filters");
+  const allowedFilters = new Set(["status", "type", "provider", "medicine", "search", "workload"]);
+  if (Object.keys(filters).some(key => !allowedFilters.has(key))) throw new TypeError("Unknown request filter");
   const statuses = ["pending", "approved", "declined", "cancelled", "completed"];
   const types = ["refill", "appointment"];
   if (filters.status !== undefined && filters.status !== "" && !statuses.includes(filters.status)) throw new TypeError("Invalid request status");

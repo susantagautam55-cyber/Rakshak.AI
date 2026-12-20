@@ -320,3 +320,14 @@ test("request timelines include cancellation and decline", () => {
   assert.deepEqual(store.getRequestHistory(first.id, "patient").map(entry => entry.action), ["submitted", "cancelled"]);
   assert.deepEqual(store.getRequestHistory(second.id, "patient").map(entry => entry.action), ["submitted", "declined"]);
 });
+
+test("request timelines retain the submission and most recent updates", () => {
+  const store = createCarePortalStore();
+  const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Initial" });
+  for (let i = 0; i < 60; i += 1) store.updateRequestDetails(request.id, `Update ${i}`);
+  const history = store.getRequestHistory(request.id, "patient");
+  assert.equal(history.length, 50);
+  assert.equal(history[0].action, "submitted");
+  assert.equal(history[49].action, "updated");
+  assert.equal(store.getPatientView().requests.find(item => item.id === request.id).detail, "Update 59");
+});

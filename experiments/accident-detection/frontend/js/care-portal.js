@@ -37,6 +37,7 @@
   const auditLogList = document.getElementById("audit-log-list");
   const providerType = document.getElementById("provider-type");
   const providerSearch = document.getElementById("provider-search");
+  const medicineStatus = document.getElementById("medicine-status");
   const providerList = document.getElementById("provider-list");
   const providerSelectionStatus = document.getElementById("provider-selection-status");
 
@@ -63,11 +64,11 @@
 
   function renderProviderDirectory() {
     clearElement(providerList);
-    const filters = providerType.value ? { type: providerType.value } : {};
-    const query = providerSearch.value.trim().toLowerCase();
-    const providers = window.RakshakProviderDirectory.listProviders(filters).filter(provider =>
-      [provider.name, provider.location, provider.type, ...provider.services].some(value => value.toLowerCase().includes(query))
-    );
+    const filters = {};
+    if (providerType.value) filters.type = providerType.value;
+    if (providerSearch.value.trim()) filters.query = providerSearch.value.trim();
+    if (medicineStatus.value) filters.medicineStatus = medicineStatus.value;
+    const providers = window.RakshakProviderDirectory.listProviders(filters);
 
     if (providers.length === 0) {
       const empty = document.createElement("li");
@@ -551,6 +552,7 @@
     option.textContent = provider.name;
     doctorRequestProvider.appendChild(option);
   });
+  medicineStatus.addEventListener("change", renderProviderDirectory);
   providerType.addEventListener("change", renderProviderDirectory);
   providerSearch.addEventListener("input", renderProviderDirectory);
   renderProviderDirectory();

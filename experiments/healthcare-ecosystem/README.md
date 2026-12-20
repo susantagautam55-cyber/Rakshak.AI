@@ -130,3 +130,9 @@ The store exposes a simulated provider queue for a directory provider ID or the 
 This is a clinician preview, not provider authentication or a production access-control boundary. Provider queues do not contact a hospital, doctor or pharmacy.
 
 Both portal views show pending and approved counts for the currently filtered queue. The full-queue breakdown remains separate.
+
+### Appointment coordination preview
+
+Appointment queues can be retrieved for a fictional hospital, clinician or manual entry. Pharmacy providers are rejected for appointment queues. The queue respects doctor consent and supports the shared status filters.
+
+The full queue breakdown includes appointment counts by provider and lifecycle status. These are request counts, not confirmed bookings or available time slots. Editing a pending appointment preserves its provider link. Approval and completion remain separate simulated actions.

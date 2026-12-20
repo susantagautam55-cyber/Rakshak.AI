@@ -85,9 +85,9 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return (histories.get(requestId) || []).map(entry => ({ ...entry }));
   }
 
-  function recordAudit(actor, action, allowed) {
+  function recordAudit(actor, action, allowed, timestamp = now()) {
     state.auditLog.unshift({
-      timestamp: now(),
+      timestamp,
       actor,
       action,
       outcome: allowed ? "ALLOWED" : "DENIED",
@@ -171,7 +171,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     };
     state.requests.unshift(request);
     recordHistory(request, "submitted");
-    recordAudit("patient", `SUBMIT_${type.toUpperCase()}`, true);
+    recordAudit("patient", `SUBMIT_${type.toUpperCase()}`, true, timestamp);
     return { ...request };
   }
 
@@ -267,7 +267,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     target.detail = detail.trim();
     target.updatedAt = timestamp;
     recordHistory(target, "updated");
-    recordAudit("patient", `UPDATE_${target.type.toUpperCase()}_DETAILS`, true);
+    recordAudit("patient", `UPDATE_${target.type.toUpperCase()}_DETAILS`, true, timestamp);
     return { ...target };
   }
 
@@ -290,7 +290,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     target.status = "cancelled";
     target.updatedAt = timestamp;
     recordHistory(target, "cancelled");
-    recordAudit("patient", `CANCEL_${target.type.toUpperCase()}`, true);
+    recordAudit("patient", `CANCEL_${target.type.toUpperCase()}`, true, timestamp);
     return { ...target };
   }
 
@@ -311,7 +311,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     target.updatedAt = timestamp;
     target.completedAt = target.updatedAt;
     recordHistory(target, "completed");
-    recordAudit("doctor", `COMPLETE_${target.type.toUpperCase()}`, true);
+    recordAudit("doctor", `COMPLETE_${target.type.toUpperCase()}`, true, timestamp);
     return { ...target };
   }
 
@@ -341,7 +341,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     target.updatedAt = timestamp;
     target.reviewedAt = target.updatedAt;
     recordHistory(target, decision);
-    recordAudit("doctor", `${decision.toUpperCase()}_${target.type.toUpperCase()}`, true);
+    recordAudit("doctor", `${decision.toUpperCase()}_${target.type.toUpperCase()}`, true, timestamp);
     return { ...target };
   }
 

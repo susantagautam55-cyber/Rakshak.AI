@@ -794,3 +794,18 @@ test("appointment queue rejects malformed filters", () => {
   }
   assert.equal(store.getAppointmentQueue("demo-hospital-1").counts.total, 0);
 });
+
+test("appointment workload separates open and closed requests", () => {
+  const store = createCarePortalStore();
+  const requests = Array.from({ length: 4 }, (_, index) =>
+    store.submitRequest({ type: "appointment", item: `Sample ${index}`, detail: "Morning" })
+  );
+  store.resolveRequest(requests[1].id, "approved");
+  store.resolveRequest(requests[2].id, "declined");
+  store.cancelRequest(requests[3].id);
+  const summary = store.getPatientView().requestSummary.appointments;
+  assert.deepEqual(summary.workload, { awaitingReview: 1, awaitingCompletion: 1, closed: 2 });
+  assert.equal(summary.counts.total, 4);
+  summary.workload.closed = 0;
+  assert.equal(store.getPatientView().requestSummary.appointments.workload.closed, 2);
+});

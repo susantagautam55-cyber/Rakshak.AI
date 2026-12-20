@@ -227,6 +227,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     const counts = () => ({ total: 0, pending: 0, approved: 0, declined: 0, cancelled: 0, completed: 0 });
     const byType = { appointment: counts(), refill: counts() };
     const byProvider = Object.create(null);
+    const byMedicineAvailability = { available: 0, unavailable: 0, notSelected: 0 };
     requests.forEach((request) => {
       const type = byType[request.type];
       type.total += 1;
@@ -235,8 +236,12 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       if (!byProvider[key]) byProvider[key] = counts();
       byProvider[key].total += 1;
       byProvider[key][request.status] += 1;
+      if (request.type === "refill") {
+        const status = request.medicineStatus || "notSelected";
+        byMedicineAvailability[status] += 1;
+      }
     });
-    return { byType, byProvider };
+    return { byType, byProvider, byMedicineAvailability };
   }
 
   function getPatientView() {

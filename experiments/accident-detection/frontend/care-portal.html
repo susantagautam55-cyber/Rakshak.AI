@@ -73,7 +73,14 @@
         </select>
       </label>
       <label>Search providers
-        <input id="provider-search" type="text" maxlength="100" placeholder="Name, location or service">
+        <input id="provider-search" type="text" maxlength="100" placeholder="Name, location, service or fictional medicine">
+      </label>
+      <label>Fictional medicine availability
+        <select id="medicine-status">
+          <option value="">All providers</option>
+          <option value="available">Available</option>
+          <option value="unavailable">Unavailable</option>
+        </select>
       </label>
       <ul id="provider-list" aria-live="polite"></ul>
 

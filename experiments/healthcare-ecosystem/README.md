@@ -170,3 +170,8 @@ When a medicine availability filter is selected, medicine-name searches match on
 ### Request search
 
 Patient and doctor queues support case-insensitive search by request ID, item name or selected fictional medicine name. Search combines with the existing status, type, provider and catalog filters. Notes and request details are not searched. Clearing filters also clears search and restores newest-first ordering.
+
+
+### Workload filtering
+
+Both request views can filter open or closed work. Open includes pending and approved; closed includes declined, cancelled and completed. Workload combines with search and the other filters. Clearing filters resets workload and search as well.

@@ -511,3 +511,18 @@ test("timeline reports truncation only after an intermediate event is removed", 
   assert.equal(denied.truncated, false);
   assert.equal(denied.atCapacity, false);
 });
+
+test("preview capacity counts all requests including terminal states", () => {
+  const store = createCarePortalStore();
+  assert.deepEqual(store.getPatientView().requestCapacity, { used: 1, limit: 20, remaining: 19 });
+  store.cancelRequest("req-1");
+  assert.deepEqual(store.getPatientView().requestCapacity, { used: 1, limit: 20, remaining: 19 });
+  const capacity = store.getPatientView().requestCapacity;
+  capacity.remaining = 999;
+  assert.equal(store.getPatientView().requestCapacity.remaining, 19);
+  for (let i = 0; i < 19; i += 1) {
+    store.submitRequest({ type: "refill", item: "Sample", detail: String(i) });
+  }
+  assert.deepEqual(store.getPatientView().requestCapacity, { used: 20, limit: 20, remaining: 0 });
+  assert.throws(() => store.submitRequest({ type: "refill", item: "Sample", detail: "Extra" }), /Request limit reached/);
+});

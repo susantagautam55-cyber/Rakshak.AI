@@ -680,3 +680,17 @@ test("catalog snapshot filters combine with provider and status", () => {
   assert.deepEqual(filterRequests(requests, { medicine: "available", type: "appointment" }), []);
   assert.throws(() => filterRequests(requests, { medicine: "unknown" }), /Invalid medicine filter/);
 });
+
+test("request next steps reflect lifecycle without changing state", () => {
+  const { getRequestNextStep } = require("./care-portal-store");
+  const store = createCarePortalStore();
+  const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Sample time" });
+  assert.equal(getRequestNextStep(request), "Awaiting simulated review");
+  const approved = store.resolveRequest(request.id, "approved");
+  assert.equal(getRequestNextStep(approved), "Awaiting simulated completion");
+  const completed = store.completeRequest(request.id);
+  assert.equal(getRequestNextStep(completed), "Simulation completed");
+  assert.equal(getRequestNextStep({ status: "cancelled" }), "Cancelled by patient");
+  assert.equal(getRequestNextStep({ status: "declined" }), "Review declined; submit a new request if needed");
+  assert.throws(() => getRequestNextStep({ status: "unknown" }), /Invalid request status/);
+});

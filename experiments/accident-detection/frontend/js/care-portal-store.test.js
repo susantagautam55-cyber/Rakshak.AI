@@ -948,3 +948,17 @@ test("invalid consent updates do not partially change access", () => {
   assert.equal(store.getDoctorView().accessAllowed, false);
   assert.equal(store.getResponderView().accessAllowed, true);
 });
+
+test("directory locations combine with provider and medicine filters", () => {
+  const directory = require("../../../healthcare-ecosystem/provider-directory");
+  const locations = directory.listProviderLocations();
+  assert.deepEqual(locations, ["Demo Ridge", "Demo Valley"]);
+  locations.push("Other");
+  assert.equal(directory.listProviderLocations().length, 2);
+  assert.equal(directory.listProviders({ location: "Demo Valley" }).length, 2);
+  assert.equal(directory.listProviders({ location: "Demo Ridge", medicineStatus: "available" }).length, 1);
+  assert.equal(directory.listProviders({ location: "Demo Valley", medicineStatus: "available" }).length, 0);
+  for (const filters of [null, [], false, "all"]) {
+    assert.throws(() => directory.listProviders(filters), /Invalid provider filters/);
+  }
+});

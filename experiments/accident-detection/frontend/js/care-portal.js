@@ -168,10 +168,7 @@
 
   function renderRequestSummary(element, requests) {
     clearElement(element);
-    const counts = { pending: 0, approved: 0, declined: 0, cancelled: 0, completed: 0 };
-    requests.forEach((request) => {
-      if (Object.hasOwn(counts, request.status)) counts[request.status] += 1;
-    });
+    const counts = window.RakshakCarePortalStore.getQueueCounts(requests);
     element.textContent = `Total: ${requests.length} · Pending: ${counts.pending} · Approved: ${counts.approved} · Completed: ${counts.completed} · Declined: ${counts.declined} · Cancelled: ${counts.cancelled}`;
   }
 
@@ -194,6 +191,7 @@
     renderQueueBreakdown(document.getElementById("patient-queue-breakdown"), view.requestSummary);
     clearElement(patientRequestsList);
     const requests = window.RakshakCarePortalStore.sortRequests(window.RakshakCarePortalStore.filterRequests(view.requests, { status: patientRequestStatus.value, type: patientRequestType.value, provider: patientRequestProvider.value }), patientRequestSort.value);
+    patientRequestSummary.textContent += ` · Showing: ${requests.length}/${view.requests.length}`;
     if (!requests.length) {
       const empty = document.createElement("li");
       empty.textContent = "No requests match these filters.";
@@ -364,6 +362,7 @@
     renderQueueBreakdown(document.getElementById("doctor-queue-breakdown"), view.requestSummary);
     clearElement(doctorRequestsList);
     const requests = window.RakshakCarePortalStore.sortRequests(window.RakshakCarePortalStore.filterRequests(view.requests, { status: doctorRequestStatus.value, type: doctorRequestType.value, provider: doctorRequestProvider.value }), doctorRequestSort.value);
+    if (view.accessAllowed) doctorRequestSummary.textContent += ` · Showing: ${requests.length}/${view.requests.length}`;
     if (!requests.length) {
       const empty = document.createElement("li");
       empty.textContent = view.accessAllowed ? "No requests match these filters." : "Requests are hidden until doctor consent is enabled.";

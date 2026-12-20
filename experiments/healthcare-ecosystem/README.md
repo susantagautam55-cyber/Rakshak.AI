@@ -62,3 +62,7 @@ Search also matches fictional medicine names. The availability filter shows phar
 ## Request timelines
 
 Each simulated request has a timeline of submission, edits, review, cancellation and completion. Patient and consented doctor views can expand the timeline. The latest 50 entries are retained, including the original submission. Timelines reset when the page reloads and do not represent real clinical records.
+
+## Patient request filters
+
+The patient request list can be filtered by provider, including manual entries. Provider, status and type filters work together. Submitting a new request resets the filters so the new request remains visible. Queue totals still cover the full session.

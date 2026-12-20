@@ -184,6 +184,9 @@
     Object.entries(summary.byProvider).forEach(([id, counts]) => {
       const provider = id === "manual" ? null : window.RakshakProviderDirectory.getProvider(id);
       add(provider ? provider.name : "Manual entry", counts);
+      const open = document.createElement("p");
+      open.textContent = `Open requests: ${counts.pending + counts.approved} · Closed: ${counts.declined + counts.cancelled + counts.completed}`;
+      element.appendChild(open);
     });
   }
 

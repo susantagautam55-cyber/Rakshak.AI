@@ -809,3 +809,15 @@ test("appointment workload separates open and closed requests", () => {
   summary.workload.closed = 0;
   assert.equal(store.getPatientView().requestSummary.appointments.workload.closed, 2);
 });
+
+test("refill workload includes the initial sample and tracks review", () => {
+  const store = createCarePortalStore();
+  const initial = store.getPatientView().requestSummary.refillWorkload;
+  assert.deepEqual(initial, { awaitingReview: 1, awaitingCompletion: 0, closed: 0 });
+  store.resolveRequest("req-1", "approved");
+  assert.deepEqual(store.getPatientView().requestSummary.refillWorkload, { awaitingReview: 0, awaitingCompletion: 1, closed: 0 });
+  store.completeRequest("req-1");
+  assert.deepEqual(store.getDoctorView().requestSummary.refillWorkload, { awaitingReview: 0, awaitingCompletion: 0, closed: 1 });
+  store.setConsent({ doctorAccess: false });
+  assert.equal(store.getDoctorView().requestSummary, null);
+});

@@ -50,3 +50,11 @@ A real pilot requires a defined partner and use case, independent clinical and p
 The simulated portal shows request totals by status in the patient and doctor views. The totals cover the full visible queue, not the current filters. A doctor can manually mark an approved appointment or refill request as completed and add an optional follow-up note. This requires doctor consent. Completed requests remain in the history and cannot be completed again.
 
 Completion is a preview status only. It does not book an appointment, dispense medicine, contact a provider or trigger emergency dispatch. The session is in memory and resets on reload.
+
+## Queue breakdown
+
+The portal includes an expandable breakdown by request type and provider, including manual entries. Counts cover the full visible queue, independent of filters. Doctor breakdowns are hidden when doctor consent is disabled. Counts are calculated from the current in-memory requests and are not stored separately.
+
+## Directory search
+
+Search also matches fictional medicine names. The availability filter shows pharmacies with at least one fictional medicine in the selected state. It can be combined with provider type and search. This is a static example, not a live inventory check.

@@ -8,11 +8,20 @@ const providers = [
   { id: "demo-pharmacy-1", isSimulated: true, type: "pharmacy", name: "Demo Community Pharmacy", location: "Demo Ridge", services: ["medicine information"] }
 ];
 
-function listProviders({ type, location } = {}) {
+function listProviders({ type, location, query, medicineStatus } = {}) {
   if (type !== undefined && !PROVIDER_TYPES.includes(type)) throw new Error("Invalid provider type");
   if (location !== undefined && (typeof location !== "string" || !location.trim())) throw new Error("Invalid location");
+  if (query !== undefined && typeof query !== "string") throw new Error("Invalid query");
+  if (medicineStatus !== undefined && !["available", "unavailable"].includes(medicineStatus)) throw new Error("Invalid medicine status");
+  const search = (query || "").trim().toLowerCase();
   return providers
-    .filter(provider => (!type || provider.type === type) && (!location || provider.location === location))
+    .filter(provider => {
+      const medicines = medicineAvailability.filter(item => item.providerId === provider.id);
+      const searchable = [provider.name, provider.location, provider.type, ...provider.services, ...medicines.map(item => item.name)];
+      return (!type || provider.type === type) && (!location || provider.location === location) &&
+        (!medicineStatus || medicines.some(item => item.status === medicineStatus)) &&
+        (!search || searchable.some(value => value.toLowerCase().includes(search)));
+    })
     .map(provider => ({ ...provider, services: [...provider.services] }));
 }
 

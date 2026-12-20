@@ -73,7 +73,14 @@
         </select>
       </label>
       <label>Search providers
-        <input id="provider-search" type="text" maxlength="100" placeholder="Name, location or service">
+        <input id="provider-search" type="text" maxlength="100" placeholder="Name, location, service or fictional medicine">
+      </label>
+      <label>Fictional medicine availability
+        <select id="medicine-status">
+          <option value="">All providers</option>
+          <option value="available">Available</option>
+          <option value="unavailable">Unavailable</option>
+        </select>
       </label>
       <ul id="provider-list" aria-live="polite"></ul>
 
@@ -97,6 +104,7 @@
 
       <h3>My Requests</h3>
       <p id="patient-request-summary" class="clinician-note" aria-live="polite"></p>
+      <details><summary>Request breakdown</summary><div id="patient-queue-breakdown" class="clinician-note"></div></details>
       <label>Request Status
         <select id="patient-request-status">
           <option value="">All statuses</option>
@@ -126,6 +134,7 @@
       <div id="doctor-patient-summary" class="card"></div>
       <h3>Pending &amp; Resolved Requests</h3>
       <p id="doctor-request-summary" class="clinician-note" aria-live="polite"></p>
+      <details><summary>Queue breakdown</summary><div id="doctor-queue-breakdown" class="clinician-note"></div></details>
       <label>Request Status
         <select id="doctor-request-status">
           <option value="">All statuses</option>

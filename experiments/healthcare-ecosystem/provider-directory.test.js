@@ -58,3 +58,14 @@ test("pharmacy availability is fictional and isolated from callers", () => {
   assert.throws(() => listMedicineAvailability("demo-hospital-1"), /Invalid pharmacy/);
   assert.throws(() => listMedicineAvailability("unknown"), /Invalid pharmacy/);
 });
+
+test("directory searches provider and fictional medicine names with combined filters", () => {
+  assert.deepEqual(listProviders({ query: "  medicine a  " }).map(item => item.id), ["demo-pharmacy-1"]);
+  assert.deepEqual(listProviders({ query: "OUTPATIENT" }).map(item => item.id), ["demo-hospital-1"]);
+  assert.deepEqual(listProviders({ query: "medicine", type: "hospital" }), []);
+  assert.deepEqual(listProviders({ medicineStatus: "available" }).map(item => item.id), ["demo-pharmacy-1"]);
+  assert.deepEqual(listProviders({ medicineStatus: "unavailable", location: "Demo Valley" }), []);
+  assert.deepEqual(listProviders({ query: "not found" }), []);
+  assert.throws(() => listProviders({ query: 3 }), /Invalid query/);
+  assert.throws(() => listProviders({ medicineStatus: "unknown" }), /Invalid medicine status/);
+});

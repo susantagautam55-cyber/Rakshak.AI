@@ -210,3 +210,9 @@ The patient preview shows the total number of session audit events, the allowed 
 The retained audit preview separates allowed and denied events by patient, doctor, responder and system actor. Actor counts describe only the retained events, not omitted events.
 
 Request history summaries distinguish consent denial from an empty history. Doctor history access is blocked when doctor consent is disabled; the patient can still view their own simulated history.
+
+### Timeline overview
+
+The request timeline shows the latest retained event and counts of retained actions. Counts describe only the events still in the preview. When the timeline limit is reached, the first event and recent events are kept; intermediate events may be omitted. A denied doctor view returns no timeline entries or action counts.
+
+The timeline and its summary are in memory and reset with the preview. Runtime verification remains paused until the university review.

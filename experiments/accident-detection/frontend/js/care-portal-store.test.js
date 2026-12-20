@@ -921,3 +921,18 @@ test("queue filters reject malformed falsy values", () => {
     assert.equal(filterRequests(requests, { [key]: "" }).length, requests.length);
   }
 });
+
+test("workload filters group request lifecycle states", () => {
+  const store = createCarePortalStore();
+  const a = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" });
+  const b = store.submitRequest({ type: "appointment", item: "Sample", detail: "Afternoon" });
+  store.resolveRequest(a.id, "approved");
+  store.cancelRequest(b.id);
+  const requests = store.getPatientView().requests;
+  assert.equal(filterRequests(requests, { workload: "open" }).length, 2);
+  assert.equal(filterRequests(requests, { workload: "closed" }).length, 1);
+  assert.equal(filterRequests(requests, { workload: "closed", type: "refill" }).length, 0);
+  assert.throws(() => filterRequests(requests, { workload: false }), /Invalid workload/);
+  store.completeRequest(a.id);
+  assert.equal(filterRequests(store.getPatientView().requests, { workload: "closed" }).length, 2);
+});

@@ -184,3 +184,12 @@ The fictional directory can be filtered by location, provider type, search text 
 Request queues can also be sorted by most recent update. Newest and oldest refer to submission time; recently updated uses the last change time. Sorting does not change stored request order.
 
 Consent updates are validated together before either setting changes. Invalid values or unknown fields are rejected.
+
+
+### Queue validation and audit timestamps
+
+Provider queue filters are validated before a doctor view is recorded. Invalid filters do not create a patient-view audit event. The selected provider and queue type cannot be overridden by additional filters.
+
+Both portals show open and closed counts for the filtered results. Simulated triage creation and clearing use one timestamp per action for the event and its audit entry. Clearing an inactive event does not add an audit entry.
+
+These changes remain part of the in-memory preview. Runtime verification is deferred until the planned university review.

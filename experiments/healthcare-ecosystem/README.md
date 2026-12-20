@@ -94,3 +94,9 @@ The patient queue shows remaining request slots. All requests count toward the 2
 ## Queue and accessibility refinements
 
 The queue summary reports full-queue status totals and the number of matching requests after filtering. Patient and clinician tabs support arrow keys, Home and End. The preview audit log retains the most recent 20 events and reports how many older events were omitted. This bounded in-memory log is not a durable audit trail.
+
+## Provider context
+
+The portal uses a shared directory lookup for provider-linked requests. Patient and clinician request cards display the fictional provider name, location and type. Manual requests remain separate from directory-linked requests. Provider lookup returns a copy of the record, including its service list.
+
+Directory information is for the simulated preview only. It does not establish real provider availability, prescription approval or medicine supply.

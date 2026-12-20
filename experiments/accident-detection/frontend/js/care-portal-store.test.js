@@ -166,3 +166,22 @@ test("review notes may be omitted", () => {
   const request = store.submitRequest({ type: "refill", item: "Sample refill", detail: "Sample area" });
   assert.equal(store.resolveRequest(request.id, "approved").clinicianNote, "");
 });
+
+test("patients can cancel pending requests before review", () => {
+  const store = createCarePortalStore(() => "2026-12-20T10:00:00.000Z");
+  const request = store.submitRequest({ type: "appointment", item: "Sample Clinic", detail: "Sample time" });
+  const cancelled = store.cancelRequest(request.id);
+  assert.equal(cancelled.status, "cancelled");
+  assert.equal(store.getPatientView().requests.find(item => item.id === request.id).status, "cancelled");
+  assert.equal(store.getPatientView().auditLog[0].action, "CANCEL_APPOINTMENT");
+  assert.throws(() => store.resolveRequest(request.id, "approved"), /already been reviewed/);
+  assert.throws(() => store.cancelRequest(request.id), /Only pending/);
+});
+
+test("cancellation rejects unknown and resolved requests", () => {
+  const store = createCarePortalStore();
+  assert.throws(() => store.cancelRequest("missing"), /Unknown request/);
+  store.resolveRequest("req-1", "approved");
+  assert.throws(() => store.cancelRequest("req-1"), /Only pending/);
+  assert.equal(store.getPatientView().requests[0].status, "approved");
+});

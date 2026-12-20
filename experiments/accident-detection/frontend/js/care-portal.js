@@ -420,6 +420,13 @@
         li.appendChild(note);
       }
 
+      if (req.followUpNote) {
+        const note = document.createElement("p");
+        note.className = "clinician-note";
+        note.textContent = `Simulated follow-up: ${req.followUpNote}`;
+        li.appendChild(note);
+      }
+
       if (req.status === "approved") {
         const followUpLabel = document.createElement("label");
         followUpLabel.textContent = "Simulated follow-up note (optional)";

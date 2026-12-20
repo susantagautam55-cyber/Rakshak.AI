@@ -32,6 +32,18 @@ function filterRequests(requests, filters = {}) {
   );
 }
 
+function getRequestNextStep(request) {
+  const steps = {
+    pending: "Awaiting simulated review",
+    approved: "Awaiting simulated completion",
+    declined: "Review declined; submit a new request if needed",
+    cancelled: "Cancelled by patient",
+    completed: "Simulation completed"
+  };
+  if (!request || !Object.hasOwn(steps, request.status)) throw new TypeError("Invalid request status");
+  return steps[request.status];
+}
+
 function sortRequests(requests, order = "newest") {
   if (!Array.isArray(requests)) throw new TypeError("Requests must be an array");
   if (order !== "newest" && order !== "oldest") throw new TypeError("Invalid request order");
@@ -420,5 +432,5 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   });
 }
 
-return Object.freeze({ createCarePortalStore, filterRequests, sortRequests, getQueueCounts });
+return Object.freeze({ createCarePortalStore, filterRequests, sortRequests, getQueueCounts, getRequestNextStep });
 }));

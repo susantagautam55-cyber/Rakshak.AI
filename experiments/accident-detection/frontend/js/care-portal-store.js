@@ -218,6 +218,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       },
       consent: { ...state.consent },
       triageEvent: state.triageEvent ? { ...state.triageEvent } : null,
+      requestCapacity: { used: state.requests.length, limit: MAX_REQUESTS, remaining: MAX_REQUESTS - state.requests.length },
       requestSummary: summarizeRequests(state.requests),
       requests: state.requests.map((req) => ({ ...req })),
       auditLog: state.auditLog.map((entry) => ({ ...entry })),

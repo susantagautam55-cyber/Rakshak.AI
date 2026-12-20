@@ -4,6 +4,18 @@
   const store = window.RakshakCarePortalStore.createCarePortalStore();
   let activeRole = "patient";
   let selectedProviderId = null;
+  const medicineSelection = document.getElementById("medicine-selection");
+  const medicineLabel = document.getElementById("medicine-selection-label");
+
+  function resetMedicineSelection() {
+    medicineSelection.replaceChildren();
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "No catalog item selected";
+    medicineSelection.appendChild(option);
+    medicineLabel.hidden = true;
+  }
+
 
   const tabButtons = {
     patient: document.getElementById("tab-patient"),
@@ -116,9 +128,17 @@
         requestType.value = provider.type === "pharmacy" ? "refill" : "appointment";
         requestItem.value = provider.name;
         selectedProviderId = provider.id;
+        resetMedicineSelection();
         clearProviderSelection.disabled = false;
         if (provider.type === "pharmacy") {
           const summary = window.RakshakProviderDirectory.getPharmacySummary(provider.id);
+          medicineLabel.hidden = false;
+          summary.medicines.forEach(medicine => {
+            const option = document.createElement("option");
+            option.value = medicine.id;
+            option.textContent = `${medicine.name} (${medicine.status}, fictional)`;
+            medicineSelection.appendChild(option);
+          });
           providerSelectionStatus.textContent = `Selected: ${provider.name}. Fictional catalog: ${summary.available} available, ${summary.unavailable} unavailable. Enter request details below; availability is not approval.`;
         } else {
           providerSelectionStatus.textContent = `Selected: ${provider.name}. Enter the request details below.`;
@@ -237,6 +257,11 @@
       timestamp.className = "clinician-note";
       timestamp.textContent = `Submitted: ${req.createdAt}${req.reviewedAt ? ` · Reviewed: ${req.reviewedAt}` : ""}${req.completedAt ? ` · Completed: ${req.completedAt}` : ""}${req.status === "cancelled" ? ` · Cancelled: ${req.updatedAt}` : ""}`;
       li.appendChild(timestamp);
+      if (req.medicineName) {
+        const medicine = document.createElement("p");
+        medicine.textContent = `Fictional catalog: ${req.medicineName} · ${req.medicineStatus} at submission (not approval).`;
+        li.appendChild(medicine);
+      }
       if (req.providerId) {
         const provider = document.createElement("p");
         const entry = window.RakshakProviderDirectory.getProvider(req.providerId);
@@ -404,6 +429,11 @@
       timestamp.className = "clinician-note";
       timestamp.textContent = `Submitted: ${req.createdAt}${req.reviewedAt ? ` · Reviewed: ${req.reviewedAt}` : ""}${req.completedAt ? ` · Completed: ${req.completedAt}` : ""}${req.status === "cancelled" ? ` · Cancelled: ${req.updatedAt}` : ""}`;
       li.appendChild(timestamp);
+      if (req.medicineName) {
+        const medicine = document.createElement("p");
+        medicine.textContent = `Fictional catalog: ${req.medicineName} · ${req.medicineStatus} at submission (not approval).`;
+        li.appendChild(medicine);
+      }
       if (req.providerId) {
         const provider = document.createElement("p");
         const entry = window.RakshakProviderDirectory.getProvider(req.providerId);
@@ -615,12 +645,14 @@
         item,
         detail,
         providerId: selectedProviderId,
+        medicineId: medicineSelection.value || null,
       });
     } catch (error) {
       providerSelectionStatus.textContent = error.message;
       return;
     }
     selectedProviderId = null;
+    resetMedicineSelection();
     clearProviderSelection.disabled = true;
     patientRequestStatus.value = "";
     patientRequestType.value = "";
@@ -633,6 +665,7 @@
 
   clearProviderSelection.addEventListener("click", () => {
     selectedProviderId = null;
+    resetMedicineSelection();
     clearProviderSelection.disabled = true;
     providerSelectionStatus.textContent = "Provider selection cleared. The item remains as a manual entry.";
     requestItem.focus();
@@ -640,12 +673,14 @@
 
   requestItem.addEventListener("input", () => {
     selectedProviderId = null;
+    resetMedicineSelection();
     clearProviderSelection.disabled = true;
     providerSelectionStatus.textContent = "Manual request entry.";
   });
 
   requestType.addEventListener("change", () => {
     selectedProviderId = null;
+    resetMedicineSelection();
     clearProviderSelection.disabled = true;
     providerSelectionStatus.textContent = "Request type changed. Check the item before submitting.";
   });

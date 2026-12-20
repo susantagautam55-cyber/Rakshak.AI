@@ -40,7 +40,9 @@
   const requestItem = document.getElementById("request-item");
   const requestDetail = document.getElementById("request-detail");
   const patientRequestsList = document.getElementById("patient-requests-list");
+  const patientRequestMedicine = document.getElementById("patient-request-medicine");
   const patientRequestSort = document.getElementById("patient-request-sort");
+  const doctorRequestMedicine = document.getElementById("doctor-request-medicine");
   const doctorRequestSort = document.getElementById("doctor-request-sort");
   const patientRequestStatus = document.getElementById("patient-request-status");
   const patientRequestType = document.getElementById("patient-request-type");
@@ -222,7 +224,7 @@
     requestForm.querySelector('button[type="submit"]').disabled = view.requestCapacity.remaining === 0;
     renderQueueBreakdown(document.getElementById("patient-queue-breakdown"), view.requestSummary);
     clearElement(patientRequestsList);
-    const requests = window.RakshakCarePortalStore.sortRequests(window.RakshakCarePortalStore.filterRequests(view.requests, { status: patientRequestStatus.value, type: patientRequestType.value, provider: patientRequestProvider.value }), patientRequestSort.value);
+    const requests = window.RakshakCarePortalStore.sortRequests(window.RakshakCarePortalStore.filterRequests(view.requests, { status: patientRequestStatus.value, type: patientRequestType.value, provider: patientRequestProvider.value, medicine: patientRequestMedicine.value }), patientRequestSort.value);
     patientRequestSummary.textContent += ` · Showing: ${requests.length}/${view.requests.length}`;
     if (!requests.length) {
       const empty = document.createElement("li");
@@ -406,7 +408,7 @@
     }
     renderQueueBreakdown(document.getElementById("doctor-queue-breakdown"), view.requestSummary);
     clearElement(doctorRequestsList);
-    const requests = window.RakshakCarePortalStore.sortRequests(window.RakshakCarePortalStore.filterRequests(view.requests, { status: doctorRequestStatus.value, type: doctorRequestType.value, provider: doctorRequestProvider.value }), doctorRequestSort.value);
+    const requests = window.RakshakCarePortalStore.sortRequests(window.RakshakCarePortalStore.filterRequests(view.requests, { status: doctorRequestStatus.value, type: doctorRequestType.value, provider: doctorRequestProvider.value, medicine: doctorRequestMedicine.value }), doctorRequestSort.value);
     if (view.accessAllowed) doctorRequestSummary.textContent += ` · Showing: ${requests.length}/${view.requests.length}`;
     if (!requests.length) {
       const empty = document.createElement("li");
@@ -661,6 +663,7 @@
     patientRequestStatus.value = "";
     patientRequestType.value = "";
     patientRequestProvider.value = "";
+    patientRequestMedicine.value = "";
     requestItem.value = "";
     requestDetail.value = "";
     providerSelectionStatus.textContent = "Request submitted. All request types and statuses are now visible below.";
@@ -689,7 +692,9 @@
     providerSelectionStatus.textContent = "Request type changed. Check the item before submitting.";
   });
 
+  patientRequestMedicine.addEventListener("change", renderPatientPanel);
   patientRequestSort.addEventListener("change", renderPatientPanel);
+  doctorRequestMedicine.addEventListener("change", renderDoctorPanel);
   doctorRequestSort.addEventListener("change", renderDoctorPanel);
   patientRequestStatus.addEventListener("change", renderPatientPanel);
   patientRequestType.addEventListener("change", renderPatientPanel);
@@ -698,6 +703,7 @@
     patientRequestStatus.value = "";
     patientRequestType.value = "";
     patientRequestProvider.value = "";
+    patientRequestMedicine.value = "";
     patientRequestSort.value = "newest";
     renderPatientPanel();
   });
@@ -705,6 +711,7 @@
     doctorRequestStatus.value = "";
     doctorRequestType.value = "";
     doctorRequestProvider.value = "";
+    doctorRequestMedicine.value = "";
     doctorRequestSort.value = "newest";
     renderDoctorPanel();
   });

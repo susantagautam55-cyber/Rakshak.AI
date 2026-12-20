@@ -98,14 +98,16 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   }
 
   function setConsent(updates) {
-    if (typeof updates?.doctorAccess === "boolean" && updates.doctorAccess !== state.consent.doctorAccess) {
-      state.consent.doctorAccess = updates.doctorAccess;
-      recordAudit("patient", `SET_DOCTOR_CONSENT_${updates.doctorAccess ? "ON" : "OFF"}`, true);
-    }
-    if (typeof updates?.responderAccess === "boolean" && updates.responderAccess !== state.consent.responderAccess) {
-      state.consent.responderAccess = updates.responderAccess;
-      recordAudit("patient", `SET_RESPONDER_CONSENT_${updates.responderAccess ? "ON" : "OFF"}`, true);
-    }
+    const changes = ["doctorAccess", "responderAccess"].filter(
+      key => typeof updates?.[key] === "boolean" && updates[key] !== state.consent[key]
+    );
+    if (!changes.length) return { ...state.consent };
+    const timestamp = now();
+    changes.forEach(key => {
+      state.consent[key] = updates[key];
+      const role = key === "doctorAccess" ? "DOCTOR" : "RESPONDER";
+      recordAudit("patient", `SET_${role}_CONSENT_${updates[key] ? "ON" : "OFF"}`, true, timestamp);
+    });
     return { ...state.consent };
   }
 

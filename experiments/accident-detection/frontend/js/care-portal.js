@@ -226,6 +226,8 @@
     clearElement(patientRequestsList);
     const requests = window.RakshakCarePortalStore.sortRequests(window.RakshakCarePortalStore.filterRequests(view.requests, { status: patientRequestStatus.value, type: patientRequestType.value, provider: patientRequestProvider.value, medicine: patientRequestMedicine.value }), patientRequestSort.value);
     patientRequestSummary.textContent += ` · Showing: ${requests.length}/${view.requests.length}`;
+    const patientCounts = window.RakshakCarePortalStore.getQueueCounts(requests);
+    patientRequestSummary.textContent += ` · Filtered pending: ${patientCounts.pending} · Filtered approved: ${patientCounts.approved}`;
     if (!requests.length) {
       const empty = document.createElement("li");
       empty.textContent = "No requests match these filters.";
@@ -413,7 +415,10 @@
     renderQueueBreakdown(document.getElementById("doctor-queue-breakdown"), view.requestSummary);
     clearElement(doctorRequestsList);
     const requests = window.RakshakCarePortalStore.sortRequests(window.RakshakCarePortalStore.filterRequests(view.requests, { status: doctorRequestStatus.value, type: doctorRequestType.value, provider: doctorRequestProvider.value, medicine: doctorRequestMedicine.value }), doctorRequestSort.value);
-    if (view.accessAllowed) doctorRequestSummary.textContent += ` · Showing: ${requests.length}/${view.requests.length}`;
+    if (view.accessAllowed) {
+      const counts = window.RakshakCarePortalStore.getQueueCounts(requests);
+      doctorRequestSummary.textContent += ` · Showing: ${requests.length}/${view.requests.length} · Filtered pending: ${counts.pending} · Filtered approved: ${counts.approved}`;
+    }
     if (!requests.length) {
       const empty = document.createElement("li");
       empty.textContent = view.accessAllowed ? "No requests match these filters." : "Requests are hidden until doctor consent is enabled.";

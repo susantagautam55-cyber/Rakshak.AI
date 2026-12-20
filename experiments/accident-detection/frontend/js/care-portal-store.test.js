@@ -714,3 +714,19 @@ test("provider queues combine filters and respect doctor consent", () => {
   store.setConsent({ doctorAccess: false });
   assert.deepEqual(store.getProviderQueue("demo-pharmacy-1"), { accessAllowed: false, requests: [], counts: null });
 });
+
+test("appointment time edits preserve provider and cannot change reviewed requests", () => {
+  const store = createCarePortalStore();
+  const request = store.submitRequest({
+    type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning"
+  });
+  const updated = store.updateAppointmentTime(request.id, "Afternoon");
+  assert.equal(updated.detail, "Afternoon");
+  assert.equal(updated.providerId, request.providerId);
+  assert.equal(updated.status, "pending");
+  assert.equal(store.getRequestHistory(request.id, "patient").at(-1).action, "updated");
+  store.resolveRequest(request.id, "approved");
+  assert.throws(() => store.updateAppointmentTime(request.id, "Evening"), /Only pending appointments/);
+  assert.throws(() => store.updateAppointmentTime("req-1", "Evening"), /Only pending appointments/);
+  assert.equal(store.getPatientView().requests.find(entry => entry.id === request.id).detail, "Afternoon");
+});

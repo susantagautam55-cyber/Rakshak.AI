@@ -187,6 +187,10 @@
       const open = document.createElement("p");
       open.textContent = `Open requests: ${counts.pending + counts.approved} · Closed: ${counts.declined + counts.cancelled + counts.completed}`;
       element.appendChild(open);
+      const types = summary.byProviderType[id];
+      const breakdown = document.createElement("p");
+      breakdown.textContent = `Appointments: ${types.appointment.total} · Refills: ${types.refill.total}`;
+      element.appendChild(breakdown);
     });
   }
 

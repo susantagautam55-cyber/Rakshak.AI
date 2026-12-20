@@ -28,6 +28,8 @@
   const requestItem = document.getElementById("request-item");
   const requestDetail = document.getElementById("request-detail");
   const patientRequestsList = document.getElementById("patient-requests-list");
+  const patientRequestSort = document.getElementById("patient-request-sort");
+  const doctorRequestSort = document.getElementById("doctor-request-sort");
   const patientRequestStatus = document.getElementById("patient-request-status");
   const patientRequestType = document.getElementById("patient-request-type");
   const patientRequestProvider = document.getElementById("patient-request-provider");
@@ -120,6 +122,14 @@
     });
   }
 
+  function sortRequests(requests, order) {
+    return requests.slice().sort((a, b) => {
+      const difference = Date.parse(a.createdAt) - Date.parse(b.createdAt);
+      const tie = Number(a.id.slice(4)) - Number(b.id.slice(4));
+      return (difference || tie) * (order === "oldest" ? 1 : -1);
+    });
+  }
+
   function renderQueueBreakdown(element, summary) {
     clearElement(element);
     if (!summary) {
@@ -183,7 +193,7 @@
     renderRequestSummary(patientRequestSummary, view.requests);
     renderQueueBreakdown(document.getElementById("patient-queue-breakdown"), view.requestSummary);
     clearElement(patientRequestsList);
-    const requests = view.requests.filter(req => (!patientRequestStatus.value || req.status === patientRequestStatus.value) && (!patientRequestType.value || req.type === patientRequestType.value) && (!patientRequestProvider.value || (patientRequestProvider.value === "manual" ? !req.providerId : req.providerId === patientRequestProvider.value)));
+    const requests = sortRequests(view.requests.filter(req => (!patientRequestStatus.value || req.status === patientRequestStatus.value) && (!patientRequestType.value || req.type === patientRequestType.value) && (!patientRequestProvider.value || (patientRequestProvider.value === "manual" ? !req.providerId : req.providerId === patientRequestProvider.value))), patientRequestSort.value);
     if (!requests.length) {
       const empty = document.createElement("li");
       empty.textContent = "No requests match these filters.";
@@ -360,7 +370,7 @@
     }
     renderQueueBreakdown(document.getElementById("doctor-queue-breakdown"), view.requestSummary);
     clearElement(doctorRequestsList);
-    const requests = view.requests.filter(req => (!doctorRequestStatus.value || req.status === doctorRequestStatus.value) && (!doctorRequestType.value || req.type === doctorRequestType.value) && ( !doctorRequestProvider.value || (doctorRequestProvider.value === "manual" ? !req.providerId : req.providerId === doctorRequestProvider.value)));
+    const requests = sortRequests(view.requests.filter(req => (!doctorRequestStatus.value || req.status === doctorRequestStatus.value) && (!doctorRequestType.value || req.type === doctorRequestType.value) && ( !doctorRequestProvider.value || (doctorRequestProvider.value === "manual" ? !req.providerId : req.providerId === doctorRequestProvider.value))), doctorRequestSort.value);
     if (!requests.length) {
       const empty = document.createElement("li");
       empty.textContent = view.accessAllowed ? "No requests match these filters." : "Requests are hidden until doctor consent is enabled.";
@@ -602,6 +612,8 @@
     providerSelectionStatus.textContent = "Request type changed. Check the item before submitting.";
   });
 
+  patientRequestSort.addEventListener("change", renderPatientPanel);
+  doctorRequestSort.addEventListener("change", renderDoctorPanel);
   patientRequestStatus.addEventListener("change", renderPatientPanel);
   patientRequestType.addEventListener("change", renderPatientPanel);
   patientRequestProvider.addEventListener("change", renderPatientPanel);
@@ -609,12 +621,14 @@
     patientRequestStatus.value = "";
     patientRequestType.value = "";
     patientRequestProvider.value = "";
+    patientRequestSort.value = "newest";
     renderPatientPanel();
   });
   document.getElementById("doctor-clear-filters").addEventListener("click", () => {
     doctorRequestStatus.value = "";
     doctorRequestType.value = "";
     doctorRequestProvider.value = "";
+    doctorRequestSort.value = "newest";
     renderDoctorPanel();
   });
   doctorRequestStatus.addEventListener("change", renderDoctorPanel);

@@ -129,6 +129,13 @@
           <option value="refill">Medicine refill</option>
         </select>
       </label>
+      <label>Request Provider
+        <select id="patient-request-provider">
+          <option value="">All providers</option>
+          <option value="manual">Manual entry</option>
+        </select>
+      </label>
+      <button id="patient-clear-filters" class="btn-secondary" type="button">Clear request filters</button>
       <ul id="patient-requests-list"></ul>
 
       <h3>Access Audit Log</h3>
@@ -165,6 +172,7 @@
           <option value="manual">Manual entry</option>
         </select>
       </label>
+      <button id="doctor-clear-filters" class="btn-secondary" type="button">Clear request filters</button>
       <ul id="doctor-requests-list"></ul>
     </section>
 

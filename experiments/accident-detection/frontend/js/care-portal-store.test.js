@@ -1113,3 +1113,16 @@ test("retained audit actor counts reconcile with outcome totals", () => {
   summary.byActor.doctor.denied = 0;
   assert.equal(store.getPatientView().auditSummary.byActor.doctor.denied, 1);
 });
+
+test("history summary explicitly reports consent denial", () => {
+  const store = createCarePortalStore();
+  assert.equal(store.getRequestHistorySummary("req-1", "doctor").accessAllowed, true);
+  store.setConsent({ doctorAccess: false });
+  const denied = store.getRequestHistorySummary("req-1", "doctor");
+  assert.equal(denied.accessAllowed, false);
+  assert.deepEqual(denied.entries, []);
+  assert.equal(denied.truncated, false);
+  assert.equal(store.getRequestHistorySummary("req-1", "patient").accessAllowed, true);
+  store.setConsent({ doctorAccess: true });
+  assert.equal(store.getRequestHistorySummary("req-1", "doctor").entries.length, 1);
+});

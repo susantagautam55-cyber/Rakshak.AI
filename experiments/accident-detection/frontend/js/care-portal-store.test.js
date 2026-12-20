@@ -396,3 +396,15 @@ test("sample request uses the manual provider bucket", () => {
   assert.equal(store.getPatientView().requests[0].providerId, null);
   assert.equal(store.getPatientView().requestSummary.byProvider.manual.total, 1);
 });
+
+test("completion preserves the original review timestamp", () => {
+  let tick = 0;
+  const store = createCarePortalStore(() => String(++tick));
+  const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" });
+  const reviewed = store.resolveRequest(request.id, "approved", "Reviewed");
+  const completed = store.completeRequest(request.id, "Finished");
+  assert.equal(completed.reviewedAt, reviewed.updatedAt);
+  assert.equal(completed.completedAt, completed.updatedAt);
+  assert.notEqual(completed.reviewedAt, completed.completedAt);
+  assert.equal(store.getPatientView().requests.find(item => item.id === request.id).reviewedAt, reviewed.updatedAt);
+});

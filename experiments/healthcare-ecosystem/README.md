@@ -220,3 +220,9 @@ The timeline and its summary are in memory and reset with the preview. Runtime v
 Timeline summaries also report the number of omitted intermediate events. The first event and the latest 49 events are retained when the 50-entry limit is exceeded. Action counts cover retained entries only. A denied doctor view does not disclose omitted counts.
 
 Regression cases cover timeline summaries, returned-data isolation and retention. These cases have been added but are not yet run; runtime verification is paused until the university review.
+
+### Strict filter validation
+
+Request queues and the provider directory reject unknown filter names instead of silently ignoring misspelled filters. Both interfaces also require plain filter objects, preventing inherited values from changing a query unexpectedly. Supported filters continue to combine as documented.
+
+Regression cases have been added for unknown and inherited filter values. They have not been executed; runtime verification remains paused for the planned university review.

@@ -48,7 +48,7 @@ async function loadPatientSummary() {
       makeLine("Patient", p.display_name),
       makeLine("Blood group", p.blood_group || "Not set"),
       makeLine("Critical allergies", (p.critical_allergies || []).join(", ") || "None"),
-      makeLine("Emergency contact", "Masked in doctor view (server-enforced)")
+      makeLine("Emergency contact", "Available in consented summary")
     ]);
   } catch (err) {
     if (simToggle) simToggle.checked = false;
@@ -87,10 +87,10 @@ async function loadOrders() {
 
       const decide = async (decision) => {
         try {
-          await apiRequest(`/medicine-orders/${encodeURIComponent(ord.id)}/doctor-decision`, {
+          await apiRequest(`/medicine-orders/${encodeURIComponent(ord.id)}/decision`, {
             method: "PATCH",
             body: JSON.stringify({
-              decision,
+              status: decision,
               doctor_note: noteInput.value.trim()
             })
           });
@@ -179,7 +179,7 @@ async function loadAppointments() {
 
 async function loadAuditLog() {
   const list = document.getElementById("auditLogList");
-  const logs = await apiRequest("/audit-logs/me");
+  const logs = await apiRequest("/audit-logs");
   if (!logs.length) {
     list.textContent = "No actions logged yet.";
     return;
@@ -198,7 +198,7 @@ async function loadAuditLog() {
 (async () => {
   currentUser = await requireSessionRole("doctor");
   if (!currentUser) return;
-  document.getElementById("doctorIdentity").textContent = currentUser.displayName;
+  document.getElementById("doctorIdentity").textContent = currentUser.display_name;
   addLogoutButton();
   await Promise.all([
     loadPatientSummary(),

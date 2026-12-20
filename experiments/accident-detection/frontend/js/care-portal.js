@@ -339,7 +339,7 @@
         field.value = requestDrafts.has(req.id) ? requestDrafts.get(req.id) : req.detail;
         field.addEventListener("input", () => requestDrafts.set(req.id, field.value));
         field.setAttribute("aria-label", "Updated request details");
-        field.hidden = true;
+        field.hidden = !requestDrafts.has(req.id);
         const message = document.createElement("p");
         message.className = "clinician-note";
         message.setAttribute("aria-live", "polite");
@@ -347,8 +347,10 @@
         save.type = "button";
         save.className = "btn-secondary";
         save.textContent = "Save update";
-        save.hidden = true;
+        save.hidden = !requestDrafts.has(req.id);
+        edit.hidden = requestDrafts.has(req.id);
         edit.addEventListener("click", () => {
+          requestDrafts.set(req.id, field.value);
           field.hidden = false;
           save.hidden = false;
           edit.hidden = true;
@@ -371,7 +373,7 @@
         discard.type = "button";
         discard.className = "btn-secondary";
         discard.textContent = "Discard edit";
-        discard.hidden = true;
+        discard.hidden = !requestDrafts.has(req.id);
         edit.addEventListener("click", () => {
           discard.hidden = false;
         });

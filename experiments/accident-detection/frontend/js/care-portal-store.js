@@ -351,6 +351,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   }
 
   function getAppointmentQueue(providerId, filters = {}) {
+    if (!filters || typeof filters !== "object" || Array.isArray(filters)) throw new TypeError("Invalid request filters");
     if (providerId !== "manual") {
       const provider = directory.getProvider(providerId);
       if (!provider || provider.type === "pharmacy") throw new TypeError("Appointment provider required");

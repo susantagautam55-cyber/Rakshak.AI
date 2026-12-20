@@ -114,7 +114,12 @@
         requestType.value = provider.type === "pharmacy" ? "refill" : "appointment";
         requestItem.value = provider.name;
         selectedProviderId = provider.id;
-        providerSelectionStatus.textContent = `Selected: ${provider.name}. Enter the request details below.`;
+        if (provider.type === "pharmacy") {
+          const summary = window.RakshakProviderDirectory.getPharmacySummary(provider.id);
+          providerSelectionStatus.textContent = `Selected: ${provider.name}. Fictional catalog: ${summary.available} available, ${summary.unavailable} unavailable. Enter request details below; availability is not approval.`;
+        } else {
+          providerSelectionStatus.textContent = `Selected: ${provider.name}. Enter the request details below.`;
+        }
         requestDetail.focus();
       });
       item.appendChild(selectButton);
@@ -136,7 +141,7 @@
     add("Appointments", summary.byType.appointment);
     add("Medicine refills", summary.byType.refill);
     Object.entries(summary.byProvider).forEach(([id, counts]) => {
-      const provider = window.RakshakProviderDirectory.listProviders().find(item => item.id === id);
+      const provider = id === "manual" ? null : window.RakshakProviderDirectory.getProvider(id);
       add(provider ? provider.name : "Manual entry", counts);
     });
   }

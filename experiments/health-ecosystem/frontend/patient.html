@@ -31,6 +31,20 @@
       <section class="card">
         <h2>My Summary &amp; Consent</h2>
         <div id="profileSummary" class="muted"></div>
+        <form id="profileForm">
+          <label for="profileBloodGroup">Blood group</label>
+          <select id="profileBloodGroup">
+            <option value="">Not set</option>
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+          </select>
+          <label for="profileAllergies">Critical allergies (comma separated)</label>
+          <input id="profileAllergies" maxlength="720" type="text">
+          <label for="profileContact">Emergency contact (fictional)</label>
+          <input id="profileContact" maxlength="120" type="text">
+          <button type="submit">Save Demo Profile</button>
+          <p class="notice" id="profileNotice" role="status"></p>
+        </form>
         <div class="toggle-row">
           <span>Allow doctor access to summary</span>
           <input type="checkbox" id="consentDoctor">

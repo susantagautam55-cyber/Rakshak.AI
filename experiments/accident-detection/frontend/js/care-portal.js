@@ -204,6 +204,12 @@
 
       li.appendChild(header);
       li.appendChild(detail);
+      if (req.clinicianNote) {
+        const review = document.createElement("p");
+        review.className = "clinician-note";
+        review.textContent = `Review note: ${req.clinicianNote}`;
+        li.appendChild(review);
+      }
       if (req.followUpNote) {
         const followUp = document.createElement("p");
         followUp.className = "clinician-note";

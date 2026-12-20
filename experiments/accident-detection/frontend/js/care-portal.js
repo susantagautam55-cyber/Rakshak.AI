@@ -57,6 +57,7 @@
   const patientRequestSummary = document.getElementById("patient-request-summary");
   const doctorRequestSummary = document.getElementById("doctor-request-summary");
   const auditLogList = document.getElementById("audit-log-list");
+  const providerLocation = document.getElementById("provider-location");
   const providerType = document.getElementById("provider-type");
   const providerSearch = document.getElementById("provider-search");
   const medicineStatus = document.getElementById("medicine-status");
@@ -89,6 +90,7 @@
   function renderProviderDirectory() {
     clearElement(providerList);
     const filters = {};
+    if (providerLocation.value) filters.location = providerLocation.value;
     if (providerType.value) filters.type = providerType.value;
     if (providerSearch.value.trim()) filters.query = providerSearch.value.trim();
     if (medicineStatus.value) filters.medicineStatus = medicineStatus.value;
@@ -802,14 +804,22 @@
     patientRequestProvider.appendChild(patientOption);
   });
   document.getElementById("provider-clear-filters").addEventListener("click", () => {
+    providerLocation.value = "";
     providerType.value = "";
     providerSearch.value = "";
     medicineStatus.value = "";
     renderProviderDirectory();
   });
   medicineStatus.addEventListener("change", renderProviderDirectory);
+  providerLocation.addEventListener("change", renderProviderDirectory);
   providerType.addEventListener("change", renderProviderDirectory);
   providerSearch.addEventListener("input", renderProviderDirectory);
+  window.RakshakProviderDirectory.listProviderLocations().forEach(location => {
+    const option = document.createElement("option");
+    option.value = location;
+    option.textContent = location;
+    providerLocation.appendChild(option);
+  });
   renderProviderDirectory();
   renderActiveRole();
 }());

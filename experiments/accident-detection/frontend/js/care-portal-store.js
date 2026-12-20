@@ -40,6 +40,16 @@ function sortRequests(requests, order = "newest") {
   });
 }
 
+function getQueueCounts(requests) {
+  if (!Array.isArray(requests)) throw new TypeError("Requests must be an array");
+  const counts = { total: requests.length, pending: 0, approved: 0, declined: 0, cancelled: 0, completed: 0 };
+  requests.forEach(request => {
+    if (!Object.hasOwn(counts, request.status) || request.status === "total") throw new TypeError("Invalid request status");
+    counts[request.status] += 1;
+  });
+  return counts;
+}
+
 function createCarePortalStore(now = () => new Date().toISOString()) {
   const state = {
     is_simulated: true,
@@ -389,5 +399,5 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   });
 }
 
-return Object.freeze({ createCarePortalStore, filterRequests, sortRequests });
+return Object.freeze({ createCarePortalStore, filterRequests, sortRequests, getQueueCounts });
 }));

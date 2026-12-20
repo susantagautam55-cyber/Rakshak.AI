@@ -136,6 +136,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   function getRequestHistorySummary(requestId, role) {
     const entries = getRequestHistory(requestId, role);
     return {
+      accessAllowed: role !== "doctor" || state.consent.doctorAccess === true,
       entries,
       atCapacity: entries.length === MAX_HISTORY_ENTRIES,
       truncated: entries.length > 0 && truncatedHistories.has(requestId),

@@ -31,6 +31,7 @@
   const patientRequestType = document.getElementById("patient-request-type");
   const doctorRequestStatus = document.getElementById("doctor-request-status");
   const doctorRequestType = document.getElementById("doctor-request-type");
+  const doctorRequestProvider = document.getElementById("doctor-request-provider");
   const auditLogList = document.getElementById("audit-log-list");
   const providerType = document.getElementById("provider-type");
   const providerList = document.getElementById("provider-list");
@@ -196,7 +197,7 @@
     }
 
     clearElement(doctorRequestsList);
-    const requests = view.requests.filter(req => (!doctorRequestStatus.value || req.status === doctorRequestStatus.value) && (!doctorRequestType.value || req.type === doctorRequestType.value));
+    const requests = view.requests.filter(req => (!doctorRequestStatus.value || req.status === doctorRequestStatus.value) && (!doctorRequestType.value || req.type === doctorRequestType.value) && ( !doctorRequestProvider.value || (doctorRequestProvider.value === "manual" ? !req.providerId : req.providerId === doctorRequestProvider.value)));
     if (!requests.length) {
       const empty = document.createElement("li");
       empty.textContent = view.accessAllowed ? "No requests match these filters." : "Requests are hidden until doctor consent is enabled.";
@@ -415,6 +416,13 @@
   patientRequestType.addEventListener("change", renderPatientPanel);
   doctorRequestStatus.addEventListener("change", renderDoctorPanel);
   doctorRequestType.addEventListener("change", renderDoctorPanel);
+  doctorRequestProvider.addEventListener("change", renderDoctorPanel);
+  window.RakshakProviderDirectory.listProviders().forEach((provider) => {
+    const option = document.createElement("option");
+    option.value = provider.id;
+    option.textContent = provider.name;
+    doctorRequestProvider.appendChild(option);
+  });
   providerType.addEventListener("change", renderProviderDirectory);
   renderProviderDirectory();
   renderActiveRole();

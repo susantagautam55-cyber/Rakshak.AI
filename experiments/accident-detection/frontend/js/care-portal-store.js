@@ -300,6 +300,16 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     };
   }
 
+  function getProviderQueue(providerId, filters = {}) {
+    if (typeof providerId !== "string" || !providerId) throw new TypeError("Provider ID is required");
+    if (providerId !== "manual" && !directory.getProvider(providerId)) throw new TypeError("Unknown provider");
+    if (!filters || typeof filters !== "object" || Array.isArray(filters)) throw new TypeError("Invalid request filters");
+    const view = getDoctorView();
+    if (!view.accessAllowed) return { accessAllowed: false, requests: [], counts: null };
+    const requests = filterRequests(view.requests, { ...filters, provider: providerId });
+    return { accessAllowed: true, requests, counts: getQueueCounts(requests) };
+  }
+
   function getResponderView() {
     const allowed = state.consent.responderAccess === true;
     recordAudit("responder", "VIEW_EMERGENCY_CARD", allowed);
@@ -419,6 +429,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     completeRequest,
     clearSimulatedTriage,
     getDoctorView,
+    getProviderQueue,
     getRequestHistory,
     getRequestHistorySummary,
     getPatientView,

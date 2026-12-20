@@ -193,3 +193,10 @@ Provider queue filters are validated before a doctor view is recorded. Invalid f
 Both portals show open and closed counts for the filtered results. Simulated triage creation and clearing use one timestamp per action for the event and its audit entry. Clearing an inactive event does not add an audit entry.
 
 These changes remain part of the in-memory preview. Runtime verification is deferred until the planned university review.
+
+
+### Session drafts
+
+Request cards show their reference ID and last update time. Patient detail edits and clinician review or follow-up notes are kept in memory while changing queue filters. Saving, discarding or cancelling a patient edit clears its draft. Clinician drafts are cleared when doctor consent is disabled.
+
+Drafts are not persisted across page reloads and are not submitted until the corresponding action is taken. The preview remains fictional and does not contact providers.

@@ -251,9 +251,27 @@
             message.textContent = error.message;
           }
         });
+        const discard = document.createElement("button");
+        discard.type = "button";
+        discard.className = "btn-secondary";
+        discard.textContent = "Discard edit";
+        discard.hidden = true;
+        edit.addEventListener("click", () => {
+          discard.hidden = false;
+        });
+        discard.addEventListener("click", () => {
+          field.value = req.detail;
+          field.hidden = true;
+          save.hidden = true;
+          discard.hidden = true;
+          edit.hidden = false;
+          message.textContent = "";
+          edit.focus();
+        });
         li.appendChild(edit);
         li.appendChild(field);
         li.appendChild(save);
+        li.appendChild(discard);
         li.appendChild(message);
       }
 

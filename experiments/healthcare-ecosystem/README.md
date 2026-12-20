@@ -160,3 +160,8 @@ The breakdown follows the current queue filters. When doctor consent is disabled
 The care portal exposes separate simulated appointment and refill queues. Both accept the existing request filters and require doctor consent. A denied summary returns no counts.
 
 Appointment summaries contain request counts and open/closed workload. Pharmacy summaries also count the selected fictional medicine availability labels. These labels are a snapshot from the sample directory, not live stock or a prescription decision.
+
+
+### Combined directory search
+
+When a medicine availability filter is selected, medicine-name searches match only catalog entries with that status. Provider names, locations and services remain searchable. The directory still shows the full fictional catalog for each matching pharmacy.

@@ -976,7 +976,7 @@ test("directory summaries reflect the filtered results", () => {
 
 test("recently updated sorting differs from submission order", () => {
   let time = 0;
-  const store = createCarePortalStore(() => new Date(1700000000000 + time++ * 1000).toISOString());
+  const store = createCarePortalStore(() => new Date(1800000000000 + time++ * 1000).toISOString());
   const first = store.submitRequest({ type: "appointment", item: "First", detail: "Morning" });
   const second = store.submitRequest({ type: "appointment", item: "Second", detail: "Afternoon" });
   store.updateRequestDetails(first.id, "Evening");

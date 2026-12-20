@@ -962,3 +962,14 @@ test("directory locations combine with provider and medicine filters", () => {
     assert.throws(() => directory.listProviders(filters), /Invalid provider filters/);
   }
 });
+
+test("directory summaries reflect the filtered results", () => {
+  const directory = require("../../../healthcare-ecosystem/provider-directory");
+  const summary = directory.getDirectorySummary({ location: "Demo Ridge", medicineStatus: "available" });
+  assert.equal(summary.total, 1);
+  assert.deepEqual(summary.byType, { hospital: 0, clinician: 0, pharmacy: 1 });
+  assert.equal(summary.byLocation["Demo Ridge"], 1);
+  summary.byType.pharmacy = 99;
+  assert.equal(directory.getDirectorySummary({ location: "Demo Ridge" }).byType.pharmacy, 1);
+  assert.equal(directory.getDirectorySummary({ query: "no match" }).total, 0);
+});

@@ -836,3 +836,18 @@ test("provider workload reflects open and closed requests", () => {
   store.setConsent({ doctorAccess: false });
   assert.equal(store.getProviderQueue("demo-hospital-1").counts, null);
 });
+
+test("provider summaries separate request types", () => {
+  const store = createCarePortalStore();
+  store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
+  const summary = store.getPatientView().requestSummary;
+  assert.equal(summary.byProviderType.manual.refill.pending, 1);
+  assert.equal(summary.byProviderType["demo-hospital-1"].appointment.pending, 1);
+  assert.equal(summary.byProviderType["demo-hospital-1"].refill.total, 0);
+  const queue = store.getProviderQueue("demo-hospital-1");
+  assert.deepEqual(queue.workloadByType.appointment, { open: 1, closed: 0 });
+  assert.deepEqual(queue.workloadByType.refill, { open: 0, closed: 0 });
+  assert.deepEqual(store.getProviderQueue("demo-hospital-1", { status: "completed" }).workloadByType.appointment, { open: 0, closed: 0 });
+  summary.byProviderType.manual.refill.pending = 99;
+  assert.equal(store.getPatientView().requestSummary.byProviderType.manual.refill.pending, 1);
+});

@@ -185,3 +185,25 @@ test("reviewed requests cannot be cancelled", () => {
   store.resolveRequest(request.id, "declined");
   assert.throws(() => store.cancelRequest(request.id), /Only pending/);
 });
+
+test("pending appointments can update preferred time", () => {
+  const store = createCarePortalStore(() => "2026-12-20T10:00:00.000Z");
+  const request = store.submitRequest({ type: "appointment", item: "Sample Clinic", detail: "Morning" });
+  const updated = store.updateAppointmentTime(request.id, "  Afternoon  ");
+  assert.equal(updated.detail, "Afternoon");
+  assert.equal(updated.status, "pending");
+  assert.equal(store.getDoctorView().requests.find(item => item.id === request.id).detail, "Afternoon");
+  assert.equal(store.getPatientView().auditLog[0].action, "UPDATE_APPOINTMENT_DETAILS");
+});
+
+test("appointment updates reject invalid details and non-pending or refill requests", () => {
+  const store = createCarePortalStore();
+  const appointment = store.submitRequest({ type: "appointment", item: "Sample Clinic", detail: "Morning" });
+  const refill = store.submitRequest({ type: "refill", item: "Sample", detail: "Area" });
+  assert.throws(() => store.updateAppointmentTime(appointment.id, " "), /1 to 200/);
+  assert.throws(() => store.updateAppointmentTime(appointment.id, "x".repeat(201)), /1 to 200/);
+  assert.throws(() => store.updateAppointmentTime(refill.id, "Afternoon"), /Only pending appointments/);
+  store.cancelRequest(appointment.id);
+  assert.throws(() => store.updateAppointmentTime(appointment.id, "Afternoon"), /Only pending appointments/);
+  assert.throws(() => store.updateAppointmentTime("unknown", "Afternoon"), /Unknown request/);
+});

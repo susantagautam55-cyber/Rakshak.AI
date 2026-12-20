@@ -136,3 +136,9 @@ Both portal views show pending and approved counts for the currently filtered qu
 Appointment queues can be retrieved for a fictional hospital, clinician or manual entry. Pharmacy providers are rejected for appointment queues. The queue respects doctor consent and supports the shared status filters.
 
 The full queue breakdown includes appointment counts by provider and lifecycle status. These are request counts, not confirmed bookings or available time slots. Editing a pending appointment preserves its provider link. Approval and completion remain separate simulated actions.
+
+### Workload categories
+
+Appointment and refill summaries distinguish requests awaiting review, approved requests awaiting simulated completion, and closed requests. Closed includes declined, cancelled and completed requests.
+
+These counts describe the current in-memory session. They do not represent staffing capacity, confirmed appointments or medicine stock.

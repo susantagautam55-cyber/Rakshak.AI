@@ -526,3 +526,21 @@ test("preview capacity counts all requests including terminal states", () => {
   assert.deepEqual(store.getPatientView().requestCapacity, { used: 20, limit: 20, remaining: 0 });
   assert.throws(() => store.submitRequest({ type: "refill", item: "Sample", detail: "Extra" }), /Request limit reached/);
 });
+
+test("queue counts match filtered records without changing the source", () => {
+  const { filterRequests, getQueueCounts, sortRequests } = require("./care-portal-store");
+  const store = createCarePortalStore();
+  const request = store.submitRequest({ type: "appointment", item: "Sample Clinic", detail: "Sample time" });
+  store.resolveRequest(request.id, "approved");
+  const original = store.getPatientView().requests;
+  const filtered = filterRequests(original, { status: "approved", type: "appointment" });
+  assert.deepEqual(getQueueCounts(filtered), { total: 1, pending: 0, approved: 1, declined: 0, cancelled: 0, completed: 0 });
+  assert.equal(getQueueCounts(original).total, 2);
+  assert.equal(getQueueCounts([]).total, 0);
+  assert.deepEqual(store.getPatientView().requests, original);
+  assert.throws(() => getQueueCounts([{ status: "total" }]), /Invalid request status/);
+  assert.throws(() => filterRequests(original, { status: "unknown" }), /Invalid request status/);
+  assert.throws(() => filterRequests(original, { type: "unknown" }), /Invalid request type/);
+  assert.throws(() => filterRequests(null), /Requests must be an array/);
+  assert.throws(() => sortRequests(null), /Requests must be an array/);
+});

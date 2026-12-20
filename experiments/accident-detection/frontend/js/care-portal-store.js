@@ -378,6 +378,16 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { ...target };
   }
 
+  function getPharmacyQueueSummary(providerId, filters = {}) {
+    const queue = getRefillQueue(providerId, filters);
+    if (!queue.accessAllowed) return { accessAllowed: false, summary: null };
+    const availability = { available: 0, unavailable: 0, notSelected: 0 };
+    queue.requests.forEach(request => {
+      availability[request.medicineStatus || "notSelected"] += 1;
+    });
+    return { accessAllowed: true, summary: { counts: queue.counts, workload: queue.workload, availability } };
+  }
+
   function getRefillQueue(providerId, filters = {}) {
     if (!filters || typeof filters !== "object" || Array.isArray(filters)) throw new TypeError("Invalid request filters");
     if (providerId !== "manual") {
@@ -498,6 +508,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     getProviderQueue,
     getAppointmentQueue,
     getRefillQueue,
+    getPharmacyQueueSummary,
     getRequestHistory,
     getRequestHistorySummary,
     getPatientView,

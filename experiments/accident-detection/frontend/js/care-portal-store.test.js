@@ -1039,3 +1039,40 @@ test("queue filters cannot override the selected provider or request type", () =
   assert.equal(queue.requests[0].type, "appointment");
   assert.deepEqual(queue.workloadByType.refill, { open: 0, closed: 0 });
 });
+
+
+test("request lifecycle rejects changes after a terminal state", () => {
+  const store = createCarePortalStore();
+  const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" });
+  store.resolveRequest(request.id, "approved", "Reviewed");
+  store.completeRequest(request.id, "Finished");
+  const before = store.getRequestHistory(request.id, "patient");
+  assert.deepEqual(before.map(entry => entry.action), ["submitted", "approved", "completed"]);
+  assert.throws(() => store.cancelRequest(request.id), /Only pending/);
+  assert.throws(() => store.updateRequestDetails(request.id, "Evening"), /Only pending/);
+  assert.throws(() => store.resolveRequest(request.id, "declined"), /already been reviewed/);
+  assert.throws(() => store.completeRequest(request.id), /Only approved/);
+  assert.deepEqual(store.getRequestHistory(request.id, "patient"), before);
+});
+
+test("invalid review and completion notes leave request state unchanged", () => {
+  const store = createCarePortalStore();
+  const request = store.submitRequest({ type: "refill", item: "Sample", detail: "Details" });
+  assert.throws(() => store.resolveRequest(request.id, "approved", "x".repeat(201)), /Clinician note/);
+  assert.equal(store.getPatientView().requests.find(entry => entry.id === request.id).status, "pending");
+  store.resolveRequest(request.id, "approved");
+  assert.throws(() => store.completeRequest(request.id, 123), /Follow-up note/);
+  assert.equal(store.getPatientView().requests.find(entry => entry.id === request.id).status, "approved");
+  assert.deepEqual(store.getRequestHistory(request.id, "patient").map(entry => entry.action), ["submitted", "approved"]);
+});
+
+test("doctor consent blocks completion without changing an approved request", () => {
+  const store = createCarePortalStore();
+  const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" });
+  store.resolveRequest(request.id, "approved");
+  store.setConsent({ doctorAccess: false });
+  assert.throws(() => store.completeRequest(request.id), /consent/);
+  assert.equal(store.getPatientView().requests.find(entry => entry.id === request.id).status, "approved");
+  assert.deepEqual(store.getRequestHistory(request.id, "doctor"), []);
+  assert.deepEqual(store.getRequestHistory(request.id, "patient").map(entry => entry.action), ["submitted", "approved"]);
+});

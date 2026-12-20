@@ -48,6 +48,25 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     nextRequestNumber: 2,
   };
 
+  const histories = new Map([["req-1", [{ action: "submitted", timestamp: state.requests[0].createdAt }]]]);
+
+  function recordHistory(request, action) {
+    const entries = histories.get(request.id) || [];
+    entries.push({ action, timestamp: request.updatedAt });
+    if (entries.length > 50) entries.splice(1, 1);
+    histories.set(request.id, entries);
+  }
+
+  function getRequestHistory(requestId, role) {
+    if (role !== "patient" && role !== "doctor") throw new TypeError("Invalid history role");
+    if (role === "doctor" && !state.consent.doctorAccess) {
+      recordAudit("doctor", "VIEW_REQUEST_HISTORY_DENIED", false);
+      return [];
+    }
+    if (!state.requests.some(request => request.id === requestId)) throw new TypeError("Unknown request");
+    return (histories.get(requestId) || []).map(entry => ({ ...entry }));
+  }
+
   function recordAudit(actor, action, allowed) {
     state.auditLog.unshift({
       timestamp: now(),
@@ -132,6 +151,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       updatedAt: timestamp,
     };
     state.requests.unshift(request);
+    recordHistory(request, "submitted");
     recordAudit("patient", `SUBMIT_${type.toUpperCase()}`, true);
     return { ...request };
   }
@@ -225,6 +245,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     }
     target.detail = detail.trim();
     target.updatedAt = now();
+    recordHistory(target, "updated");
     recordAudit("patient", `UPDATE_${target.type.toUpperCase()}_DETAILS`, true);
     return { ...target };
   }
@@ -246,6 +267,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     }
     target.status = "cancelled";
     target.updatedAt = now();
+    recordHistory(target, "cancelled");
     recordAudit("patient", `CANCEL_${target.type.toUpperCase()}`, true);
     return { ...target };
   }
@@ -264,6 +286,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     target.status = "completed";
     target.followUpNote = note.trim();
     target.updatedAt = now();
+    recordHistory(target, "completed");
     recordAudit("doctor", `COMPLETE_${target.type.toUpperCase()}`, true);
     return { ...target };
   }
@@ -290,6 +313,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     target.status = decision;
     target.clinicianNote = trimmedNote;
     target.updatedAt = now();
+    recordHistory(target, decision);
     recordAudit("doctor", `${decision.toUpperCase()}_${target.type.toUpperCase()}`, true);
     return { ...target };
   }
@@ -299,6 +323,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     completeRequest,
     clearSimulatedTriage,
     getDoctorView,
+    getRequestHistory,
     getPatientView,
     getResponderView,
     resolveRequest,

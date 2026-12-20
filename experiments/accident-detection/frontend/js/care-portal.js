@@ -136,6 +136,25 @@
     });
   }
 
+  function appendRequestHistory(element, requestId, role) {
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = "Request timeline";
+    const list = document.createElement("ol");
+    details.appendChild(summary);
+    details.appendChild(list);
+    details.addEventListener("toggle", () => {
+      if (!details.open) return;
+      clearElement(list);
+      store.getRequestHistory(requestId, role).forEach(entry => {
+        const item = document.createElement("li");
+        item.textContent = `${entry.action} · ${entry.timestamp}`;
+        list.appendChild(item);
+      });
+    });
+    element.appendChild(details);
+  }
+
   function renderRequestSummary(element, requests) {
     clearElement(element);
     const counts = { pending: 0, approved: 0, declined: 0, cancelled: 0, completed: 0 };
@@ -257,6 +276,7 @@
         li.appendChild(note);
       }
 
+      appendRequestHistory(li, req.id, "patient");
       patientRequestsList.appendChild(li);
     });
 
@@ -399,6 +419,7 @@
         li.appendChild(followUpLabel);
         li.appendChild(complete);
       }
+      appendRequestHistory(li, req.id, "doctor");
       doctorRequestsList.appendChild(li);
     });
   }

@@ -58,3 +58,7 @@ The portal includes an expandable breakdown by request type and provider, includ
 ## Directory search
 
 Search also matches fictional medicine names. The availability filter shows pharmacies with at least one fictional medicine in the selected state. It can be combined with provider type and search. This is a static example, not a live inventory check.
+
+## Request timelines
+
+Each simulated request has a timeline of submission, edits, review, cancellation and completion. Patient and consented doctor views can expand the timeline. The latest 50 entries are retained, including the original submission. Timelines reset when the page reloads and do not represent real clinical records.

@@ -141,6 +141,18 @@
         li.appendChild(provider);
       }
 
+      if (req.status === "pending") {
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "btn-secondary";
+        cancel.textContent = "Cancel request";
+        cancel.addEventListener("click", () => {
+          store.cancelRequest(req.id);
+          renderPatientPanel();
+        });
+        li.appendChild(cancel);
+      }
+
       if (req.clinicianNote) {
         const note = document.createElement("p");
         note.className = "clinician-note";

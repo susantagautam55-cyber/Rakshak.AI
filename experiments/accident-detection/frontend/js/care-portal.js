@@ -244,7 +244,7 @@
       list.appendChild(actions);
       if (history.truncated) {
         const notice = document.createElement("li");
-        notice.textContent = "Earlier intermediate events were omitted from this preview.";
+        notice.textContent = `${history.omittedCount} intermediate events were omitted from this preview.`;
         list.appendChild(notice);
       }
       history.entries.forEach(entry => {

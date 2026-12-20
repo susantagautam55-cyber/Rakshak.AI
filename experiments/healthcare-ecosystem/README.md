@@ -154,3 +154,9 @@ Workload counts are not staffing estimates. They do not reserve appointment slot
 The provider queue returns workload totals and a separate open/closed breakdown for appointments and refills. The dashboard shows open appointments and refills for each provider, including manual entries.
 
 The breakdown follows the current queue filters. When doctor consent is disabled, provider queue data is not returned. These figures describe simulated requests, not available staffing or appointment capacity.
+
+### Appointment and pharmacy queue summaries
+
+The care portal exposes separate simulated appointment and refill queues. Both accept the existing request filters and require doctor consent. A denied summary returns no counts.
+
+Appointment summaries contain request counts and open/closed workload. Pharmacy summaries also count the selected fictional medicine availability labels. These labels are a snapshot from the sample directory, not live stock or a prescription decision.

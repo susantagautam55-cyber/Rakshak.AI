@@ -8,7 +8,13 @@ const providers = [
   { id: "demo-pharmacy-1", isSimulated: true, type: "pharmacy", name: "Demo Community Pharmacy", location: "Demo Ridge", services: ["medicine information"] }
 ];
 
-function listProviders({ type, location, query, medicineStatus } = {}) {
+function listProviderLocations() {
+  return [...new Set(providers.map(provider => provider.location))].sort();
+}
+
+function listProviders(filters = {}) {
+  if (!filters || typeof filters !== "object" || Array.isArray(filters)) throw new TypeError("Invalid provider filters");
+  const { type, location, query, medicineStatus } = filters;
   if (type !== undefined && !PROVIDER_TYPES.includes(type)) throw new Error("Invalid provider type");
   if (location !== undefined && (typeof location !== "string" || !location.trim())) throw new Error("Invalid location");
   if (query !== undefined && typeof query !== "string") throw new Error("Invalid query");
@@ -60,7 +66,7 @@ function getPharmacySummary(providerId) {
   };
 }
 
-const api = Object.freeze({ PROVIDER_TYPES, listProviders, listMedicineAvailability, getProvider, getPharmacySummary });
+const api = Object.freeze({ PROVIDER_TYPES, listProviders, listProviderLocations, listMedicineAvailability, getProvider, getPharmacySummary });
 
 if (typeof module === "object" && module.exports) {
   module.exports = api;

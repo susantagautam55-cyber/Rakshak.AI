@@ -239,6 +239,9 @@
       const overview = document.createElement("li");
       overview.textContent = `Retained events: ${history.entries.length} · Latest: ${history.latestEntry.action}`;
       list.appendChild(overview);
+      const actions = document.createElement("li");
+      actions.textContent = Object.entries(history.actionCounts).map(([action, count]) => `${action}: ${count}`).join(" · ");
+      list.appendChild(actions);
       if (history.truncated) {
         const notice = document.createElement("li");
         notice.textContent = "Earlier intermediate events were omitted from this preview.";

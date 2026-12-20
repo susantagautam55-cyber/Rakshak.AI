@@ -171,7 +171,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     recordAudit("patient", "CLEAR_SIMULATED_TRIAGE", true);
   }
 
-  function submitRequest({ type, item, detail, providerId = null }) {
+  function submitRequest({ type, item, detail, providerId = null, medicineId = null }) {
     if (type !== "refill" && type !== "appointment") {
       throw new TypeError("Request type must be refill or appointment");
     }
@@ -191,6 +191,14 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
         (provider.type === "pharmacy" ? "refill" : "appointment") !== type)) {
       throw new TypeError("Selected provider does not match the request.");
     }
+    let medicine = null;
+    if (medicineId !== null) {
+      if (!provider || provider.type !== "pharmacy" || type !== "refill" || typeof medicineId !== "string") {
+        throw new TypeError("Medicine selection requires a pharmacy refill.");
+      }
+      medicine = directory.listMedicineAvailability(provider.id).find(entry => entry.id === medicineId);
+      if (!medicine) throw new TypeError("Unknown fictional medicine.");
+    }
     if (state.requests.length >= MAX_REQUESTS) {
       throw new Error("Request limit reached for this preview session.");
     }
@@ -200,6 +208,9 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       type,
       item: trimmedItem,
       providerId: provider ? provider.id : null,
+      medicineId: medicine ? medicine.id : null,
+      medicineName: medicine ? medicine.name : null,
+      medicineStatus: medicine ? medicine.status : null,
       detail: trimmedDetail,
       status: "pending",
       clinicianNote: "",

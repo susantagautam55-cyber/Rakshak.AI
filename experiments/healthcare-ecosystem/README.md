@@ -90,3 +90,7 @@ Patient and clinician views use the same filtering and ordering functions. Filte
 ## Preview capacity
 
 The patient queue shows remaining request slots. All requests count toward the 20-request session limit, including cancelled and completed requests. Submission is disabled when the preview is full. Reloading resets the simulated session; this is not persistent storage.
+
+## Queue and accessibility refinements
+
+The queue summary reports full-queue status totals and the number of matching requests after filtering. Patient and clinician tabs support arrow keys, Home and End. The preview audit log retains the most recent 20 events and reports how many older events were omitted. This bounded in-memory log is not a durable audit trail.

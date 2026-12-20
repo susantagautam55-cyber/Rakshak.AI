@@ -46,13 +46,13 @@
       <strong>Simulated Preview Only (<code>is_simulated: true</code>):</strong> Fictional sample data held in memory for this page session. No database, no browser storage, no real patient records, and no live emergency dispatch.
     </div>
 
-    <div class="tabs" role="tablist">
-      <button id="tab-patient" class="tab-btn active" type="button" role="tab" aria-selected="true">Patient POV</button>
-      <button id="tab-doctor" class="tab-btn" type="button" role="tab" aria-selected="false">Doctor POV</button>
-      <button id="tab-responder" class="tab-btn" type="button" role="tab" aria-selected="false">Responder POV</button>
+    <div class="tabs" role="tablist" aria-label="Care portal roles">
+      <button id="tab-patient" aria-controls="panel-patient" tabindex="0" class="tab-btn active" type="button" role="tab" aria-selected="true">Patient POV</button>
+      <button id="tab-doctor" aria-controls="panel-doctor" tabindex="-1" class="tab-btn" type="button" role="tab" aria-selected="false">Doctor POV</button>
+      <button id="tab-responder" aria-controls="panel-responder" tabindex="-1" class="tab-btn" type="button" role="tab" aria-selected="false">Responder POV</button>
     </div>
 
-    <section id="panel-patient" class="card" role="tabpanel">
+    <section id="panel-patient" aria-labelledby="tab-patient" class="card" role="tabpanel">
       <h2>Patient POV — Consent &amp; Requests</h2>
       <label><input id="consent-doctor" type="checkbox"> Allow Doctor Clinical Summary Access</label>
       <label><input id="consent-responder" type="checkbox"> Allow Responder Emergency Card Access (Blood Group &amp; Allergies Only)</label>
@@ -145,7 +145,7 @@
       <ul id="audit-log-list"></ul>
     </section>
 
-    <section id="panel-doctor" class="card" role="tabpanel" hidden>
+    <section id="panel-doctor" aria-labelledby="tab-doctor" class="card" role="tabpanel" hidden>
       <h2>Doctor POV — Clinical Queue</h2>
       <div id="doctor-access-status" class="status-banner"></div>
       <div id="doctor-patient-summary" class="card"></div>
@@ -180,7 +180,7 @@
       <ul id="doctor-requests-list"></ul>
     </section>
 
-    <section id="panel-responder" class="card" role="tabpanel" hidden>
+    <section id="panel-responder" aria-labelledby="tab-responder" class="card" role="tabpanel" hidden>
       <h2>Responder POV — Least-Privilege Emergency Card &amp; Triage Preview</h2>
       <div id="responder-access-status" class="status-banner"></div>
       <div id="responder-triage-box" class="card"></div>

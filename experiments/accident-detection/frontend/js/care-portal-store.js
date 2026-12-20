@@ -14,6 +14,15 @@ const MAX_AUDIT_ENTRIES = 20;
 const MAX_REQUESTS = 20;
 const MAX_TEXT_LENGTH = 200;
 
+function sortRequests(requests, order = "newest") {
+  if (order !== "newest" && order !== "oldest") throw new TypeError("Invalid request order");
+  return requests.slice().sort((a, b) => {
+    const difference = Date.parse(a.createdAt) - Date.parse(b.createdAt);
+    const tie = Number(a.id.slice(4)) - Number(b.id.slice(4));
+    return (difference || tie) * (order === "oldest" ? 1 : -1);
+  });
+}
+
 function createCarePortalStore(now = () => new Date().toISOString()) {
   const state = {
     is_simulated: true,
@@ -341,5 +350,5 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   });
 }
 
-return Object.freeze({ createCarePortalStore });
+return Object.freeze({ createCarePortalStore, sortRequests });
 }));

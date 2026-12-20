@@ -1076,3 +1076,19 @@ test("doctor consent blocks completion without changing an approved request", ()
   assert.deepEqual(store.getRequestHistory(request.id, "doctor"), []);
   assert.deepEqual(store.getRequestHistory(request.id, "patient").map(entry => entry.action), ["submitted", "approved"]);
 });
+
+test("audit summary separates retained outcomes from omitted events", () => {
+  const store = createCarePortalStore();
+  assert.equal(store.getPatientView().auditSummary.total, 0);
+  store.setConsent({ doctorAccess: false });
+  for (let i = 0; i < 25; i++) store.getDoctorView();
+  const view = store.getPatientView();
+  const summary = view.auditSummary;
+  assert.equal(summary.total, 26);
+  assert.equal(summary.omitted, 6);
+  assert.equal(summary.retained.denied, 20);
+  assert.equal(summary.retained.doctor, 20);
+  assert.equal(summary.retained.allowed, 0);
+  summary.retained.denied = 0;
+  assert.equal(store.getPatientView().auditSummary.retained.denied, 20);
+});

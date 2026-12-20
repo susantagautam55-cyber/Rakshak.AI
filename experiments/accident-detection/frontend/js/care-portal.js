@@ -133,7 +133,7 @@
       li.appendChild(detail);
       const timestamp = document.createElement("p");
       timestamp.className = "clinician-note";
-      timestamp.textContent = `Submitted: ${req.createdAt}${req.status !== "pending" ? ` · Reviewed: ${req.updatedAt}` : ""}`;
+      timestamp.textContent = `Submitted: ${req.createdAt}${req.status !== "pending" ? ` · ${req.status === "cancelled" ? "Cancelled" : "Reviewed"}: ${req.updatedAt}` : ""}`;
       li.appendChild(timestamp);
       if (req.providerId) {
         const provider = document.createElement("p");
@@ -233,7 +233,7 @@
       li.appendChild(detail);
       const timestamp = document.createElement("p");
       timestamp.className = "clinician-note";
-      timestamp.textContent = `Submitted: ${req.createdAt}${req.status !== "pending" ? ` · Reviewed: ${req.updatedAt}` : ""}`;
+      timestamp.textContent = `Submitted: ${req.createdAt}${req.status !== "pending" ? ` · ${req.status === "cancelled" ? "Cancelled" : "Reviewed"}: ${req.updatedAt}` : ""}`;
       li.appendChild(timestamp);
       if (req.providerId) {
         const provider = document.createElement("p");

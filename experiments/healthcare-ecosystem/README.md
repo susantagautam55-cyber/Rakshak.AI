@@ -148,3 +148,9 @@ These counts describe the current in-memory session. They do not represent staff
 Provider queue results include open and closed counts for the filtered requests. Open means pending or approved; closed means declined, cancelled or completed. The dashboard also shows these categories for each provider in the full queue.
 
 Workload counts are not staffing estimates. They do not reserve appointment slots or medicine inventory.
+
+### Provider workload by request type
+
+The provider queue returns workload totals and a separate open/closed breakdown for appointments and refills. The dashboard shows open appointments and refills for each provider, including manual entries.
+
+The breakdown follows the current queue filters. When doctor consent is disabled, provider queue data is not returned. These figures describe simulated requests, not available staffing or appointment capacity.

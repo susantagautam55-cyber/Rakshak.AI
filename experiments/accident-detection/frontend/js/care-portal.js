@@ -163,6 +163,10 @@
     };
     add("Appointments", summary.byType.appointment);
     add("Medicine refills", summary.byType.refill);
+    const catalog = document.createElement("p");
+    const availability = summary.byMedicineAvailability;
+    catalog.textContent = `Refill catalog snapshots: ${availability.available} available · ${availability.unavailable} unavailable · ${availability.notSelected} not selected (not approval).`;
+    element.appendChild(catalog);
     Object.entries(summary.byProvider).forEach(([id, counts]) => {
       const provider = id === "manual" ? null : window.RakshakProviderDirectory.getProvider(id);
       add(provider ? provider.name : "Manual entry", counts);

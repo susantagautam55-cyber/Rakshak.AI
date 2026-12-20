@@ -573,3 +573,22 @@ test("audit retention reports omitted events without exposing mutable records", 
   view.auditLog[0].actor = "changed";
   assert.equal(store.getPatientView().auditLog[0].actor, "doctor");
 });
+
+test("provider-linked requests preserve directory identity through review", () => {
+  const store = createCarePortalStore(() => "2026-12-16T10:00:00.000Z");
+  const request = store.submitRequest({
+    type: "refill",
+    item: "Demo Community Pharmacy",
+    detail: "Fictional refill request",
+    providerId: "demo-pharmacy-1"
+  });
+  store.resolveRequest(request.id, "approved");
+  store.completeRequest(request.id);
+  const patient = store.getPatientView().requests.find(entry => entry.id === request.id);
+  const doctor = store.getDoctorView().requests.find(entry => entry.id === request.id);
+  assert.equal(patient.providerId, "demo-pharmacy-1");
+  assert.equal(doctor.providerId, patient.providerId);
+  assert.equal(doctor.status, "completed");
+  store.setConsent({ doctorAccess: false });
+  assert.deepEqual(store.getDoctorView().requests, []);
+});

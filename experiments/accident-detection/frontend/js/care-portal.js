@@ -27,6 +27,8 @@
   const requestItem = document.getElementById("request-item");
   const requestDetail = document.getElementById("request-detail");
   const patientRequestsList = document.getElementById("patient-requests-list");
+  const patientRequestStatus = document.getElementById("patient-request-status");
+  const doctorRequestStatus = document.getElementById("doctor-request-status");
   const auditLogList = document.getElementById("audit-log-list");
   const providerType = document.getElementById("provider-type");
   const providerList = document.getElementById("provider-list");
@@ -104,7 +106,13 @@
     }
 
     clearElement(patientRequestsList);
-    view.requests.forEach((req) => {
+    const requests = view.requests.filter(req => !patientRequestStatus.value || req.status === patientRequestStatus.value);
+    if (!requests.length) {
+      const empty = document.createElement("li");
+      empty.textContent = "No requests match this status.";
+      patientRequestsList.appendChild(empty);
+    }
+    requests.forEach((req) => {
       const li = document.createElement("li");
       li.className = "card-item";
 
@@ -182,7 +190,13 @@
     }
 
     clearElement(doctorRequestsList);
-    view.requests.forEach((req) => {
+    const requests = view.requests.filter(req => !doctorRequestStatus.value || req.status === doctorRequestStatus.value);
+    if (!requests.length) {
+      const empty = document.createElement("li");
+      empty.textContent = view.accessAllowed ? "No requests match this status." : "Requests are hidden until doctor consent is enabled.";
+      doctorRequestsList.appendChild(empty);
+    }
+    requests.forEach((req) => {
       const li = document.createElement("li");
       li.className = "card-item";
 
@@ -376,6 +390,8 @@
     providerSelectionStatus.textContent = "Request type changed. Check the item before submitting.";
   });
 
+  patientRequestStatus.addEventListener("change", renderPatientPanel);
+  doctorRequestStatus.addEventListener("change", renderDoctorPanel);
   providerType.addEventListener("change", renderProviderDirectory);
   renderProviderDirectory();
   renderActiveRole();

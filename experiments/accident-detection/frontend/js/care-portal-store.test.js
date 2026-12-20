@@ -379,3 +379,20 @@ test("both synthetic handoff patterns remain simulation only", () => {
   assert.throws(() => store.triggerSimulatedTriage("unknown"), /Unsupported/);
   assert.deepEqual(store.getPatientView().triageEvent, previous);
 });
+
+test("invalid review notes leave the request unchanged", () => {
+  const store = createCarePortalStore();
+  const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" });
+  const history = store.getRequestHistory(request.id, "patient");
+  for (const note of [null, 12, {}, []]) {
+    assert.throws(() => store.resolveRequest(request.id, "approved", note), /must be text/);
+  }
+  assert.equal(store.getPatientView().requests.find(item => item.id === request.id).status, "pending");
+  assert.deepEqual(store.getRequestHistory(request.id, "patient"), history);
+});
+
+test("sample request uses the manual provider bucket", () => {
+  const store = createCarePortalStore();
+  assert.equal(store.getPatientView().requests[0].providerId, null);
+  assert.equal(store.getPatientView().requestSummary.byProvider.manual.total, 1);
+});

@@ -422,6 +422,14 @@
     summary.className = "audit-item";
     summary.textContent = `Session events: ${audit.total} total · ${audit.retained.allowed} allowed and ${audit.retained.denied} denied in preview · ${audit.omitted} omitted.`;
     auditLogList.appendChild(summary);
+    if (audit.total > audit.omitted) {
+      const actors = document.createElement("li");
+      actors.className = "audit-item";
+      actors.textContent = Object.entries(audit.byActor)
+        .map(([actor, counts]) => `${actor}: ${counts.allowed} allowed / ${counts.denied} denied`)
+        .join(" · ");
+      auditLogList.appendChild(actors);
+    }
     if (view.auditLog.length === 0) {
       const empty = document.createElement("li");
       empty.textContent = "No access events recorded yet in this session.";

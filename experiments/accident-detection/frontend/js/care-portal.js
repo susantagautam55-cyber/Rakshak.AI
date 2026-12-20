@@ -224,6 +224,18 @@
       if (!details.open) return;
       clearElement(list);
       const history = store.getRequestHistorySummary(requestId, role);
+      if (!history.accessAllowed) {
+        const notice = document.createElement("li");
+        notice.textContent = "Request history is hidden because doctor consent is disabled.";
+        list.appendChild(notice);
+        return;
+      }
+      if (history.entries.length === 0) {
+        const notice = document.createElement("li");
+        notice.textContent = "No request history is available.";
+        list.appendChild(notice);
+        return;
+      }
       if (history.truncated) {
         const notice = document.createElement("li");
         notice.textContent = "Earlier intermediate events were omitted from this preview.";

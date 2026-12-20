@@ -1175,3 +1175,9 @@ test("request filtering rejects inherited filter values", () => {
   const filters = Object.create({ status: "completed" });
   assert.throws(() => filterRequests([request], filters), /Invalid request filters/);
 });
+
+test("request filtering rejects symbol filter keys", () => {
+  const filters = { status: "pending" };
+  filters[Symbol("unexpected")] = "ignored";
+  assert.throws(() => filterRequests([], filters), /Unknown request filter/);
+});

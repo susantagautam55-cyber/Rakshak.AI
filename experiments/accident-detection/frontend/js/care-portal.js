@@ -257,7 +257,7 @@
     const requests = window.RakshakCarePortalStore.sortRequests(window.RakshakCarePortalStore.filterRequests(view.requests, { workload: patientRequestWorkload.value, search: patientRequestSearch.value, status: patientRequestStatus.value, type: patientRequestType.value, provider: patientRequestProvider.value, medicine: patientRequestMedicine.value }), patientRequestSort.value);
     patientRequestSummary.textContent += ` · Showing: ${requests.length}/${view.requests.length}`;
     const patientCounts = window.RakshakCarePortalStore.getQueueCounts(requests);
-    patientRequestSummary.textContent += ` · Filtered pending: ${patientCounts.pending} · Filtered approved: ${patientCounts.approved}`;
+    patientRequestSummary.textContent += ` · Filtered pending: ${patientCounts.pending} · Filtered approved: ${patientCounts.approved} · Filtered open: ${patientCounts.pending + patientCounts.approved} · Filtered closed: ${patientCounts.declined + patientCounts.cancelled + patientCounts.completed}`;
     const filteredAppointments = window.RakshakCarePortalStore.getQueueCounts(requests.filter(request => request.type === "appointment"));
     const filteredRefills = window.RakshakCarePortalStore.getQueueCounts(requests.filter(request => request.type === "refill"));
     patientRequestSummary.textContent += ` · Appointments: ${filteredAppointments.total} · Refills: ${filteredRefills.total}`;
@@ -459,6 +459,7 @@
       doctorRequestSummary.textContent += ` · Filtered appointments: ${appointmentCounts.total} (${appointmentCounts.pending} pending, ${appointmentCounts.approved} approved)`;
       const refillCounts = window.RakshakCarePortalStore.getQueueCounts(requests.filter(request => request.type === "refill"));
       doctorRequestSummary.textContent += ` · Filtered refills: ${refillCounts.total} (${refillCounts.pending} pending, ${refillCounts.approved} approved)`;
+      doctorRequestSummary.textContent += ` · Filtered open: ${counts.pending + counts.approved} · Filtered closed: ${counts.declined + counts.cancelled + counts.completed}`;
       if (doctorRequestProvider.value) {
         const provider = doctorRequestProvider.value === "manual"
           ? null : window.RakshakProviderDirectory.getProvider(doctorRequestProvider.value);

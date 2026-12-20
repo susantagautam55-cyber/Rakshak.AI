@@ -786,3 +786,11 @@ test("appointment breakdown follows cancellation and completion", () => {
   summary.byProvider.manual.completed = 99;
   assert.equal(store.getPatientView().requestSummary.appointments.byProvider.manual.completed, 1);
 });
+
+test("appointment queue rejects malformed filters", () => {
+  const store = createCarePortalStore();
+  for (const filters of [null, [], "pending", 1]) {
+    assert.throws(() => store.getAppointmentQueue("demo-hospital-1", filters), /Invalid request filters/);
+  }
+  assert.equal(store.getAppointmentQueue("demo-hospital-1").counts.total, 0);
+});

@@ -175,3 +175,12 @@ Patient and doctor queues support case-insensitive search by request ID, item na
 ### Workload filtering
 
 Both request views can filter open or closed work. Open includes pending and approved; closed includes declined, cancelled and completed. Workload combines with search and the other filters. Clearing filters resets workload and search as well.
+
+
+### Directory and queue navigation
+
+The fictional directory can be filtered by location, provider type, search text and medicine availability. Its summary counts matching providers by type and location. The portal displays the matching type totals.
+
+Request queues can also be sorted by most recent update. Newest and oldest refer to submission time; recently updated uses the last change time. Sorting does not change stored request order.
+
+Consent updates are validated together before either setting changes. Invalid values or unknown fields are rejected.

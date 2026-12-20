@@ -39,6 +39,17 @@ const medicineAvailability = [
   { id: "demo-medicine-2", providerId: "demo-pharmacy-1", name: "Sample Medicine B", status: "unavailable", isSimulated: true }
 ];
 
+function getDirectorySummary(filters = {}) {
+  const matches = listProviders(filters);
+  const byType = Object.fromEntries(PROVIDER_TYPES.map(type => [type, 0]));
+  const byLocation = Object.create(null);
+  matches.forEach(provider => {
+    byType[provider.type] += 1;
+    byLocation[provider.location] = (byLocation[provider.location] || 0) + 1;
+  });
+  return { total: matches.length, byType, byLocation, isSimulated: true };
+}
+
 function listMedicineAvailability(providerId) {
   if (typeof providerId !== "string" || !providers.some(provider => provider.id === providerId && provider.type === "pharmacy")) {
     throw new Error("Invalid pharmacy");
@@ -66,7 +77,7 @@ function getPharmacySummary(providerId) {
   };
 }
 
-const api = Object.freeze({ PROVIDER_TYPES, listProviders, listProviderLocations, listMedicineAvailability, getProvider, getPharmacySummary });
+const api = Object.freeze({ PROVIDER_TYPES, listProviders, listProviderLocations, getDirectorySummary, listMedicineAvailability, getProvider, getPharmacySummary });
 
 if (typeof module === "object" && module.exports) {
   module.exports = api;

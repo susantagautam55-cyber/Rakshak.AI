@@ -1126,3 +1126,22 @@ test("history summary explicitly reports consent denial", () => {
   store.setConsent({ doctorAccess: true });
   assert.equal(store.getRequestHistorySummary("req-1", "doctor").entries.length, 1);
 });
+
+test("timeline summary reports retained actions and isolated latest entry", () => {
+  const store = createCarePortalStore();
+  const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" });
+  store.updateRequestDetails(request.id, "Afternoon");
+  store.updateRequestDetails(request.id, "Evening");
+  store.resolveRequest(request.id, "approved");
+  const summary = store.getRequestHistorySummary(request.id, "patient");
+  assert.deepEqual(summary.actionCounts, { submitted: 1, updated: 2, approved: 1 });
+  assert.equal(summary.latestEntry.action, "approved");
+  summary.latestEntry.action = "changed";
+  summary.actionCounts.updated = 0;
+  assert.equal(store.getRequestHistorySummary(request.id, "patient").actionCounts.updated, 2);
+  assert.equal(store.getRequestHistorySummary(request.id, "patient").latestEntry.action, "approved");
+  store.setConsent({ doctorAccess: false });
+  const denied = store.getRequestHistorySummary(request.id, "doctor");
+  assert.deepEqual(denied.actionCounts, {});
+  assert.equal(denied.latestEntry, null);
+});

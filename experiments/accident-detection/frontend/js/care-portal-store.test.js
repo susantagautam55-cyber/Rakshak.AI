@@ -694,3 +694,23 @@ test("request next steps reflect lifecycle without changing state", () => {
   assert.equal(getRequestNextStep({ status: "declined" }), "Review declined; submit a new request if needed");
   assert.throws(() => getRequestNextStep({ status: "unknown" }), /Invalid request status/);
 });
+
+test("provider queues combine filters and respect doctor consent", () => {
+  const store = createCarePortalStore();
+  const base = { type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" };
+  const first = store.submitRequest(base);
+  store.submitRequest(base);
+  store.resolveRequest(first.id, "approved");
+  const queue = store.getProviderQueue("demo-pharmacy-1", { status: "approved" });
+  assert.equal(queue.accessAllowed, true);
+  assert.deepEqual(queue.requests.map(request => request.id), [first.id]);
+  assert.equal(queue.counts.approved, 1);
+  assert.equal(queue.counts.total, 1);
+  queue.requests[0].status = "declined";
+  assert.equal(store.getProviderQueue("demo-pharmacy-1", { status: "approved" }).counts.total, 1);
+  assert.equal(store.getProviderQueue("manual").counts.total, 1);
+  assert.throws(() => store.getProviderQueue("missing"), /Unknown provider/);
+  assert.throws(() => store.getProviderQueue(""), /Provider ID/);
+  store.setConsent({ doctorAccess: false });
+  assert.deepEqual(store.getProviderQueue("demo-pharmacy-1"), { accessAllowed: false, requests: [], counts: null });
+});

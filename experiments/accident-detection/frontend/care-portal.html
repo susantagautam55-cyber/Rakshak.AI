@@ -96,6 +96,7 @@
       </form>
 
       <h3>My Requests</h3>
+      <p id="patient-request-summary" class="clinician-note" aria-live="polite"></p>
       <label>Request Status
         <select id="patient-request-status">
           <option value="">All statuses</option>
@@ -103,6 +104,7 @@
           <option value="approved">Approved</option>
           <option value="declined">Declined</option>
           <option value="cancelled">Cancelled</option>
+          <option value="completed">Completed</option>
         </select>
       </label>
       <label>Request Type
@@ -123,6 +125,7 @@
       <div id="doctor-access-status" class="status-banner"></div>
       <div id="doctor-patient-summary" class="card"></div>
       <h3>Pending &amp; Resolved Requests</h3>
+      <p id="doctor-request-summary" class="clinician-note" aria-live="polite"></p>
       <label>Request Status
         <select id="doctor-request-status">
           <option value="">All statuses</option>
@@ -130,6 +133,7 @@
           <option value="approved">Approved</option>
           <option value="declined">Declined</option>
           <option value="cancelled">Cancelled</option>
+          <option value="completed">Completed</option>
         </select>
       </label>
       <label>Request Type

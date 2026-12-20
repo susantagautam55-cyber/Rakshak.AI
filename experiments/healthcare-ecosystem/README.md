@@ -86,3 +86,7 @@ Patient and clinician queues can be sorted by submission time, newest or oldest 
 ## Shared queue logic
 
 Patient and clinician views use the same filtering and ordering functions. Filters combine status, request type and provider without changing the original queue. Request transitions use one timestamp for the record, timeline and audit entry. These are in-memory preview guarantees, not database transactions.
+
+## Preview capacity
+
+The patient queue shows remaining request slots. All requests count toward the 20-request session limit, including cancelled and completed requests. Submission is disabled when the preview is full. Reloading resets the simulated session; this is not persistent storage.

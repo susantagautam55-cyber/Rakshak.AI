@@ -246,6 +246,10 @@
 
   function renderPatientPanel() {
     const view = store.getPatientView();
+    const pendingIds = new Set(view.requests.filter(request => request.status === "pending").map(request => request.id));
+    for (const id of requestDrafts.keys()) {
+      if (!pendingIds.has(id)) requestDrafts.delete(id);
+    }
     consentDoctor.checked = view.consent.doctorAccess;
     consentResponder.checked = view.consent.responderAccess;
 
@@ -564,6 +568,7 @@
         approveBtn.addEventListener("click", () => {
           store.resolveRequest(req.id, "approved", noteInput.value);
           reviewDrafts.delete(req.id);
+          requestDrafts.delete(req.id);
           renderActiveRole();
         });
 
@@ -574,6 +579,7 @@
         declineBtn.addEventListener("click", () => {
           store.resolveRequest(req.id, "declined", noteInput.value);
           reviewDrafts.delete(req.id);
+          requestDrafts.delete(req.id);
           renderActiveRole();
         });
 

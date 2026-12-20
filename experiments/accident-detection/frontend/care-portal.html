@@ -119,6 +119,9 @@
       <h3>My Requests</h3>
       <p id="patient-request-summary" class="clinician-note" aria-live="polite"></p>
       <details><summary>Request breakdown</summary><div id="patient-queue-breakdown" class="clinician-note"></div></details>
+      <label>Search request ID or item
+        <input id="patient-request-search" type="search" maxlength="200" placeholder="Request ID or item">
+      </label>
       <label>Request Status
         <select id="patient-request-status">
           <option value="">All statuses</option>
@@ -165,6 +168,9 @@
       <h3>Pending &amp; Resolved Requests</h3>
       <p id="doctor-request-summary" class="clinician-note" aria-live="polite"></p>
       <details><summary>Queue breakdown</summary><div id="doctor-queue-breakdown" class="clinician-note"></div></details>
+      <label>Search request ID or item
+        <input id="doctor-request-search" type="search" maxlength="200" placeholder="Request ID or item">
+      </label>
       <label>Request Status
         <select id="doctor-request-status">
           <option value="">All statuses</option>

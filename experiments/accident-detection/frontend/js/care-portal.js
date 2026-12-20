@@ -96,7 +96,8 @@
     if (medicineStatus.value) filters.medicineStatus = medicineStatus.value;
     const providers = window.RakshakProviderDirectory.listProviders(filters);
 
-    document.getElementById("provider-result-count").textContent = `${providers.length} fictional provider${providers.length === 1 ? "" : "s"} found.`;
+    const summary = window.RakshakProviderDirectory.getDirectorySummary(filters);
+    document.getElementById("provider-result-count").textContent = `${summary.total} fictional providers · Hospitals: ${summary.byType.hospital} · Clinicians: ${summary.byType.clinician} · Pharmacies: ${summary.byType.pharmacy}`;
     if (providers.length === 0) {
       const empty = document.createElement("li");
       empty.textContent = "No fictional providers found.";

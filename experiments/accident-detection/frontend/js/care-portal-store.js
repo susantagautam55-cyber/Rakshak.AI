@@ -194,21 +194,28 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     };
   }
 
-  function updateAppointmentTime(requestId, detail) {
+  function updateRequestDetails(requestId, detail) {
     const target = state.requests.find((req) => req.id === requestId);
     if (!target) {
       throw new TypeError(`Unknown request: ${requestId}`);
     }
-    if (target.type !== "appointment" || target.status !== "pending") {
-      throw new Error("Only pending appointments can be updated.");
+    if (target.status !== "pending") {
+      throw new Error("Only pending requests can be updated.");
     }
     if (typeof detail !== "string" || !detail.trim() || detail.trim().length > MAX_TEXT_LENGTH) {
-      throw new TypeError(`Appointment details must contain 1 to ${MAX_TEXT_LENGTH} characters.`);
+      throw new TypeError(`Request details must contain 1 to ${MAX_TEXT_LENGTH} characters.`);
     }
     target.detail = detail.trim();
     target.updatedAt = now();
-    recordAudit("patient", "UPDATE_APPOINTMENT_DETAILS", true);
+    recordAudit("patient", `UPDATE_${target.type.toUpperCase()}_DETAILS`, true);
     return { ...target };
+  }
+
+  function updateAppointmentTime(requestId, detail) {
+    const target = state.requests.find((req) => req.id === requestId);
+    if (!target) throw new TypeError(`Unknown request: ${requestId}`);
+    if (target.type !== "appointment") throw new Error("Only pending appointments can be updated.");
+    return updateRequestDetails(requestId, detail);
   }
 
   function cancelRequest(requestId) {
@@ -262,6 +269,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     submitRequest,
     triggerSimulatedTriage,
     updateAppointmentTime,
+    updateRequestDetails,
   });
 }
 

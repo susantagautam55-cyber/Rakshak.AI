@@ -82,6 +82,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       },
     ],
     auditLog: [],
+    auditEntriesOmitted: 0,
     nextRequestNumber: 2,
   };
 
@@ -126,6 +127,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       outcome: allowed ? "ALLOWED" : "DENIED",
     });
     if (state.auditLog.length > MAX_AUDIT_ENTRIES) {
+      state.auditEntriesOmitted += state.auditLog.length - MAX_AUDIT_ENTRIES;
       state.auditLog.length = MAX_AUDIT_ENTRIES;
     }
   }
@@ -240,6 +242,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       requestSummary: summarizeRequests(state.requests),
       requests: state.requests.map((req) => ({ ...req })),
       auditLog: state.auditLog.map((entry) => ({ ...entry })),
+      auditEntriesOmitted: state.auditEntriesOmitted,
     };
   }
 

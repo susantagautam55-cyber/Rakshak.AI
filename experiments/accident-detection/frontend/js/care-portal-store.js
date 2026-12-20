@@ -255,7 +255,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
         byMedicineAvailability[status] += 1;
       }
     });
-    return { byType, byProvider, byMedicineAvailability };
+    return { byType, byProvider, byMedicineAvailability, appointments: getAppointmentSummary(requests) };
   }
 
   function getPatientView() {
@@ -357,6 +357,20 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     }
     const queue = getProviderQueue(providerId, { ...filters, type: "appointment" });
     return queue;
+  }
+
+  function getAppointmentSummary(requests) {
+    if (!Array.isArray(requests)) throw new TypeError("Requests must be an array");
+    const appointments = filterRequests(requests, { type: "appointment" });
+    const counts = getQueueCounts(appointments);
+    const byProvider = Object.create(null);
+    appointments.forEach(request => {
+      const key = request.providerId || "manual";
+      if (!byProvider[key]) byProvider[key] = { total: 0, pending: 0, approved: 0, declined: 0, cancelled: 0, completed: 0 };
+      byProvider[key].total += 1;
+      byProvider[key][request.status] += 1;
+    });
+    return { counts, byProvider };
   }
 
   function updateAppointmentTime(requestId, detail) {

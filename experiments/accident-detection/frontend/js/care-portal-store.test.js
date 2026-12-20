@@ -1162,3 +1162,10 @@ test("timeline retention counts omitted events without exposing them on denied a
   assert.equal(denied.omittedCount, 0);
   assert.equal(denied.truncated, false);
 });
+
+test("request filtering rejects unknown keys rather than silently ignoring typos", () => {
+  const request = { id: "req-1", item: "Sample", status: "pending", type: "appointment", providerId: null, medicineStatus: null };
+  assert.throws(() => filterRequests([request], { statuz: "completed" }), /Unknown request filter/);
+  assert.throws(() => filterRequests([request], { workload: "urgent" }), /Invalid workload filter/);
+  assert.deepEqual(filterRequests([request], { status: "pending", workload: "open" }), [request]);
+});

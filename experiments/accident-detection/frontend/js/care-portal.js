@@ -344,7 +344,11 @@
       doctorPatientSummary.appendChild(p);
     }
 
-    renderRequestSummary(doctorRequestSummary, view.requests);
+    if (view.accessAllowed) {
+      renderRequestSummary(doctorRequestSummary, view.requests);
+    } else {
+      doctorRequestSummary.textContent = "Request totals are hidden until doctor consent is enabled.";
+    }
     renderQueueBreakdown(document.getElementById("doctor-queue-breakdown"), view.requestSummary);
     clearElement(doctorRequestsList);
     const requests = view.requests.filter(req => (!doctorRequestStatus.value || req.status === doctorRequestStatus.value) && (!doctorRequestType.value || req.type === doctorRequestType.value) && ( !doctorRequestProvider.value || (doctorRequestProvider.value === "manual" ? !req.providerId : req.providerId === doctorRequestProvider.value)));

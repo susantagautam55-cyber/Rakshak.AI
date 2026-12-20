@@ -34,6 +34,7 @@
   const doctorRequestProvider = document.getElementById("doctor-request-provider");
   const auditLogList = document.getElementById("audit-log-list");
   const providerType = document.getElementById("provider-type");
+  const providerSearch = document.getElementById("provider-search");
   const providerList = document.getElementById("provider-list");
   const providerSelectionStatus = document.getElementById("provider-selection-status");
 
@@ -61,7 +62,10 @@
   function renderProviderDirectory() {
     clearElement(providerList);
     const filters = providerType.value ? { type: providerType.value } : {};
-    const providers = window.RakshakProviderDirectory.listProviders(filters);
+    const query = providerSearch.value.trim().toLowerCase();
+    const providers = window.RakshakProviderDirectory.listProviders(filters).filter(provider =>
+      [provider.name, provider.location, provider.type, ...provider.services].some(value => value.toLowerCase().includes(query))
+    );
 
     if (providers.length === 0) {
       const empty = document.createElement("li");
@@ -141,16 +145,16 @@
         li.appendChild(provider);
       }
 
-      if (req.status === "pending" && req.type === "appointment") {
+      if (req.status === "pending") {
         const edit = document.createElement("button");
         edit.type = "button";
         edit.className = "btn-secondary";
-        edit.textContent = "Update preferred time";
+        edit.textContent = req.type === "appointment" ? "Update preferred time" : "Update refill details";
         const field = document.createElement("input");
         field.type = "text";
         field.maxLength = 200;
         field.value = req.detail;
-        field.setAttribute("aria-label", "Updated appointment details");
+        field.setAttribute("aria-label", "Updated request details");
         field.hidden = true;
         const message = document.createElement("p");
         message.className = "clinician-note";
@@ -168,7 +172,7 @@
         });
         save.addEventListener("click", () => {
           try {
-            store.updateAppointmentTime(req.id, field.value);
+            store.updateRequestDetails(req.id, field.value);
             renderPatientPanel();
           } catch (error) {
             message.textContent = error.message;
@@ -475,6 +479,7 @@
     doctorRequestProvider.appendChild(option);
   });
   providerType.addEventListener("change", renderProviderDirectory);
+  providerSearch.addEventListener("input", renderProviderDirectory);
   renderProviderDirectory();
   renderActiveRole();
 }());

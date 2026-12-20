@@ -207,3 +207,24 @@ test("appointment updates reject invalid details and non-pending or refill reque
   assert.throws(() => store.updateAppointmentTime(appointment.id, "Afternoon"), /Only pending appointments/);
   assert.throws(() => store.updateAppointmentTime("unknown", "Afternoon"), /Unknown request/);
 });
+
+test("pending refill details can be updated without changing the provider or status", () => {
+  const store = createCarePortalStore();
+  const request = store.submitRequest({ type: "refill", item: "Sample", detail: "North" });
+  const updated = store.updateRequestDetails(request.id, " South ");
+  assert.equal(updated.detail, "South");
+  assert.equal(updated.status, "pending");
+  assert.equal(updated.item, request.item);
+  assert.equal(store.getDoctorView().requests.find(item => item.id === request.id).detail, "South");
+  assert.ok(store.getPatientView().auditLog.some(entry => entry.action === "UPDATE_REFILL_DETAILS"));
+});
+
+test("request detail edits reject invalid values and resolved requests", () => {
+  const store = createCarePortalStore();
+  const request = store.submitRequest({ type: "refill", item: "Sample", detail: "North" });
+  assert.throws(() => store.updateRequestDetails(request.id, ""), /1 to 200/);
+  assert.throws(() => store.updateRequestDetails(request.id, "x".repeat(201)), /1 to 200/);
+  assert.throws(() => store.updateRequestDetails("unknown", "South"), /Unknown request/);
+  store.resolveRequest(request.id, "approved");
+  assert.throws(() => store.updateRequestDetails(request.id, "South"), /Only pending requests/);
+});

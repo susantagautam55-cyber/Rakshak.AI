@@ -620,3 +620,31 @@ test("provider selection reset control is connected to the portal", () => {
   assert.ok(script.includes('clearProviderSelection.addEventListener("click"'));
   assert.ok(script.includes("clearProviderSelection.disabled = false"));
 });
+
+test("fictional medicine context stays attached without approving or changing stock", () => {
+  const store = createCarePortalStore();
+  const request = store.submitRequest({
+    type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1",
+    medicineId: "demo-medicine-2", detail: "Fictional refill"
+  });
+  assert.equal(request.medicineName, "Sample Medicine B");
+  assert.equal(request.medicineStatus, "unavailable");
+  assert.equal(request.status, "pending");
+  request.medicineName = "Changed";
+  assert.equal(store.getPatientView().requests[0].medicineName, "Sample Medicine B");
+  assert.equal(store.getDoctorView().requests[0].medicineStatus, "unavailable");
+  store.resolveRequest(request.id, "declined");
+  assert.equal(store.getPatientView().requests[0].medicineStatus, "unavailable");
+});
+
+test("medicine selection requires a matching pharmacy and known catalog item", () => {
+  const store = createCarePortalStore();
+  const base = { type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" };
+  assert.throws(() => store.submitRequest({ ...base, medicineId: "missing" }), /Unknown fictional medicine/);
+  assert.throws(() => store.submitRequest({ type: "refill", item: "Manual", detail: "Sample", medicineId: "demo-medicine-1" }), /requires a pharmacy/);
+  assert.throws(() => store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Sample", medicineId: "demo-medicine-1" }), /requires a pharmacy/);
+  const request = store.submitRequest({ ...base, medicineId: "demo-medicine-1" });
+  assert.equal(request.id, "req-2");
+  assert.equal(request.medicineStatus, "available");
+  assert.equal(request.status, "pending");
+});

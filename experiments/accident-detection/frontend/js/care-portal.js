@@ -422,6 +422,11 @@
     if (view.accessAllowed) {
       const counts = window.RakshakCarePortalStore.getQueueCounts(requests);
       doctorRequestSummary.textContent += ` · Showing: ${requests.length}/${view.requests.length} · Filtered pending: ${counts.pending} · Filtered approved: ${counts.approved}`;
+      if (doctorRequestProvider.value) {
+        const provider = doctorRequestProvider.value === "manual"
+          ? null : window.RakshakProviderDirectory.getProvider(doctorRequestProvider.value);
+        doctorRequestSummary.textContent += ` · Queue: ${provider ? provider.name : "Manual entries"}`;
+      }
     }
     if (!requests.length) {
       const empty = document.createElement("li");

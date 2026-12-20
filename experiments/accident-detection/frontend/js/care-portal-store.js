@@ -37,6 +37,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
         id: "req-1",
         type: "refill",
         item: "Sample prescription A",
+        providerId: null,
         detail: "Sample area North",
         status: "pending",
         clinicianNote: "",
@@ -308,7 +309,8 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (target.status !== "pending") {
       throw new Error("Request has already been reviewed.");
     }
-    const trimmedNote = typeof note === "string" ? note.trim() : "";
+    if (typeof note !== "string") throw new TypeError("Clinician note must be text");
+    const trimmedNote = note.trim();
     if (trimmedNote.length > MAX_TEXT_LENGTH) {
       throw new TypeError(`Clinician note must be ${MAX_TEXT_LENGTH} characters or fewer`);
     }

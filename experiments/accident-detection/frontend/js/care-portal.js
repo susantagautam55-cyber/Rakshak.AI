@@ -218,7 +218,7 @@
       }
       const timestamp = document.createElement("p");
       timestamp.className = "clinician-note";
-      timestamp.textContent = `Submitted: ${req.createdAt}${req.status !== "pending" ? ` · ${req.status === "cancelled" ? "Cancelled" : req.status === "completed" ? "Completed" : "Reviewed"}: ${req.updatedAt}` : ""}`;
+      timestamp.textContent = `Submitted: ${req.createdAt}${req.reviewedAt ? ` · Reviewed: ${req.reviewedAt}` : ""}${req.completedAt ? ` · Completed: ${req.completedAt}` : ""}${req.status === "cancelled" ? ` · Cancelled: ${req.updatedAt}` : ""}`;
       li.appendChild(timestamp);
       if (req.providerId) {
         const provider = document.createElement("p");
@@ -383,7 +383,7 @@
       li.appendChild(detail);
       const timestamp = document.createElement("p");
       timestamp.className = "clinician-note";
-      timestamp.textContent = `Submitted: ${req.createdAt}${req.status !== "pending" ? ` · ${req.status === "cancelled" ? "Cancelled" : req.status === "completed" ? "Completed" : "Reviewed"}: ${req.updatedAt}` : ""}`;
+      timestamp.textContent = `Submitted: ${req.createdAt}${req.reviewedAt ? ` · Reviewed: ${req.reviewedAt}` : ""}${req.completedAt ? ` · Completed: ${req.completedAt}` : ""}${req.status === "cancelled" ? ` · Cancelled: ${req.updatedAt}` : ""}`;
       li.appendChild(timestamp);
       if (req.providerId) {
         const provider = document.createElement("p");

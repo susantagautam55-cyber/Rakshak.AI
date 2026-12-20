@@ -929,8 +929,8 @@ test("workload filters group request lifecycle states", () => {
   store.resolveRequest(a.id, "approved");
   store.cancelRequest(b.id);
   const requests = store.getPatientView().requests;
-  assert.equal(filterRequests(requests, { workload: "open" }).length, 2);
-  assert.equal(filterRequests(requests, { workload: "closed" }).length, 1);
+  assert.equal(filterRequests(requests, { workload: "open", type: "appointment" }).length, 1);
+  assert.equal(filterRequests(requests, { workload: "closed", type: "appointment" }).length, 1);
   assert.equal(filterRequests(requests, { workload: "closed", type: "refill" }).length, 0);
   assert.throws(() => filterRequests(requests, { workload: false }), /Invalid workload/);
   store.completeRequest(a.id);

@@ -377,7 +377,7 @@
     patientRequestStatus.value = "";
     requestItem.value = "";
     requestDetail.value = "";
-    providerSelectionStatus.textContent = "Request submitted. Choose a provider or enter an item manually.";
+    providerSelectionStatus.textContent = "Request submitted. All request statuses are now visible below.";
     renderPatientPanel();
   });
 

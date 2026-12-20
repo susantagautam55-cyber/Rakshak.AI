@@ -4,6 +4,7 @@
   const store = window.RakshakCarePortalStore.createCarePortalStore();
   let activeRole = "patient";
   let selectedProviderId = null;
+  const requestDrafts = new Map();
   const reviewDrafts = new Map();
   const followUpDrafts = new Map();
   const medicineSelection = document.getElementById("medicine-selection");
@@ -335,7 +336,8 @@
         const field = document.createElement("input");
         field.type = "text";
         field.maxLength = 200;
-        field.value = req.detail;
+        field.value = requestDrafts.has(req.id) ? requestDrafts.get(req.id) : req.detail;
+        field.addEventListener("input", () => requestDrafts.set(req.id, field.value));
         field.setAttribute("aria-label", "Updated request details");
         field.hidden = true;
         const message = document.createElement("p");
@@ -359,6 +361,7 @@
             } else {
               store.updateRequestDetails(req.id, field.value);
             }
+            requestDrafts.delete(req.id);
             renderPatientPanel();
           } catch (error) {
             message.textContent = error.message;
@@ -373,6 +376,7 @@
           discard.hidden = false;
         });
         discard.addEventListener("click", () => {
+          requestDrafts.delete(req.id);
           field.value = req.detail;
           field.hidden = true;
           save.hidden = true;
@@ -396,6 +400,7 @@
         cancel.addEventListener("click", () => {
           if (!window.confirm("Cancel this simulated request? This cannot be undone.")) return;
           store.cancelRequest(req.id);
+          requestDrafts.delete(req.id);
           renderPatientPanel();
         });
         li.appendChild(cancel);

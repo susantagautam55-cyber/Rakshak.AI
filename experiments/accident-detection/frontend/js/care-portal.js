@@ -128,6 +128,10 @@
 
       li.appendChild(header);
       li.appendChild(detail);
+      const timestamp = document.createElement("p");
+      timestamp.className = "clinician-note";
+      timestamp.textContent = `Submitted: ${req.createdAt}${req.status !== "pending" ? ` · Reviewed: ${req.updatedAt}` : ""}`;
+      li.appendChild(timestamp);
       if (req.providerId) {
         const provider = document.createElement("p");
         provider.textContent = `Directory provider: ${req.item}`;
@@ -212,6 +216,10 @@
 
       li.appendChild(header);
       li.appendChild(detail);
+      const timestamp = document.createElement("p");
+      timestamp.className = "clinician-note";
+      timestamp.textContent = `Submitted: ${req.createdAt}${req.status !== "pending" ? ` · Reviewed: ${req.updatedAt}` : ""}`;
+      li.appendChild(timestamp);
       if (req.providerId) {
         const provider = document.createElement("p");
         provider.textContent = `Directory provider: ${req.item}`;

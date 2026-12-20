@@ -74,3 +74,7 @@ Completed requests show the optional simulated follow-up note in both the patien
 Patient and doctor queues can be filtered by request status, type and provider. Each queue has a clear-filters control. Queue totals continue to describe the full visible queue.
 
 The simulated handoff selector offers two predefined patterns. Both are synthetic labels only and do not contact emergency services or run a live detection model. Clearing an inactive handoff and setting consent to its current value do not create additional audit entries.
+
+## Preview refinements
+
+The directory shows a result count and supports clearing all directory filters. Patient request cards show the clinician's review note. Review and completion timestamps are retained separately so completion does not overwrite the displayed review time. Review notes must be text and are limited to 200 characters.

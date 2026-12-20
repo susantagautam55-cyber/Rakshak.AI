@@ -142,3 +142,9 @@ The full queue breakdown includes appointment counts by provider and lifecycle s
 Appointment and refill summaries distinguish requests awaiting review, approved requests awaiting simulated completion, and closed requests. Closed includes declined, cancelled and completed requests.
 
 These counts describe the current in-memory session. They do not represent staffing capacity, confirmed appointments or medicine stock.
+
+### Provider workload
+
+Provider queue results include open and closed counts for the filtered requests. Open means pending or approved; closed means declined, cancelled or completed. The dashboard also shows these categories for each provider in the full queue.
+
+Workload counts are not staffing estimates. They do not reserve appointment slots or medicine inventory.

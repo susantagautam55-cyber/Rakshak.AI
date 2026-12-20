@@ -104,3 +104,5 @@ Directory information is for the simulated preview only. It does not establish r
 ## Pharmacy catalog preview
 
 Selecting a fictional pharmacy shows the number of available and unavailable catalog entries. These counts describe the demo catalog only. A refill request still requires separate simulated clinician review; the catalog does not approve a request or reserve stock.
+
+The selection can be cleared explicitly without removing the item text. Editing the item or changing the request type also clears the provider link. The remaining text is treated as a manual entry.

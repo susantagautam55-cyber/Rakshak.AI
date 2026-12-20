@@ -758,3 +758,31 @@ test("appointment summary separates providers and lifecycle states", () => {
   store.setConsent({ doctorAccess: false });
   assert.equal(store.getDoctorView().requestSummary, null);
 });
+
+test("appointment queue ignores conflicting type filters and preserves status filters", () => {
+  const store = createCarePortalStore();
+  const request = store.submitRequest({ type: "appointment", item: "Demo General Clinician", providerId: "demo-clinician-1", detail: "Morning" });
+  store.resolveRequest(request.id, "approved");
+  const queue = store.getAppointmentQueue("demo-clinician-1", { type: "refill", status: "approved" });
+  assert.equal(queue.counts.total, 1);
+  assert.equal(queue.requests[0].id, request.id);
+  assert.equal(store.getAppointmentQueue("demo-clinician-1", { status: "pending" }).counts.total, 0);
+  assert.throws(() => store.getAppointmentQueue("demo-clinician-1", { status: "invalid" }), /Invalid request status/);
+});
+
+test("appointment breakdown follows cancellation and completion", () => {
+  const store = createCarePortalStore();
+  const first = store.submitRequest({ type: "appointment", item: "Manual A", detail: "Morning" });
+  const second = store.submitRequest({ type: "appointment", item: "Manual B", detail: "Evening" });
+  store.cancelRequest(first.id);
+  store.resolveRequest(second.id, "approved");
+  store.completeRequest(second.id);
+  const summary = store.getPatientView().requestSummary.appointments;
+  assert.equal(summary.counts.total, 2);
+  assert.equal(summary.counts.cancelled, 1);
+  assert.equal(summary.counts.completed, 1);
+  assert.equal(summary.byProvider.manual.cancelled, 1);
+  assert.equal(summary.byProvider.manual.completed, 1);
+  summary.byProvider.manual.completed = 99;
+  assert.equal(store.getPatientView().requestSummary.appointments.byProvider.manual.completed, 1);
+});

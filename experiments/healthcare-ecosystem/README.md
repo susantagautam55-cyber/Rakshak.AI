@@ -200,3 +200,7 @@ These changes remain part of the in-memory preview. Runtime verification is defe
 Request cards show their reference ID and last update time. Patient detail edits and clinician review or follow-up notes are kept in memory while changing queue filters. Saving, discarding or cancelling a patient edit clears its draft. Clinician drafts are cleared when doctor consent is disabled.
 
 Drafts are not persisted across page reloads and are not submitted until the corresponding action is taken. The preview remains fictional and does not contact providers.
+
+### Audit retention summary
+
+The patient preview shows the total number of session audit events, the allowed and denied counts among retained events, and the number omitted from the preview. The latest 20 events are retained. Omitted events are counted but their details are not stored. This is an in-memory demonstration, not a persistent audit trail.

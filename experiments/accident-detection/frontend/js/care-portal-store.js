@@ -23,10 +23,12 @@ function filterRequests(requests, filters = {}) {
   if (filters.status && !statuses.includes(filters.status)) throw new TypeError("Invalid request status");
   if (filters.type && !types.includes(filters.type)) throw new TypeError("Invalid request type");
   if (filters.provider && typeof filters.provider !== "string") throw new TypeError("Invalid request provider");
+  if (filters.medicine && !["available", "unavailable", "notSelected"].includes(filters.medicine)) throw new TypeError("Invalid medicine filter");
   return requests.filter(request =>
     (!filters.status || request.status === filters.status) &&
     (!filters.type || request.type === filters.type) &&
-    (!filters.provider || (filters.provider === "manual" ? !request.providerId : request.providerId === filters.provider))
+    (!filters.provider || (filters.provider === "manual" ? !request.providerId : request.providerId === filters.provider)) &&
+    (!filters.medicine || (request.type === "refill" && (request.medicineStatus || "notSelected") === filters.medicine))
   );
 }
 

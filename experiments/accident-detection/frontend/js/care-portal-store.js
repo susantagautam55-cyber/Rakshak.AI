@@ -214,7 +214,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   function updateAppointmentTime(requestId, detail) {
     const target = state.requests.find((req) => req.id === requestId);
     if (!target) throw new TypeError(`Unknown request: ${requestId}`);
-    if (target.type !== "appointment") throw new Error("Only pending appointments can be updated.");
+    if (target.type !== "appointment" || target.status !== "pending") throw new Error("Only pending appointments can be updated.");
     return updateRequestDetails(requestId, detail);
   }
 

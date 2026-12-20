@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { createCarePortalStore } = require("./care-portal-store");
+const { createCarePortalStore, filterRequests } = require("./care-portal-store");
 
 test("patient request appears in doctor queue and updates patient status when resolved", () => {
   const store = createCarePortalStore(() => "2026-12-16T10:00:00.000Z");

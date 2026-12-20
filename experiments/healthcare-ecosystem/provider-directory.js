@@ -15,7 +15,7 @@ function listProviderLocations() {
 function listProviders(filters = {}) {
   if (!filters || typeof filters !== "object" || Array.isArray(filters) || ![Object.prototype, null].includes(Object.getPrototypeOf(filters))) throw new TypeError("Invalid provider filters");
   const allowedFilters = new Set(["type", "location", "query", "medicineStatus"]);
-  if (Object.keys(filters).some(key => !allowedFilters.has(key))) throw new TypeError("Unknown provider filter");
+  if (Reflect.ownKeys(filters).some(key => typeof key !== "string" || !allowedFilters.has(key))) throw new TypeError("Unknown provider filter");
   const { type, location, query, medicineStatus } = filters;
   if (type !== undefined && !PROVIDER_TYPES.includes(type)) throw new Error("Invalid provider type");
   if (location !== undefined && (typeof location !== "string" || !location.trim())) throw new Error("Invalid location");

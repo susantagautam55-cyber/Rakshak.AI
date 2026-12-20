@@ -44,7 +44,20 @@ function getProvider(providerId) {
   return { ...provider, services: [...provider.services] };
 }
 
-const api = Object.freeze({ PROVIDER_TYPES, listProviders, listMedicineAvailability, getProvider });
+function getPharmacySummary(providerId) {
+  const provider = getProvider(providerId);
+  if (!provider || provider.type !== "pharmacy") throw new Error("Invalid pharmacy");
+  const medicines = listMedicineAvailability(providerId);
+  return {
+    provider,
+    medicines,
+    available: medicines.filter(item => item.status === "available").length,
+    unavailable: medicines.filter(item => item.status === "unavailable").length,
+    isSimulated: true
+  };
+}
+
+const api = Object.freeze({ PROVIDER_TYPES, listProviders, listMedicineAvailability, getProvider, getPharmacySummary });
 
 if (typeof module === "object" && module.exports) {
   module.exports = api;

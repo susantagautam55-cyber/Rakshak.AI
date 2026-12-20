@@ -66,6 +66,8 @@
     return span;
   }
 
+  const clearProviderSelection = document.getElementById("clear-provider-selection");
+
   function renderProviderDirectory() {
     clearElement(providerList);
     const filters = {};
@@ -114,6 +116,7 @@
         requestType.value = provider.type === "pharmacy" ? "refill" : "appointment";
         requestItem.value = provider.name;
         selectedProviderId = provider.id;
+        clearProviderSelection.disabled = false;
         if (provider.type === "pharmacy") {
           const summary = window.RakshakProviderDirectory.getPharmacySummary(provider.id);
           providerSelectionStatus.textContent = `Selected: ${provider.name}. Fictional catalog: ${summary.available} available, ${summary.unavailable} unavailable. Enter request details below; availability is not approval.`;
@@ -618,6 +621,7 @@
       return;
     }
     selectedProviderId = null;
+    clearProviderSelection.disabled = true;
     patientRequestStatus.value = "";
     patientRequestType.value = "";
     patientRequestProvider.value = "";
@@ -627,13 +631,22 @@
     renderPatientPanel();
   });
 
+  clearProviderSelection.addEventListener("click", () => {
+    selectedProviderId = null;
+    clearProviderSelection.disabled = true;
+    providerSelectionStatus.textContent = "Provider selection cleared. The item remains as a manual entry.";
+    requestItem.focus();
+  });
+
   requestItem.addEventListener("input", () => {
     selectedProviderId = null;
+    clearProviderSelection.disabled = true;
     providerSelectionStatus.textContent = "Manual request entry.";
   });
 
   requestType.addEventListener("change", () => {
     selectedProviderId = null;
+    clearProviderSelection.disabled = true;
     providerSelectionStatus.textContent = "Request type changed. Check the item before submitting.";
   });
 

@@ -468,3 +468,23 @@ test("request transitions use one timestamp for history and audit", () => {
   assert.deepEqual(history.map(entry => entry.timestamp), [request, updated, approved, completed].map(entry => entry.updatedAt));
   assert.deepEqual(view.auditLog.map(entry => entry.timestamp), history.map(entry => entry.timestamp).reverse());
 });
+
+test("consent changes are atomic when the clock fails", () => {
+  const store = createCarePortalStore(() => { throw new Error("Clock unavailable"); });
+  const before = store.getPatientView();
+  assert.throws(() => store.setConsent({ doctorAccess: false, responderAccess: true }), /Clock unavailable/);
+  assert.deepEqual(store.getPatientView().consent, before.consent);
+  assert.deepEqual(store.getPatientView().auditLog, before.auditLog);
+});
+
+test("consent changes share a timestamp and unchanged values do not use the clock", () => {
+  let tick = 0;
+  const store = createCarePortalStore(() => String(++tick));
+  store.setConsent({ doctorAccess: true, responderAccess: false });
+  assert.equal(tick, 0);
+  store.setConsent({ doctorAccess: false, responderAccess: true });
+  const audit = store.getPatientView().auditLog;
+  assert.equal(tick, 1);
+  assert.equal(audit.length, 2);
+  assert.equal(audit[0].timestamp, audit[1].timestamp);
+});

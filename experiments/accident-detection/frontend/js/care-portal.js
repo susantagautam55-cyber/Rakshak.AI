@@ -32,6 +32,8 @@
   const doctorRequestStatus = document.getElementById("doctor-request-status");
   const doctorRequestType = document.getElementById("doctor-request-type");
   const doctorRequestProvider = document.getElementById("doctor-request-provider");
+  const patientRequestSummary = document.getElementById("patient-request-summary");
+  const doctorRequestSummary = document.getElementById("doctor-request-summary");
   const auditLogList = document.getElementById("audit-log-list");
   const providerType = document.getElementById("provider-type");
   const providerSearch = document.getElementById("provider-search");
@@ -114,6 +116,15 @@
     });
   }
 
+  function renderRequestSummary(element, requests) {
+    clearElement(element);
+    const counts = { pending: 0, approved: 0, declined: 0, cancelled: 0, completed: 0 };
+    requests.forEach((request) => {
+      if (Object.hasOwn(counts, request.status)) counts[request.status] += 1;
+    });
+    element.textContent = `Total: ${requests.length} · Pending: ${counts.pending} · Approved: ${counts.approved} · Completed: ${counts.completed} · Declined: ${counts.declined} · Cancelled: ${counts.cancelled}`;
+  }
+
   function renderPatientPanel() {
     const view = store.getPatientView();
     consentDoctor.checked = view.consent.doctorAccess;
@@ -127,6 +138,7 @@
       clearTriageBtn.disabled = true;
     }
 
+    renderRequestSummary(patientRequestSummary, view.requests);
     clearElement(patientRequestsList);
     const requests = view.requests.filter(req => (!patientRequestStatus.value || req.status === patientRequestStatus.value) && (!patientRequestType.value || req.type === patientRequestType.value));
     if (!requests.length) {
@@ -150,9 +162,15 @@
 
       li.appendChild(header);
       li.appendChild(detail);
+      if (req.followUpNote) {
+        const followUp = document.createElement("p");
+        followUp.className = "clinician-note";
+        followUp.textContent = `Simulated follow-up: ${req.followUpNote}`;
+        li.appendChild(followUp);
+      }
       const timestamp = document.createElement("p");
       timestamp.className = "clinician-note";
-      timestamp.textContent = `Submitted: ${req.createdAt}${req.status !== "pending" ? ` · ${req.status === "cancelled" ? "Cancelled" : "Reviewed"}: ${req.updatedAt}` : ""}`;
+      timestamp.textContent = `Submitted: ${req.createdAt}${req.status !== "pending" ? ` · ${req.status === "cancelled" ? "Cancelled" : req.status === "completed" ? "Completed" : "Reviewed"}: ${req.updatedAt}` : ""}`;
       li.appendChild(timestamp);
       if (req.providerId) {
         const provider = document.createElement("p");
@@ -266,6 +284,7 @@
       doctorPatientSummary.appendChild(p);
     }
 
+    renderRequestSummary(doctorRequestSummary, view.requests);
     clearElement(doctorRequestsList);
     const requests = view.requests.filter(req => (!doctorRequestStatus.value || req.status === doctorRequestStatus.value) && (!doctorRequestType.value || req.type === doctorRequestType.value) && ( !doctorRequestProvider.value || (doctorRequestProvider.value === "manual" ? !req.providerId : req.providerId === doctorRequestProvider.value)));
     if (!requests.length) {
@@ -291,7 +310,7 @@
       li.appendChild(detail);
       const timestamp = document.createElement("p");
       timestamp.className = "clinician-note";
-      timestamp.textContent = `Submitted: ${req.createdAt}${req.status !== "pending" ? ` · ${req.status === "cancelled" ? "Cancelled" : "Reviewed"}: ${req.updatedAt}` : ""}`;
+      timestamp.textContent = `Submitted: ${req.createdAt}${req.status !== "pending" ? ` · ${req.status === "cancelled" ? "Cancelled" : req.status === "completed" ? "Completed" : "Reviewed"}: ${req.updatedAt}` : ""}`;
       li.appendChild(timestamp);
       if (req.providerId) {
         const provider = document.createElement("p");
@@ -340,6 +359,24 @@
         li.appendChild(note);
       }
 
+      if (req.status === "approved") {
+        const followUpLabel = document.createElement("label");
+        followUpLabel.textContent = "Simulated follow-up note (optional)";
+        const followUpInput = document.createElement("input");
+        followUpInput.type = "text";
+        followUpInput.maxLength = 200;
+        followUpLabel.appendChild(followUpInput);
+        const complete = document.createElement("button");
+        complete.type = "button";
+        complete.className = "btn-secondary";
+        complete.textContent = "Mark simulation completed";
+        complete.addEventListener("click", () => {
+          store.completeRequest(req.id, followUpInput.value);
+          renderActiveRole();
+        });
+        li.appendChild(followUpLabel);
+        li.appendChild(complete);
+      }
       doctorRequestsList.appendChild(li);
     });
   }

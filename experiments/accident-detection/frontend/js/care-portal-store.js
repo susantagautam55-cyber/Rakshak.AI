@@ -378,6 +378,12 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { ...target };
   }
 
+  function getAppointmentQueueSummary(providerId, filters = {}) {
+    const queue = getAppointmentQueue(providerId, filters);
+    if (!queue.accessAllowed) return { accessAllowed: false, summary: null };
+    return { accessAllowed: true, summary: { counts: queue.counts, workload: queue.workload } };
+  }
+
   function getPharmacyQueueSummary(providerId, filters = {}) {
     const queue = getRefillQueue(providerId, filters);
     if (!queue.accessAllowed) return { accessAllowed: false, summary: null };
@@ -507,6 +513,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     getDoctorView,
     getProviderQueue,
     getAppointmentQueue,
+    getAppointmentQueueSummary,
     getRefillQueue,
     getPharmacyQueueSummary,
     getRequestHistory,

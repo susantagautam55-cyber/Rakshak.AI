@@ -20,10 +20,10 @@ function filterRequests(requests, filters = {}) {
   if (!filters || typeof filters !== "object" || Array.isArray(filters)) throw new TypeError("Invalid request filters");
   const statuses = ["pending", "approved", "declined", "cancelled", "completed"];
   const types = ["refill", "appointment"];
-  if (filters.status && !statuses.includes(filters.status)) throw new TypeError("Invalid request status");
-  if (filters.type && !types.includes(filters.type)) throw new TypeError("Invalid request type");
-  if (filters.provider && typeof filters.provider !== "string") throw new TypeError("Invalid request provider");
-  if (filters.medicine && !["available", "unavailable", "notSelected"].includes(filters.medicine)) throw new TypeError("Invalid medicine filter");
+  if (filters.status !== undefined && filters.status !== "" && !statuses.includes(filters.status)) throw new TypeError("Invalid request status");
+  if (filters.type !== undefined && filters.type !== "" && !types.includes(filters.type)) throw new TypeError("Invalid request type");
+  if (filters.provider !== undefined && typeof filters.provider !== "string") throw new TypeError("Invalid request provider");
+  if (filters.medicine !== undefined && filters.medicine !== "" && !["available", "unavailable", "notSelected"].includes(filters.medicine)) throw new TypeError("Invalid medicine filter");
   if (filters.search !== undefined && typeof filters.search !== "string") throw new TypeError("Invalid request search");
   const search = (filters.search || "").trim().toLowerCase();
   return requests.filter(request =>

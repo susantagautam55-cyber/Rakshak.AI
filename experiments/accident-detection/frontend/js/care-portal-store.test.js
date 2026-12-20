@@ -987,3 +987,32 @@ test("recently updated sorting differs from submission order", () => {
   assert.equal(requests[0].id, second.id);
   assert.throws(() => sortRequests(requests, "invalid"), /Invalid request order/);
 });
+
+
+test("simulated triage and clearing share their audit timestamps", () => {
+  let tick = 0;
+  const store = createCarePortalStore(() => new Date(1800000000000 + tick++ * 1000).toISOString());
+  const event = store.triggerSimulatedTriage();
+  const view = store.getPatientView();
+  assert.equal(view.auditLog[0].timestamp, event.createdAt);
+  store.clearSimulatedTriage();
+  const cleared = store.getPatientView();
+  assert.equal(cleared.triageEvent, null);
+  assert.equal(cleared.auditLog[0].action, "CLEAR_SIMULATED_TRIAGE");
+  assert.notEqual(cleared.auditLog[0].timestamp, event.createdAt);
+  store.clearSimulatedTriage();
+  assert.equal(store.getPatientView().auditLog.length, cleared.auditLog.length);
+});
+
+test("appointment provider summaries include independent status counts", () => {
+  const store = createCarePortalStore();
+  const a = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
+  store.submitRequest({ type: "appointment", item: "Demo General Clinician", providerId: "demo-clinician-1", detail: "Afternoon" });
+  store.resolveRequest(a.id, "approved");
+  const summary = store.getPatientView().requestSummary.appointments;
+  assert.equal(summary.counts.total, 2);
+  assert.equal(summary.byProvider["demo-hospital-1"].approved, 1);
+  assert.equal(summary.byProvider["demo-clinician-1"].pending, 1);
+  summary.byProvider["demo-hospital-1"].approved = 99;
+  assert.equal(store.getPatientView().requestSummary.appointments.byProvider["demo-hospital-1"].approved, 1);
+});

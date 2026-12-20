@@ -24,7 +24,11 @@ function filterRequests(requests, filters = {}) {
   if (filters.type && !types.includes(filters.type)) throw new TypeError("Invalid request type");
   if (filters.provider && typeof filters.provider !== "string") throw new TypeError("Invalid request provider");
   if (filters.medicine && !["available", "unavailable", "notSelected"].includes(filters.medicine)) throw new TypeError("Invalid medicine filter");
+  if (filters.search !== undefined && typeof filters.search !== "string") throw new TypeError("Invalid request search");
+  const search = (filters.search || "").trim().toLowerCase();
   return requests.filter(request =>
+    (!search || [request.id, request.item, request.medicineName].some(value =>
+      typeof value === "string" && value.toLowerCase().includes(search))) &&
     (!filters.status || request.status === filters.status) &&
     (!filters.type || request.type === filters.type) &&
     (!filters.provider || (filters.provider === "manual" ? !request.providerId : request.providerId === filters.provider)) &&

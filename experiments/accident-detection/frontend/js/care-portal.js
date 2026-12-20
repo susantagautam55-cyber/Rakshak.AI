@@ -185,7 +185,7 @@
     renderRequestSummary(patientRequestSummary, view.requests);
     renderQueueBreakdown(document.getElementById("patient-queue-breakdown"), view.requestSummary);
     clearElement(patientRequestsList);
-    const requests = window.RakshakCarePortalStore.sortRequests(view.requests.filter(req => (!patientRequestStatus.value || req.status === patientRequestStatus.value) && (!patientRequestType.value || req.type === patientRequestType.value) && (!patientRequestProvider.value || (patientRequestProvider.value === "manual" ? !req.providerId : req.providerId === patientRequestProvider.value))), patientRequestSort.value);
+    const requests = window.RakshakCarePortalStore.sortRequests(window.RakshakCarePortalStore.filterRequests(view.requests, { status: patientRequestStatus.value, type: patientRequestType.value, provider: patientRequestProvider.value }), patientRequestSort.value);
     if (!requests.length) {
       const empty = document.createElement("li");
       empty.textContent = "No requests match these filters.";
@@ -362,7 +362,7 @@
     }
     renderQueueBreakdown(document.getElementById("doctor-queue-breakdown"), view.requestSummary);
     clearElement(doctorRequestsList);
-    const requests = window.RakshakCarePortalStore.sortRequests(view.requests.filter(req => (!doctorRequestStatus.value || req.status === doctorRequestStatus.value) && (!doctorRequestType.value || req.type === doctorRequestType.value) && ( !doctorRequestProvider.value || (doctorRequestProvider.value === "manual" ? !req.providerId : req.providerId === doctorRequestProvider.value))), doctorRequestSort.value);
+    const requests = window.RakshakCarePortalStore.sortRequests(window.RakshakCarePortalStore.filterRequests(view.requests, { status: doctorRequestStatus.value, type: doctorRequestType.value, provider: doctorRequestProvider.value }), doctorRequestSort.value);
     if (!requests.length) {
       const empty = document.createElement("li");
       empty.textContent = view.accessAllowed ? "No requests match these filters." : "Requests are hidden until doctor consent is enabled.";

@@ -133,12 +133,24 @@
       li.appendChild(detail);
       const timestamp = document.createElement("p");
       timestamp.className = "clinician-note";
-      timestamp.textContent = `Submitted: ${req.createdAt}${req.status !== "pending" ? ` · Reviewed: ${req.updatedAt}` : ""}`;
+      timestamp.textContent = `Submitted: ${req.createdAt}${req.status !== "pending" ? ` · ${req.status === "cancelled" ? "Cancelled" : "Reviewed"}: ${req.updatedAt}` : ""}`;
       li.appendChild(timestamp);
       if (req.providerId) {
         const provider = document.createElement("p");
         provider.textContent = `Directory provider: ${req.item}`;
         li.appendChild(provider);
+      }
+
+      if (req.status === "pending") {
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "btn-secondary";
+        cancel.textContent = "Cancel request";
+        cancel.addEventListener("click", () => {
+          store.cancelRequest(req.id);
+          renderPatientPanel();
+        });
+        li.appendChild(cancel);
       }
 
       if (req.clinicianNote) {
@@ -221,7 +233,7 @@
       li.appendChild(detail);
       const timestamp = document.createElement("p");
       timestamp.className = "clinician-note";
-      timestamp.textContent = `Submitted: ${req.createdAt}${req.status !== "pending" ? ` · Reviewed: ${req.updatedAt}` : ""}`;
+      timestamp.textContent = `Submitted: ${req.createdAt}${req.status !== "pending" ? ` · ${req.status === "cancelled" ? "Cancelled" : "Reviewed"}: ${req.updatedAt}` : ""}`;
       li.appendChild(timestamp);
       if (req.providerId) {
         const provider = document.createElement("p");

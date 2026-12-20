@@ -194,6 +194,20 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     };
   }
 
+  function cancelRequest(requestId) {
+    const target = state.requests.find((req) => req.id === requestId);
+    if (!target) {
+      throw new TypeError(`Unknown request: ${requestId}`);
+    }
+    if (target.status !== "pending") {
+      throw new Error("Only pending requests can be cancelled.");
+    }
+    target.status = "cancelled";
+    target.updatedAt = now();
+    recordAudit("patient", `CANCEL_${target.type.toUpperCase()}`, true);
+    return { ...target };
+  }
+
   function resolveRequest(requestId, decision, note = "") {
     if (decision !== "approved" && decision !== "declined") {
       throw new TypeError("Decision must be approved or declined");
@@ -221,6 +235,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   }
 
   return Object.freeze({
+    cancelRequest,
     clearSimulatedTriage,
     getDoctorView,
     getPatientView,

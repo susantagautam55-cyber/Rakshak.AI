@@ -78,3 +78,7 @@ The simulated handoff selector offers two predefined patterns. Both are syntheti
 ## Preview refinements
 
 The directory shows a result count and supports clearing all directory filters. Patient request cards show the clinician's review note. Review and completion timestamps are retained separately so completion does not overwrite the displayed review time. Review notes must be text and are limited to 200 characters.
+
+## Queue ordering
+
+Patient and clinician queues can be sorted by submission time, newest or oldest first. Equal timestamps use the request number as a stable tie-breaker. Clearing filters restores newest first. Sorting does not change request records or their timelines.

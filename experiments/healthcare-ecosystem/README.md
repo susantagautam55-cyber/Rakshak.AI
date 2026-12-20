@@ -61,7 +61,7 @@ Search also matches fictional medicine names. The availability filter shows phar
 
 ## Request timelines
 
-Each simulated request has a timeline of submission, edits, review, cancellation and completion. Patient and consented doctor views can expand the timeline. The latest 50 entries are retained, including the original submission. Timelines reset when the page reloads and do not represent real clinical records.
+Each simulated request has a timeline of submission, edits, review, cancellation and completion. Patient and consented doctor views can expand the timeline. The original submission and the most recent 49 subsequent entries are retained. When intermediate events have been omitted, the timeline displays a notice. Reaching 50 entries alone does not mean that an event has been omitted. Timelines reset when the page reloads and do not represent real clinical records.
 
 ## Pending request editing
 

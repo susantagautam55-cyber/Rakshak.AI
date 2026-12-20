@@ -88,7 +88,7 @@ async function loadOrders() {
 
 async function loadAuditLog() {
   const list = document.getElementById("auditLogList");
-  const logs = await apiRequest("/audit-logs/me");
+  const logs = await apiRequest("/audit-logs");
   if (!logs.length) {
     list.textContent = "No actions logged yet.";
     return;
@@ -107,7 +107,7 @@ async function loadAuditLog() {
 (async () => {
   currentUser = await requireSessionRole("pharmacy");
   if (!currentUser) return;
-  document.getElementById("pharmacyIdentity").textContent = currentUser.displayName;
+  document.getElementById("pharmacyIdentity").textContent = currentUser.display_name;
   addLogoutButton();
   await Promise.all([
     loadOrders(),

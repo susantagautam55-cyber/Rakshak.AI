@@ -54,3 +54,7 @@ Completion is a preview status only. It does not book an appointment, dispense m
 ## Queue breakdown
 
 The portal includes an expandable breakdown by request type and provider, including manual entries. Counts cover the full visible queue, independent of filters. Doctor breakdowns are hidden when doctor consent is disabled. Counts are calculated from the current in-memory requests and are not stored separately.
+
+## Directory search
+
+Search also matches fictional medicine names. The availability filter shows pharmacies with at least one fictional medicine in the selected state. It can be combined with provider type and search. This is a static example, not a live inventory check.

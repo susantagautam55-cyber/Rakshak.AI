@@ -164,6 +164,10 @@
       element.appendChild(line);
     };
     add("Appointments", summary.byType.appointment);
+    Object.entries(summary.appointments.byProvider).forEach(([id, counts]) => {
+      const provider = id === "manual" ? null : window.RakshakProviderDirectory.getProvider(id);
+      add(`Appointment queue — ${provider ? provider.name : "Manual entry"}`, counts);
+    });
     add("Medicine refills", summary.byType.refill);
     const catalog = document.createElement("p");
     const availability = summary.byMedicineAvailability;

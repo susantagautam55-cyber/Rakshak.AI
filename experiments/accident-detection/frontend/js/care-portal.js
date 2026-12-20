@@ -116,6 +116,25 @@
     });
   }
 
+  function renderQueueBreakdown(element, summary) {
+    clearElement(element);
+    if (!summary) {
+      element.textContent = "Queue breakdown hidden until doctor consent is enabled.";
+      return;
+    }
+    const add = (label, counts) => {
+      const line = document.createElement("p");
+      line.textContent = `${label}: ${counts.total} total · ${counts.pending} pending · ${counts.approved} approved · ${counts.completed} completed · ${counts.declined} declined · ${counts.cancelled} cancelled`;
+      element.appendChild(line);
+    };
+    add("Appointments", summary.byType.appointment);
+    add("Medicine refills", summary.byType.refill);
+    Object.entries(summary.byProvider).forEach(([id, counts]) => {
+      const provider = window.RakshakProviderDirectory.listProviders().find(item => item.id === id);
+      add(provider ? provider.name : "Manual entry", counts);
+    });
+  }
+
   function renderRequestSummary(element, requests) {
     clearElement(element);
     const counts = { pending: 0, approved: 0, declined: 0, cancelled: 0, completed: 0 };
@@ -139,6 +158,7 @@
     }
 
     renderRequestSummary(patientRequestSummary, view.requests);
+    renderQueueBreakdown(document.getElementById("patient-queue-breakdown"), view.requestSummary);
     clearElement(patientRequestsList);
     const requests = view.requests.filter(req => (!patientRequestStatus.value || req.status === patientRequestStatus.value) && (!patientRequestType.value || req.type === patientRequestType.value));
     if (!requests.length) {
@@ -285,6 +305,7 @@
     }
 
     renderRequestSummary(doctorRequestSummary, view.requests);
+    renderQueueBreakdown(document.getElementById("doctor-queue-breakdown"), view.requestSummary);
     clearElement(doctorRequestsList);
     const requests = view.requests.filter(req => (!doctorRequestStatus.value || req.status === doctorRequestStatus.value) && (!doctorRequestType.value || req.type === doctorRequestType.value) && ( !doctorRequestProvider.value || (doctorRequestProvider.value === "manual" ? !req.providerId : req.providerId === doctorRequestProvider.value)));
     if (!requests.length) {

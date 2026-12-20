@@ -331,3 +331,14 @@ test("request timelines retain the submission and most recent updates", () => {
   assert.equal(history[49].action, "updated");
   assert.equal(store.getPatientView().requests.find(item => item.id === request.id).detail, "Update 59");
 });
+
+test("unchanged request details do not create timeline entries", () => {
+  let tick = 0;
+  const store = createCarePortalStore(() => String(++tick));
+  const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" });
+  const history = store.getRequestHistory(request.id, "patient");
+  const updated = store.updateRequestDetails(request.id, "  Morning  ");
+  assert.equal(updated.updatedAt, request.updatedAt);
+  assert.deepEqual(store.getRequestHistory(request.id, "patient"), history);
+  assert.equal(tick, 2);
+});

@@ -242,6 +242,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     const byType = { appointment: counts(), refill: counts() };
     const byProvider = Object.create(null);
     const byMedicineAvailability = { available: 0, unavailable: 0, notSelected: 0 };
+    const byProviderType = Object.create(null);
     requests.forEach((request) => {
       const type = byType[request.type];
       type.total += 1;
@@ -250,6 +251,9 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       if (!byProvider[key]) byProvider[key] = counts();
       byProvider[key].total += 1;
       byProvider[key][request.status] += 1;
+      if (!byProviderType[key]) byProviderType[key] = { appointment: counts(), refill: counts() };
+      byProviderType[key][request.type].total += 1;
+      byProviderType[key][request.type][request.status] += 1;
       if (request.type === "refill") {
         const status = request.medicineStatus || "notSelected";
         byMedicineAvailability[status] += 1;
@@ -261,7 +265,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       awaitingCompletion: refill.approved,
       closed: refill.declined + refill.cancelled + refill.completed,
     };
-    return { byType, byProvider, byMedicineAvailability, appointments: getAppointmentSummary(requests), refillWorkload };
+    return { byType, byProvider, byProviderType, byMedicineAvailability, appointments: getAppointmentSummary(requests), refillWorkload };
   }
 
   function getPatientView() {

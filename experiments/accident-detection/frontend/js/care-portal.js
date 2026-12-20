@@ -122,14 +122,6 @@
     });
   }
 
-  function sortRequests(requests, order) {
-    return requests.slice().sort((a, b) => {
-      const difference = Date.parse(a.createdAt) - Date.parse(b.createdAt);
-      const tie = Number(a.id.slice(4)) - Number(b.id.slice(4));
-      return (difference || tie) * (order === "oldest" ? 1 : -1);
-    });
-  }
-
   function renderQueueBreakdown(element, summary) {
     clearElement(element);
     if (!summary) {
@@ -193,7 +185,7 @@
     renderRequestSummary(patientRequestSummary, view.requests);
     renderQueueBreakdown(document.getElementById("patient-queue-breakdown"), view.requestSummary);
     clearElement(patientRequestsList);
-    const requests = sortRequests(view.requests.filter(req => (!patientRequestStatus.value || req.status === patientRequestStatus.value) && (!patientRequestType.value || req.type === patientRequestType.value) && (!patientRequestProvider.value || (patientRequestProvider.value === "manual" ? !req.providerId : req.providerId === patientRequestProvider.value))), patientRequestSort.value);
+    const requests = window.RakshakCarePortalStore.sortRequests(view.requests.filter(req => (!patientRequestStatus.value || req.status === patientRequestStatus.value) && (!patientRequestType.value || req.type === patientRequestType.value) && (!patientRequestProvider.value || (patientRequestProvider.value === "manual" ? !req.providerId : req.providerId === patientRequestProvider.value))), patientRequestSort.value);
     if (!requests.length) {
       const empty = document.createElement("li");
       empty.textContent = "No requests match these filters.";
@@ -370,7 +362,7 @@
     }
     renderQueueBreakdown(document.getElementById("doctor-queue-breakdown"), view.requestSummary);
     clearElement(doctorRequestsList);
-    const requests = sortRequests(view.requests.filter(req => (!doctorRequestStatus.value || req.status === doctorRequestStatus.value) && (!doctorRequestType.value || req.type === doctorRequestType.value) && ( !doctorRequestProvider.value || (doctorRequestProvider.value === "manual" ? !req.providerId : req.providerId === doctorRequestProvider.value))), doctorRequestSort.value);
+    const requests = window.RakshakCarePortalStore.sortRequests(view.requests.filter(req => (!doctorRequestStatus.value || req.status === doctorRequestStatus.value) && (!doctorRequestType.value || req.type === doctorRequestType.value) && ( !doctorRequestProvider.value || (doctorRequestProvider.value === "manual" ? !req.providerId : req.providerId === doctorRequestProvider.value))), doctorRequestSort.value);
     if (!requests.length) {
       const empty = document.createElement("li");
       empty.textContent = view.accessAllowed ? "No requests match these filters." : "Requests are hidden until doctor consent is enabled.";

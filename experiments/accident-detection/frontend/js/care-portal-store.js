@@ -53,6 +53,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   function recordHistory(request, action) {
     const entries = histories.get(request.id) || [];
     entries.push({ action, timestamp: request.updatedAt });
+    if (entries.length > 50) entries.splice(1, 1);
     histories.set(request.id, entries);
   }
 

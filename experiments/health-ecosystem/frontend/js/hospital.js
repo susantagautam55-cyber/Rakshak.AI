@@ -105,7 +105,7 @@ async function loadBloodEvents() {
       makeLine("Date", ev.event_date),
       makeLine("Location", ev.location),
       makeLine("Needed", (ev.blood_groups_needed || []).join(", ")),
-      makeLine("RSVPs (count only)", String(ev.rsvp_count ?? 0))
+      makeLine("RSVPs (count only)", String(ev.going_count ?? 0))
     );
 
     if (ev.hospital_id === currentUser.id) {
@@ -114,7 +114,7 @@ async function loadBloodEvents() {
       toggleBtn.textContent = ev.status === "open" ? "Close Event" : "Reopen Event";
       toggleBtn.addEventListener("click", async () => {
         try {
-          await apiRequest(`/blood-events/${encodeURIComponent(ev.id)}`, {
+          await apiRequest(`/blood-events/${encodeURIComponent(ev.id)}/status`, {
             method: "PATCH",
             body: JSON.stringify({ status: ev.status === "open" ? "closed" : "open" })
           });
@@ -134,7 +134,7 @@ async function loadBloodEvents() {
 
 async function loadAuditLog() {
   const list = document.getElementById("auditLogList");
-  const logs = await apiRequest("/audit-logs/me");
+  const logs = await apiRequest("/audit-logs");
   if (!logs.length) {
     list.textContent = "No actions logged yet.";
     return;
@@ -176,7 +176,7 @@ document.getElementById("bloodEventForm").addEventListener("submit", async (e) =
 (async () => {
   currentUser = await requireSessionRole("hospital");
   if (!currentUser) return;
-  document.getElementById("hospitalIdentity").textContent = currentUser.displayName;
+  document.getElementById("hospitalIdentity").textContent = currentUser.display_name;
   addLogoutButton();
   await Promise.all([
     loadAmbulanceQueue(),

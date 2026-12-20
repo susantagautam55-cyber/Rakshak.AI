@@ -862,3 +862,18 @@ test("pharmacy refill queue respects provider and consent", () => {
   store.setConsent({ doctorAccess: false });
   assert.deepEqual(store.getRefillQueue("demo-pharmacy-1"), { accessAllowed: false, requests: [], counts: null });
 });
+
+test("pharmacy queue summary follows medicine filters and consent", () => {
+  const store = createCarePortalStore();
+  for (const medicineId of ["demo-medicine-1", "demo-medicine-2"]) {
+    store.submitRequest({ type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", medicineId, detail: "Sample" });
+  }
+  const result = store.getPharmacyQueueSummary("demo-pharmacy-1");
+  assert.deepEqual(result.summary.availability, { available: 1, unavailable: 1, notSelected: 0 });
+  assert.equal(result.summary.workload.open, 2);
+  assert.equal(store.getPharmacyQueueSummary("demo-pharmacy-1", { medicine: "available" }).summary.counts.total, 1);
+  result.summary.availability.available = 99;
+  assert.equal(store.getPharmacyQueueSummary("demo-pharmacy-1").summary.availability.available, 1);
+  store.setConsent({ doctorAccess: false });
+  assert.deepEqual(store.getPharmacyQueueSummary("demo-pharmacy-1"), { accessAllowed: false, summary: null });
+});

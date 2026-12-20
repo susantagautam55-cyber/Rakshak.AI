@@ -877,3 +877,16 @@ test("pharmacy queue summary follows medicine filters and consent", () => {
   store.setConsent({ doctorAccess: false });
   assert.deepEqual(store.getPharmacyQueueSummary("demo-pharmacy-1"), { accessAllowed: false, summary: null });
 });
+
+test("appointment queue summary follows filters and consent", () => {
+  const store = createCarePortalStore();
+  const request = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
+  store.resolveRequest(request.id, "approved");
+  const result = store.getAppointmentQueueSummary("demo-hospital-1", { status: "approved" });
+  assert.equal(result.summary.counts.approved, 1);
+  assert.deepEqual(result.summary.workload, { open: 1, closed: 0 });
+  assert.equal(store.getAppointmentQueueSummary("demo-hospital-1", { status: "pending" }).summary.counts.total, 0);
+  assert.throws(() => store.getAppointmentQueueSummary("demo-pharmacy-1"), /Appointment provider/);
+  store.setConsent({ doctorAccess: false });
+  assert.deepEqual(store.getAppointmentQueueSummary("demo-hospital-1"), { accessAllowed: false, summary: null });
+});

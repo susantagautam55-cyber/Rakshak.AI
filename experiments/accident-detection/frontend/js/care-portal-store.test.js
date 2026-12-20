@@ -228,3 +228,45 @@ test("request detail edits reject invalid values and resolved requests", () => {
   store.resolveRequest(request.id, "approved");
   assert.throws(() => store.updateRequestDetails(request.id, "South"), /Only pending requests/);
 });
+
+test("approved requests can be completed manually and remain visible to both roles", () => {
+  for (const type of ["appointment", "refill"]) {
+    const store = createCarePortalStore(() => "2026-12-20T10:00:00.000Z");
+    const request = store.submitRequest({ type, item: "Sample", detail: "Sample detail" });
+    assert.throws(() => store.completeRequest(request.id), /Only approved/);
+    store.resolveRequest(request.id, "approved", "Reviewed");
+    const completed = store.completeRequest(request.id, "  Simulation finished  ");
+    assert.equal(completed.status, "completed");
+    assert.equal(completed.followUpNote, "Simulation finished");
+    assert.equal(completed.clinicianNote, "Reviewed");
+    assert.equal(store.getPatientView().requests.find(item => item.id === request.id).status, "completed");
+    assert.equal(store.getDoctorView().requests.find(item => item.id === request.id).followUpNote, "Simulation finished");
+    assert.throws(() => store.completeRequest(request.id), /Only approved/);
+    assert.throws(() => store.cancelRequest(request.id), /Only pending/);
+    assert.ok(store.getPatientView().auditLog.some(entry => entry.action === `COMPLETE_${type.toUpperCase()}`));
+  }
+});
+
+test("completion respects consent, note limits and request state", () => {
+  const store = createCarePortalStore();
+  const request = store.submitRequest({ type: "refill", item: "Sample", detail: "Area" });
+  store.resolveRequest(request.id, "approved");
+  assert.throws(() => store.completeRequest(request.id, "x".repeat(201)), /200 characters/);
+  assert.throws(() => store.completeRequest("unknown"), /Unknown request/);
+  store.setConsent({ doctorAccess: false });
+  assert.throws(() => store.completeRequest(request.id), /consent is disabled/);
+  assert.equal(store.getPatientView().auditLog[0].outcome, "DENIED");
+  assert.equal(store.getPatientView().requests.find(item => item.id === request.id).status, "approved");
+  store.setConsent({ doctorAccess: true });
+  assert.equal(store.completeRequest(request.id).followUpNote, "");
+});
+
+test("declined and cancelled requests cannot be completed", () => {
+  const store = createCarePortalStore();
+  const first = store.submitRequest({ type: "appointment", item: "Sample", detail: "Time" });
+  const second = store.submitRequest({ type: "refill", item: "Sample", detail: "Area" });
+  store.resolveRequest(first.id, "declined");
+  store.cancelRequest(second.id);
+  assert.throws(() => store.completeRequest(first.id), /Only approved/);
+  assert.throws(() => store.completeRequest(second.id), /Only approved/);
+});

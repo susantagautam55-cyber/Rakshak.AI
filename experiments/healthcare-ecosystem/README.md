@@ -44,3 +44,9 @@ A real pilot requires a defined partner and use case, independent clinical and p
 - Directory filters return predictable results.
 - Empty results are handled without errors.
 - Emergency Core behavior is unchanged.
+
+## Request follow-up
+
+The simulated portal shows request totals by status in the patient and doctor views. The totals cover the full visible queue, not the current filters. A doctor can manually mark an approved appointment or refill request as completed and add an optional follow-up note. This requires doctor consent. Completed requests remain in the history and cannot be completed again.
+
+Completion is a preview status only. It does not book an appointment, dispense medicine, contact a provider or trigger emergency dispatch. The session is in memory and resets on reload.

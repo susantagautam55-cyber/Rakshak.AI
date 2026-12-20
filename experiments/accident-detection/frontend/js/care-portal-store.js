@@ -232,6 +232,24 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { ...target };
   }
 
+  function completeRequest(requestId, note = "") {
+    if (state.consent.doctorAccess !== true) {
+      recordAudit("doctor", "COMPLETE_REQUEST_DENIED", false);
+      throw new Error("Doctor access consent is disabled.");
+    }
+    const target = state.requests.find((req) => req.id === requestId);
+    if (!target) throw new TypeError(`Unknown request: ${requestId}`);
+    if (target.status !== "approved") throw new Error("Only approved requests can be completed.");
+    if (typeof note !== "string" || note.trim().length > MAX_TEXT_LENGTH) {
+      throw new TypeError(`Follow-up note must be ${MAX_TEXT_LENGTH} characters or fewer`);
+    }
+    target.status = "completed";
+    target.followUpNote = note.trim();
+    target.updatedAt = now();
+    recordAudit("doctor", `COMPLETE_${target.type.toUpperCase()}`, true);
+    return { ...target };
+  }
+
   function resolveRequest(requestId, decision, note = "") {
     if (decision !== "approved" && decision !== "declined") {
       throw new TypeError("Decision must be approved or declined");
@@ -260,6 +278,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
 
   return Object.freeze({
     cancelRequest,
+    completeRequest,
     clearSimulatedTriage,
     getDoctorView,
     getPatientView,

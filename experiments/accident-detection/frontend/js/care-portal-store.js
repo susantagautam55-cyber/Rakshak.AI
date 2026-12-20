@@ -255,7 +255,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   }
 
   function summarizeRequests(requests) {
-    const counts = () => ({ total: 0, pending: 0, approved: 0, declined: 0, cancelled: 0, completed: 0 });
+    const counts = () => getQueueCounts([]);
     const byType = { appointment: counts(), refill: counts() };
     const byProvider = Object.create(null);
     const byMedicineAvailability = { available: 0, unavailable: 0, notSelected: 0 };

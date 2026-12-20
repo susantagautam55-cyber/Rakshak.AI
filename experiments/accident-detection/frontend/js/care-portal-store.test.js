@@ -544,3 +544,16 @@ test("queue counts match filtered records without changing the source", () => {
   assert.throws(() => filterRequests(null), /Requests must be an array/);
   assert.throws(() => sortRequests(null), /Requests must be an array/);
 });
+
+test("role tabs reference their panels and support keyboard navigation", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const frontend = path.resolve(__dirname, "..");
+  const html = fs.readFileSync(path.join(frontend, "care-portal.html"), "utf8");
+  const script = fs.readFileSync(path.join(__dirname, "care-portal.js"), "utf8");
+  for (const role of ["patient", "doctor", "responder"]) {
+    assert.ok(html.includes('id="tab-' + role + '" aria-controls="panel-' + role + '"'));
+    assert.ok(html.includes('id="panel-' + role + '" aria-labelledby="tab-' + role + '"'));
+  }
+  for (const key of ["ArrowRight", "ArrowLeft", "Home", "End"]) assert.ok(script.includes('"' + key + '"'));
+});

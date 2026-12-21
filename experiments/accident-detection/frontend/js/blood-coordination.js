@@ -27,6 +27,16 @@ function render() {
   element("close").disabled = !owner || status !== "arrangements_ready";
   element("advance").disabled = !request || status !== "submitted";
   element("escalate").disabled = !request || status !== "submitted" || !!request.backupMessage || clock - Date.parse(request.createdAt) < 240000;
+  const active = request && request.status === "submitted" ? (request.backupMessage || request.message) : null;
+  element("fail").disabled = !active || !["queued", "sent"].includes(active.deliveryState);
+  element("retry").disabled = !active || active.deliveryState !== "failed" || active.attempts >= 3;
+  element("deliver").disabled = !active || !["queued", "sent"].includes(active.deliveryState);
+  element("history").replaceChildren();
+  for (const event of request ? request.history : []) {
+    const item = document.createElement("li");
+    item.textContent = event;
+    element("history").appendChild(item);
+  }
   element("messageStatus").textContent = "Demo time: " + timestamp() + (request ? " · Primary: " + request.message.deliveryState + " / " + request.message.responseState + (request.backupMessage ? " · Backup: " + request.backupMessage.deliveryState + " / " + request.backupMessage.responseState : "") : "");
 }
 
@@ -49,6 +59,25 @@ element("escalate").addEventListener("click", () => {
   request = api.escalateBloodRequest(request, timestamp());
   request = api.recordBloodDelivery(request, backup, "sent");
   request = api.recordBloodDelivery(request, backup, "delivered");
+  render();
+});
+function activeRecipient() {
+  return request.backupMessage ? backup : primary;
+}
+
+element("fail").addEventListener("click", () => {
+  request = api.recordBloodDelivery(request, activeRecipient(), "failed");
+  render();
+});
+element("retry").addEventListener("click", () => {
+  request = api.retryBloodDelivery(request, activeRecipient());
+  render();
+});
+element("deliver").addEventListener("click", () => {
+  const recipient = activeRecipient();
+  const message = request.backupMessage || request.message;
+  if (message.deliveryState === "queued") request = api.recordBloodDelivery(request, recipient, "sent");
+  request = api.recordBloodDelivery(request, recipient, "delivered");
   render();
 });
 element("reset").addEventListener("click", () => {

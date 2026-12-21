@@ -23,6 +23,7 @@ function render() {
   element("staffStatus").textContent = message ? status + " · Alert: " + message.deliveryState + " · Response: " + message.responseState : "No alert assigned to this role.";
   element("ack").disabled = !message || message.deliveryState !== "delivered" || status !== "submitted";
   const owner = request && request.acknowledgedBy === recipient;
+  element("fallback").disabled = !request || status !== "submitted" || !!request.fallbackReason;
   element("ready").disabled = !owner || status !== "acknowledged";
   element("close").disabled = !owner || status !== "arrangements_ready";
   element("advance").disabled = !request || status !== "submitted";
@@ -50,8 +51,8 @@ element("ack").addEventListener("click", () => {
   request = api.acknowledgeBloodRequest(request, element("role").value === "primary" ? primary : backup);
   render();
 });
-element("ready").addEventListener("click", () => { request = api.markArrangementsReady(request); render(); });
-element("close").addEventListener("click", () => { request = api.closeBloodRequest(request); render(); });
+element("ready").addEventListener("click", () => { request = api.markArrangementsReady(request, element("role").value === "primary" ? primary : backup); render(); });
+element("close").addEventListener("click", () => { request = api.closeBloodRequest(request, element("role").value === "primary" ? primary : backup); render(); });
 element("advance").addEventListener("click", () => { clock += 240000; render(); });
 element("escalate").addEventListener("click", () => {
   request = api.escalateBloodRequest(request, timestamp());
@@ -61,6 +62,10 @@ function activeRecipient() {
   return request.backupMessage ? backup : primary;
 }
 
+element("fallback").addEventListener("click", () => {
+  request = api.recordManualFallback(request, "Staff must contact the hospital or Red Cross through the existing manual process.");
+  render();
+});
 element("fail").addEventListener("click", () => {
   request = api.recordBloodDelivery(request, activeRecipient(), "failed");
   render();

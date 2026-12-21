@@ -33,3 +33,12 @@ Seek an authorized institutional agreement before current contacts retire. Defin
 
 ## Existing work
 Reuse the simulated care portal and provider directory where appropriate. Avoid duplicate files. Preserve the Kafka-backed Emergency Core and its separate university review; its runtime verification remains paused. No live dispatch or real patient data is authorized by this plan.
+
+## Current implementation batch
+The simulated contract in `experiments/healthcare-ecosystem/message-contract.js` models delivery and response separately. `blood-request-preview.js` models the request lifecycle and proposed four-minute escalation using an explicitly supplied clock. These modules are in-memory building blocks, not a running notification service. They do not send messages, schedule calls, accept slips or store patient data. The message contract is intended for extraction into shared infrastructure as integration is planned; do not connect it to the Emergency Core's live decision logic.
+
+## Next batch
+- Connect a fictional request and coordinator view to the existing healthcare preview without duplicating the care portal.
+- Define an explicit message envelope and delivery adapter boundary before choosing a notification provider.
+- Add deterministic examples for acknowledgment before escalation, backup acknowledgment after escalation, cancellation and failed delivery.
+- Keep runtime verification and partner review separate from implementation. Record actual verification results when authorized.

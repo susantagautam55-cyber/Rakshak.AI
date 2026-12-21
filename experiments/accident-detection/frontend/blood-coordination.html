@@ -48,8 +48,13 @@
     <p>Advance the demo clock to exercise the proposed four-minute escalation. No actual messages are sent.</p>
     <button id="advance">Advance 4 minutes</button>
     <button id="escalate">Escalate to backup</button>
+    <button id="fail">Simulate delivery failure</button>
+    <button id="retry">Queue retry</button>
+    <button id="deliver">Simulate delivery</button>
     <button id="reset">Reset preview</button>
     <p id="messageStatus" role="status"></p>
+    <h3>Request history</h3>
+    <ol id="history"></ol>
   </section>
 </main>
 <script src="../../healthcare-ecosystem/message-contract.js"></script>

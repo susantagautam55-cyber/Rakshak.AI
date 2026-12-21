@@ -77,6 +77,15 @@ function recordManualFallback(request, reason) {
   return { ...request, fallbackReason: reason.trim(), history: [...request.history, "Manual fallback requested: " + reason.trim()] };
 }
 
-const api = { selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
+function handoverBloodRequest(request, fromId, toId, roster, reason) {
+  if (!request || !["acknowledged", "arrangements_ready"].includes(request.status)) throw new Error("Request cannot be handed over");
+  if (!fromId || request.ownerId !== fromId) throw new Error("Only the owner can hand over");
+  if (typeof reason !== "string" || !reason.trim()) throw new Error("Handover reason required");
+  if (typeof toId !== "string" || !toId.trim() || toId === fromId) throw new Error("Different coordinator required");
+  if (!Array.isArray(roster) || !roster.some(person => person && person.id === toId && person.availability === "on_duty")) throw new Error("Recipient must be on duty");
+  return { ...request, ownerId: toId, history: [...request.history, "Simulated handover from " + fromId + " to " + toId + ": " + reason.trim()] };
+}
+
+const api = { handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
 if (typeof module === "object" && module.exports) module.exports = api;
 else globalThis.RakshakBloodPreview = api;

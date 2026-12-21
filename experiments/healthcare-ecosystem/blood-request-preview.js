@@ -89,14 +89,14 @@ function handoverBloodRequest(request, fromId, toId, roster, reason, now) {
   const time = Date.parse(now);
   if (typeof now !== "string" || !Number.isFinite(time)) throw new Error("Valid handover time required");
   const expiresAt = new Date(time + 240000).toISOString();
-  return { ...request, pendingHandover: { fromId, toId, reason: reason.trim(), expiresAt }, history: [...request.history, "Handover requested from " + fromId + " to " + toId + ": " + reason.trim()] };
+  return { ...request, pendingHandover: { fromId, toId, reason: reason.trim(), requestedAt: now, expiresAt }, history: [...request.history, "Handover requested from " + fromId + " to " + toId + ": " + reason.trim()] };
 }
 
 function acceptBloodHandover(request, recipientId, roster, now) {
   const transfer = request && request.pendingHandover;
   if (!transfer || !["acknowledged", "arrangements_ready"].includes(request.status)) throw new Error("No active handover");
   const time = Date.parse(now);
-  if (typeof now !== "string" || !Number.isFinite(time) || time >= Date.parse(transfer.expiresAt)) throw new Error("Handover expired or invalid time");
+  if (typeof now !== "string" || !Number.isFinite(time) || time < Date.parse(transfer.requestedAt) || time >= Date.parse(transfer.expiresAt)) throw new Error("Handover expired or invalid time");
   if (request.ownerId !== transfer.fromId || recipientId !== transfer.toId) throw new Error("Only the intended recipient can accept");
   if (!Array.isArray(roster) || !roster.some(person => person && person.id === recipientId && person.availability === "on_duty")) throw new Error("Recipient must be on duty");
   return { ...request, ownerId: recipientId, pendingHandover: null, history: [...request.history, "Handover accepted by " + recipientId] };

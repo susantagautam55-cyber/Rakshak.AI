@@ -108,3 +108,30 @@ The consumer starts from the beginning when its group has no offset.
 It stops processing on invalid or conflicting messages; recovery requires
 manual investigation. Review decisions do not trigger replay or dispatch.
 The broker integration test checks storage and offset acknowledgement.
+
+## Review workflow checks
+
+The command parser and workflow have synthetic unit cases in
+`review-workflow.test.js`. They cover bounded list defaults, complete
+decision arguments, reader routing and rejection before storage access.
+These cases have not been run in the current review cycle.
+
+The review queue and incident-history consumer are separate experiments.
+A review decision is not a lifecycle transition, an instruction to dispatch,
+or proof of operator identity. Do not connect either consumer to live data.
+
+## Phase 1 handoff
+
+Implementation work and verification are tracked separately:
+
+- Synthetic Kafka topics and deterministic worker: implemented.
+- Synthetic incident history and transactional adapter: implemented.
+- Candidate and review queue consumers: separate optional paths.
+- Manual review CLI and decision storage: implemented for disposable data.
+- Broker/database restart, redelivery and concurrency verification: pending
+  the planned university review.
+- Production identity, authorization, retention, recovery and operational
+  approval: outside this synthetic milestone and not implemented.
+
+Keep the runtime verification pause in place. Do not mark the milestone
+verified based on source inspection or unit cases alone.

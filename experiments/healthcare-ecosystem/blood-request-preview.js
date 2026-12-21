@@ -42,19 +42,21 @@ function escalateBloodRequest(request, now) {
 
 function markArrangementsReady(request, recipientId) {
   if (!request || request.ownerId !== recipientId) throw new Error("Only the owner can update this request");
+  if (request.pendingHandover) throw new Error("Resolve pending handover first");
   if (!request || request.status !== "acknowledged") throw new Error("Request must be acknowledged first");
   return { ...request, status: "arrangements_ready", history: [...request.history, "Arrangements marked ready"] };
 }
 
 function closeBloodRequest(request, recipientId) {
   if (!request || request.ownerId !== recipientId) throw new Error("Only the owner can close this request");
+  if (request.pendingHandover) throw new Error("Resolve pending handover first");
   if (!request || request.status !== "arrangements_ready") throw new Error("Arrangements must be recorded first");
   return { ...request, status: "closed", history: [...request.history, "Request closed"] };
 }
 
 function cancelBloodRequest(request) {
   if (!request || !["submitted", "acknowledged", "arrangements_ready"].includes(request.status)) throw new Error("Request is already closed");
-  return { ...request, status: "cancelled", history: [...request.history, "Request cancelled"] };
+  return { ...request, pendingHandover: null, status: "cancelled", history: [...request.history, "Request cancelled"] };
 }
 
 function recordBloodDelivery(request, recipientId, next) {

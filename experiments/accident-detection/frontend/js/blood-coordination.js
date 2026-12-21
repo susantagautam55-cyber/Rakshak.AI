@@ -34,8 +34,11 @@ function render() {
   element("patientStatus").textContent = status;
   element("staffStatus").textContent = message ? status + " · Alert: " + message.deliveryState + " · Response: " + message.responseState : "No alert assigned to this role.";
   element("ack").disabled = !message || message.deliveryState !== "delivered" || status !== "submitted";
-  const owner = request && request.acknowledgedBy === recipient;
+  const owner = request && request.ownerId === recipient;
   element("fallback").disabled = !request || status !== "submitted" || !!request.fallbackReason;
+  const other = recipient === primary ? backup : primary;
+  const otherOnDuty = dutyRoster().some(person => person.id === other && person.availability === "on_duty");
+  element("handover").disabled = !owner || !otherOnDuty || !["acknowledged", "arrangements_ready"].includes(status);
   element("ready").disabled = !owner || status !== "acknowledged";
   element("close").disabled = !owner || status !== "arrangements_ready";
   element("advance").disabled = !request || status !== "submitted";
@@ -64,6 +67,12 @@ element("submit").addEventListener("click", () => {
 element("cancel").addEventListener("click", () => { request = api.cancelBloodRequest(request); render(); });
 element("ack").addEventListener("click", () => {
   request = api.acknowledgeBloodRequest(request, element("role").value === "primary" ? primary : backup);
+  render();
+});
+element("handover").addEventListener("click", () => {
+  const from = element("role").value === "primary" ? primary : backup;
+  const to = from === primary ? backup : primary;
+  request = api.handoverBloodRequest(request, from, to, dutyRoster(), "Simulated shift change");
   render();
 });
 element("ready").addEventListener("click", () => { request = api.markArrangementsReady(request, element("role").value === "primary" ? primary : backup); render(); });

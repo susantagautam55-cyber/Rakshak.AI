@@ -29,6 +29,13 @@
       <option value="backup">Backup coordinator</option>
     </select>
   </label>
+  <section>
+    <h2>Duty roster simulation</h2>
+    <p>Availability changes apply to new requests only. Existing ownership is not transferred automatically.</p>
+    <label><input type="checkbox" id="primaryDuty" checked> Primary on duty</label>
+    <label><input type="checkbox" id="backupDuty" checked> Backup on duty</label>
+    <p id="rosterStatus" role="status"></p>
+  </section>
   <section id="patient">
     <h2>Patient request</h2>
     <p>Simulate submitting a hospital request slip. No actual upload is available.</p>

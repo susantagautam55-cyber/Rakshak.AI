@@ -1,6 +1,7 @@
 "use strict";
 
-const { createMessage, updateDelivery, updateResponse } = require("./message-contract");
+const { createMessage, updateDelivery, updateResponse } = typeof module === "object" && module.exports
+  ? require("./message-contract") : globalThis.RakshakMessageContract;
 
 const REQUEST_STATES = Object.freeze(["submitted", "acknowledged", "arrangements_ready", "closed", "cancelled"]);
 
@@ -48,4 +49,6 @@ function recordBloodDelivery(request, recipientId, next) {
   return { ...request, [key]: updateDelivery(request[key], next) };
 }
 
-module.exports = { REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
+const api = { REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
+if (typeof module === "object" && module.exports) module.exports = api;
+else globalThis.RakshakBloodPreview = api;

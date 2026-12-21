@@ -38,7 +38,12 @@ function render() {
   element("fallback").disabled = !request || status !== "submitted" || !!request.fallbackReason;
   const other = recipient === primary ? backup : primary;
   const otherOnDuty = dutyRoster().some(person => person.id === other && person.availability === "on_duty");
-  element("handover").disabled = !owner || !otherOnDuty || !["acknowledged", "arrangements_ready"].includes(status);
+  const pending = request && request.pendingHandover;
+  const onDuty = dutyRoster().some(person => person.id === recipient && person.availability === "on_duty");
+  element("handover").disabled = !owner || !onDuty || !otherOnDuty || !!pending || !["acknowledged", "arrangements_ready"].includes(status);
+  element("acceptHandover").disabled = !pending || pending.toId !== recipient || !onDuty;
+  element("cancelHandover").disabled = !pending || !owner;
+  element("handoverStatus").textContent = pending ? "Pending: " + pending.fromId + " → " + pending.toId : "No pending handover.";
   element("ready").disabled = !owner || status !== "acknowledged";
   element("close").disabled = !owner || status !== "arrangements_ready";
   element("advance").disabled = !request || status !== "submitted";
@@ -67,6 +72,16 @@ element("submit").addEventListener("click", () => {
 element("cancel").addEventListener("click", () => { request = api.cancelBloodRequest(request); render(); });
 element("ack").addEventListener("click", () => {
   request = api.acknowledgeBloodRequest(request, element("role").value === "primary" ? primary : backup);
+  render();
+});
+element("acceptHandover").addEventListener("click", () => {
+  const recipient = element("role").value === "primary" ? primary : backup;
+  request = api.acceptBloodHandover(request, recipient, dutyRoster());
+  render();
+});
+element("cancelHandover").addEventListener("click", () => {
+  const recipient = element("role").value === "primary" ? primary : backup;
+  request = api.cancelBloodHandover(request, recipient);
   render();
 });
 element("handover").addEventListener("click", () => {

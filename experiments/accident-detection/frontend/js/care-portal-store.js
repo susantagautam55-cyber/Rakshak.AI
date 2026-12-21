@@ -362,8 +362,10 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   function getProviderQueue(providerId, filters = {}) {
     if (typeof providerId !== "string" || !providerId) throw new TypeError("Provider ID is required");
     if (providerId !== "manual" && !directory.getProvider(providerId)) throw new TypeError("Unknown provider");
-    if (!filters || typeof filters !== "object" || Array.isArray(filters)) throw new TypeError("Invalid request filters");
-    filterRequests([], { ...filters, provider: providerId });
+    filterRequests([], filters);
+    if (filters.provider !== undefined && filters.provider !== "" && filters.provider !== providerId) {
+      throw new TypeError("Conflicting provider filter");
+    }
     const view = getDoctorView();
     if (!view.accessAllowed) return { accessAllowed: false, requests: [], counts: null };
     const requests = filterRequests(view.requests, { ...filters, provider: providerId });

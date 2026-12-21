@@ -40,3 +40,8 @@ worker ledger is not durable across restarts. No live integration is enabled.
 Production identity, retention, recovery, clinical approval and operational
 readiness are outside this milestone. Do not connect real patient data or
 emergency services.
+
+## Review record
+
+Use [the faculty review record](PHASE_1_REVIEW_RECORD.md) to capture the
+approved scope, evidence, blockers and decision when verification resumes.

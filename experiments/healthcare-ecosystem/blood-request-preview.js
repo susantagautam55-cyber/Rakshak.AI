@@ -5,6 +5,19 @@ const { createMessage, updateDelivery, updateResponse, retryDelivery } = typeof 
 
 const REQUEST_STATES = Object.freeze(["submitted", "acknowledged", "arrangements_ready", "closed", "cancelled"]);
 
+function selectDutyCoordinators(roster) {
+  if (!Array.isArray(roster)) throw new TypeError("Roster required");
+  const ids = new Set();
+  for (const person of roster) {
+    if (!person || typeof person.id !== "string" || !person.id.trim() || ids.has(person.id)) throw new TypeError("Unique coordinator IDs required");
+    if (!["on_duty", "unavailable"].includes(person.availability)) throw new TypeError("Invalid availability");
+    ids.add(person.id);
+  }
+  const available = roster.filter(person => person.availability === "on_duty");
+  if (available.length < 2) throw new Error("Two on-duty coordinators required; use the manual process");
+  return { coordinatorId: available[0].id, backupId: available[1].id };
+}
+
 function createBloodRequest({ id, coordinatorId, backupId, createdAt }) {
   if (typeof id !== "string" || !id.trim()) throw new TypeError("Request ID required");
   if (typeof backupId !== "string" || !backupId.trim() || backupId === coordinatorId) throw new TypeError("Distinct backup required");
@@ -64,6 +77,6 @@ function recordManualFallback(request, reason) {
   return { ...request, fallbackReason: reason.trim(), history: [...request.history, "Manual fallback requested: " + reason.trim()] };
 }
 
-const api = { recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
+const api = { selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
 if (typeof module === "object" && module.exports) module.exports = api;
 else globalThis.RakshakBloodPreview = api;

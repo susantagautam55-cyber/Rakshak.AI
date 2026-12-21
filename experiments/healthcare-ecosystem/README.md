@@ -228,3 +228,9 @@ Request queues and the provider directory reject unknown filter names instead of
 Regression cases have been added for unknown and inherited filter values. They have not been executed; runtime verification remains paused for the planned university review.
 
 Filter validation checks all own keys, including symbol keys, so unsupported filter fields cannot be silently ignored. Request and directory filters accept plain objects only; inherited filter values are rejected.
+
+### Consent update validation
+
+Consent changes accept plain objects with supported boolean fields only.
+Inherited fields and symbol keys are rejected before any consent setting changes.
+Regression cases have been added but remain unexecuted pending university review.

@@ -1190,3 +1190,15 @@ test("provider queues validate filters before applying provider scope", () => {
   assert.throws(() => store.getProviderQueue("manual", { provider: "other" }), /Conflicting provider filter/);
   assert.deepEqual(store.getProviderQueue("manual", { provider: "manual" }), store.getProviderQueue("manual"));
 });
+
+test("consent updates reject inherited and symbol fields atomically", () => {
+  const store = createCarePortalStore();
+  const before = store.getPatientView().consent;
+  assert.throws(() => store.setConsent(Object.create({ doctorAccess: false })), /Invalid consent updates/);
+  const updates = { doctorAccess: false, [Symbol("extra")]: true };
+  assert.throws(() => store.setConsent(updates), /Invalid consent updates/);
+  assert.deepEqual(store.getPatientView().consent, before);
+  assert.deepEqual(store.setConsent(Object.assign(Object.create(null), { doctorAccess: false })), {
+    doctorAccess: false, responderAccess: before.responderAccess
+  });
+});

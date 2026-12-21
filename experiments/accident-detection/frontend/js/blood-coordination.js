@@ -44,8 +44,8 @@ function render() {
   element("acceptHandover").disabled = !pending || pending.toId !== recipient || !onDuty;
   element("cancelHandover").disabled = !pending || !owner;
   element("handoverStatus").textContent = pending ? "Pending: " + pending.fromId + " → " + pending.toId : "No pending handover.";
-  element("ready").disabled = !owner || status !== "acknowledged";
-  element("close").disabled = !owner || status !== "arrangements_ready";
+  element("ready").disabled = !owner || !!pending || status !== "acknowledged";
+  element("close").disabled = !owner || !!pending || status !== "arrangements_ready";
   element("advance").disabled = !request || status !== "submitted";
   element("escalate").disabled = !request || status !== "submitted" || !!request.backupMessage || clock - Date.parse(request.createdAt) < 240000;
   const active = request && request.status === "submitted" ? (request.backupMessage || request.message) : null;

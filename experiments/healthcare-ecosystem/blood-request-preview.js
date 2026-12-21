@@ -83,9 +83,23 @@ function handoverBloodRequest(request, fromId, toId, roster, reason) {
   if (typeof reason !== "string" || !reason.trim()) throw new Error("Handover reason required");
   if (typeof toId !== "string" || !toId.trim() || toId === fromId) throw new Error("Different coordinator required");
   if (!Array.isArray(roster) || !roster.some(person => person && person.id === toId && person.availability === "on_duty")) throw new Error("Recipient must be on duty");
-  return { ...request, ownerId: toId, history: [...request.history, "Simulated handover from " + fromId + " to " + toId + ": " + reason.trim()] };
+  if (request.pendingHandover) throw new Error("Handover already pending");
+  return { ...request, pendingHandover: { fromId, toId, reason: reason.trim() }, history: [...request.history, "Handover requested from " + fromId + " to " + toId + ": " + reason.trim()] };
 }
 
-const api = { handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
+function acceptBloodHandover(request, recipientId, roster) {
+  const transfer = request && request.pendingHandover;
+  if (!transfer || !["acknowledged", "arrangements_ready"].includes(request.status)) throw new Error("No active handover");
+  if (request.ownerId !== transfer.fromId || recipientId !== transfer.toId) throw new Error("Only the intended recipient can accept");
+  if (!Array.isArray(roster) || !roster.some(person => person && person.id === recipientId && person.availability === "on_duty")) throw new Error("Recipient must be on duty");
+  return { ...request, ownerId: recipientId, pendingHandover: null, history: [...request.history, "Handover accepted by " + recipientId] };
+}
+
+function cancelBloodHandover(request, recipientId) {
+  if (!request || !request.pendingHandover || request.ownerId !== recipientId) throw new Error("Only the owner can cancel a pending handover");
+  return { ...request, pendingHandover: null, history: [...request.history, "Handover cancelled by " + recipientId] };
+}
+
+const api = { acceptBloodHandover, cancelBloodHandover, handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
 if (typeof module === "object" && module.exports) module.exports = api;
 else globalThis.RakshakBloodPreview = api;

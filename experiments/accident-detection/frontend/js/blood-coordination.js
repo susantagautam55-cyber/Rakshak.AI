@@ -41,9 +41,11 @@ function render() {
   const pending = request && request.pendingHandover;
   const onDuty = dutyRoster().some(person => person.id === recipient && person.availability === "on_duty");
   element("handover").disabled = !owner || !onDuty || !otherOnDuty || !!pending || !["acknowledged", "arrangements_ready"].includes(status);
-  element("acceptHandover").disabled = !pending || pending.toId !== recipient || !onDuty;
+  const expired = !!pending && clock >= Date.parse(pending.expiresAt);
+  element("acceptHandover").disabled = !pending || expired || pending.toId !== recipient || !onDuty;
+  element("expireHandover").disabled = !expired;
   element("cancelHandover").disabled = !pending || !owner;
-  element("handoverStatus").textContent = pending ? "Pending: " + pending.fromId + " → " + pending.toId : "No pending handover.";
+  element("handoverStatus").textContent = pending ? "Pending: " + pending.fromId + " → " + pending.toId + " · Expires " + pending.expiresAt : "No pending handover.";
   element("ready").disabled = !owner || !!pending || status !== "acknowledged";
   element("close").disabled = !owner || !!pending || status !== "arrangements_ready";
   element("advance").disabled = !request || status !== "submitted";
@@ -76,7 +78,11 @@ element("ack").addEventListener("click", () => {
 });
 element("acceptHandover").addEventListener("click", () => {
   const recipient = element("role").value === "primary" ? primary : backup;
-  request = api.acceptBloodHandover(request, recipient, dutyRoster());
+  request = api.acceptBloodHandover(request, recipient, dutyRoster(), timestamp());
+  render();
+});
+element("expireHandover").addEventListener("click", () => {
+  request = api.expireBloodHandover(request, timestamp());
   render();
 });
 element("cancelHandover").addEventListener("click", () => {
@@ -87,7 +93,7 @@ element("cancelHandover").addEventListener("click", () => {
 element("handover").addEventListener("click", () => {
   const from = element("role").value === "primary" ? primary : backup;
   const to = from === primary ? backup : primary;
-  request = api.handoverBloodRequest(request, from, to, dutyRoster(), "Simulated shift change");
+  request = api.handoverBloodRequest(request, from, to, dutyRoster(), "Simulated shift change", timestamp());
   render();
 });
 element("ready").addEventListener("click", () => { request = api.markArrangementsReady(request, element("role").value === "primary" ? primary : backup); render(); });

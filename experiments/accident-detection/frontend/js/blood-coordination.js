@@ -9,15 +9,27 @@ let clock = Date.parse("2026-01-01T09:00:00Z");
 let sequence = 0;
 const timestamp = () => new Date(clock).toISOString();
 
+function dutyRoster() {
+  return [
+    { id: primary, availability: element("primaryDuty").checked ? "on_duty" : "unavailable" },
+    { id: backup, availability: element("backupDuty").checked ? "on_duty" : "unavailable" }
+  ];
+}
+
+function rosterReady() {
+  return dutyRoster().every(person => person.availability === "on_duty");
+}
+
 function render() {
   const role = element("role").value;
   const isPatient = role === "patient";
   const status = request ? request.status : "No request";
   const recipient = role === "primary" ? primary : backup;
   const message = request ? (role === "primary" ? request.message : request.backupMessage) : null;
+  element("rosterStatus").textContent = rosterReady() ? "Two coordinators available for new requests." : "Insufficient on-duty staff. Use the existing manual process.";
   element("patient").hidden = !isPatient;
   element("staff").hidden = isPatient;
-  element("submit").disabled = !!request && !["closed", "cancelled"].includes(status);
+  element("submit").disabled = !rosterReady() || (!!request && !["closed", "cancelled"].includes(status));
   element("cancel").disabled = !request || ["closed", "cancelled"].includes(status);
   element("patientStatus").textContent = status;
   element("staffStatus").textContent = message ? status + " · Alert: " + message.deliveryState + " · Response: " + message.responseState : "No alert assigned to this role.";
@@ -42,8 +54,11 @@ function render() {
 }
 
 element("role").addEventListener("change", render);
+element("primaryDuty").addEventListener("change", render);
+element("backupDuty").addEventListener("change", render);
 element("submit").addEventListener("click", () => {
-  request = api.createBloodRequest({ id: "demo-" + (++sequence), coordinatorId: primary, backupId: backup, createdAt: timestamp() });
+  const assignment = api.selectDutyCoordinators(dutyRoster());
+  request = api.createBloodRequest({ id: "demo-" + (++sequence), ...assignment, createdAt: timestamp() });
   render();
 });
 element("cancel").addEventListener("click", () => { request = api.cancelBloodRequest(request); render(); });
@@ -85,6 +100,8 @@ element("reset").addEventListener("click", () => {
   request = null;
   clock = Date.parse("2026-01-01T09:00:00Z");
   element("role").value = "patient";
+  element("primaryDuty").checked = true;
+  element("backupDuty").checked = true;
   render();
 });
 render();

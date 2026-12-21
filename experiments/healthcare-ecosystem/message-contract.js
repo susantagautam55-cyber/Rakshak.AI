@@ -31,4 +31,6 @@ function updateResponse(message, next) {
   return { ...message, responseState: next };
 }
 
-module.exports = { MESSAGE_TYPES, DELIVERY_STATES, RESPONSE_STATES, createMessage, updateDelivery, updateResponse };
+const api = { MESSAGE_TYPES, DELIVERY_STATES, RESPONSE_STATES, createMessage, updateDelivery, updateResponse };
+if (typeof module === "object" && module.exports) module.exports = api;
+else globalThis.RakshakMessageContract = api;

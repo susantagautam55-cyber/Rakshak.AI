@@ -15,7 +15,7 @@ function createBloodRequest({ id, coordinatorId, backupId, createdAt }) {
 function acknowledgeBloodRequest(request, recipientId) {
   if (!request || request.status !== "submitted") throw new Error("Request is not awaiting acknowledgment");
   const key = recipientId === request.coordinatorId ? "message" : recipientId === request.backupId ? "backupMessage" : null;
-  if (!key || !request[key]) throw new Error("Recipient has no active alert");
+  if (!key || !request[key] || request[key].deliveryState !== "delivered") throw new Error("Recipient has no delivered alert");
   return { ...request, status: "acknowledged", history: [...request.history, "Acknowledged by " + recipientId], [key]: updateResponse(request[key], "acknowledged"), acknowledgedBy: recipientId };
 }
 

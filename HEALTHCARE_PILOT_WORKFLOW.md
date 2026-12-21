@@ -1,0 +1,35 @@
+# Healthcare pilot workflow
+
+## Goal
+Prepare a hospital-approved blood request coordination pilot for Kushma. The initial problem is reaching Red Cross staff at night, not replacing hospital or Red Cross procedures. Target a demonstration in two weeks if feasible; do not promise a live date before partners and readiness checks agree.
+
+## Scope and order
+1. Map existing hospital and Red Cross procedures with staff; agree on responsibilities and fallback contacts.
+2. Design a shared messaging service with typed messages, recipients, acknowledgment, delivery status and escalation.
+3. Build a fictional blood-request preview: hospital slip submission, staff queue, acknowledgment, status updates and closure.
+4. Add organization dashboards and staff duty assignment. Keep patient and staff experiences separate.
+5. Review with partners, validate notification delivery and agree on escalation before any real pilot.
+6. Add OPD booking and hospital-managed token estimates after the blood workflow is useful.
+7. Expand to Baglung and then Pokhara only after local approval and evidence of value.
+
+## Shared messaging
+Healthcare and the Emergency Core may use the same delivery infrastructure, but each owns its own decision rules. Distinguish queued, sent, delivered, acknowledged, failed and escalated. Delivery is not acknowledgment. Support primary and backup recipients, duty schedules, retries and duplicate handling. A four-minute escalation is a proposed partner policy, not a guarantee. Automated calls require staff consent, a provider and a fallback; browser alerts cannot guarantee background delivery or override silent mode.
+
+## Blood workflow
+A patient or relative obtains the hospital slip and submits a photo. The assigned Red Cross coordinator receives an alert and acknowledges it. If unanswered, notify the backup under the agreed escalation policy. Staff communicate collection arrangements. Existing Red Cross forms, screening, compatibility checks and collection procedures remain in place. Never imply that submitting a request guarantees blood availability. Display the official contact and direct-call fallback.
+
+## Delivery batches
+- Batch 1: workflow and shared message contract, synthetic examples.
+- Batch 2: fictional request lifecycle and role-specific views.
+- Batch 3: staff notifications and acknowledgment preview.
+- Batch 4: partner demonstration and operational review.
+- Batch 5: approved pilot readiness and later OPD booking.
+
+## Pilot gates
+Obtain written institutional approval, designate primary and backup staff, agree on response and escalation procedures, and confirm applicable privacy and healthcare requirements. Review data minimization, access, retention, consent and incident handling with qualified reviewers. Use fictional data until approved. Test delivery, outages, duplicate requests, missed acknowledgments and manual fallback before launch. Keep the service optional and never delay direct contact with hospital or Red Cross.
+
+## Business continuity
+Seek an authorized institutional agreement before current contacts retire. Define pilot duration, responsibilities, handover, exit terms and any future pricing discussions. Do not charge patients for urgent blood requests or sell priority access. Measure acknowledgment time, unresolved requests and staff feedback before expansion.
+
+## Existing work
+Reuse the simulated care portal and provider directory where appropriate. Avoid duplicate files. Preserve the Kafka-backed Emergency Core and its separate university review; its runtime verification remains paused. No live dispatch or real patient data is authorized by this plan.

@@ -12,6 +12,7 @@ function createMessage({ id, type, recipientId, createdAt }) {
   return {
     id, type, recipientId, createdAt,
     isSimulated: true,
+    attempts: 1,
     deliveryState: "queued",
     responseState: "pending"
   };
@@ -31,6 +32,12 @@ function updateResponse(message, next) {
   return { ...message, responseState: next };
 }
 
-const api = { MESSAGE_TYPES, DELIVERY_STATES, RESPONSE_STATES, createMessage, updateDelivery, updateResponse };
+function retryDelivery(message) {
+  if (!message || message.deliveryState !== "failed") throw new Error("Only failed messages can be retried");
+  if (!Number.isInteger(message.attempts) || message.attempts >= 3) throw new Error("Retry limit reached");
+  return { ...message, attempts: message.attempts + 1, deliveryState: "queued" };
+}
+
+const api = { retryDelivery, MESSAGE_TYPES, DELIVERY_STATES, RESPONSE_STATES, createMessage, updateDelivery, updateResponse };
 if (typeof module === "object" && module.exports) module.exports = api;
 else globalThis.RakshakMessageContract = api;

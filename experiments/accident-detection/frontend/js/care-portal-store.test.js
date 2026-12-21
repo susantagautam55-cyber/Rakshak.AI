@@ -1181,3 +1181,12 @@ test("request filtering rejects symbol filter keys", () => {
   filters[Symbol("unexpected")] = "ignored";
   assert.throws(() => filterRequests([], filters), /Unknown request filter/);
 });
+
+test("provider queues validate filters before applying provider scope", () => {
+  const store = createCarePortalStore();
+  assert.throws(() => store.getProviderQueue("manual", { statuz: "pending" }), /Unknown request filter/);
+  assert.throws(() => store.getProviderQueue("manual", Object.create({ status: "pending" })), /Invalid request filters/);
+  assert.throws(() => store.getProviderQueue("manual", { provider: 1 }), /Invalid request provider/);
+  assert.throws(() => store.getProviderQueue("manual", { provider: "other" }), /Conflicting provider filter/);
+  assert.deepEqual(store.getProviderQueue("manual", { provider: "manual" }), store.getProviderQueue("manual"));
+});

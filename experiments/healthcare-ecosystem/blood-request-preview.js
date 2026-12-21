@@ -79,19 +79,24 @@ function recordManualFallback(request, reason) {
   return { ...request, fallbackReason: reason.trim(), history: [...request.history, "Manual fallback requested: " + reason.trim()] };
 }
 
-function handoverBloodRequest(request, fromId, toId, roster, reason) {
+function handoverBloodRequest(request, fromId, toId, roster, reason, now) {
   if (!request || !["acknowledged", "arrangements_ready"].includes(request.status)) throw new Error("Request cannot be handed over");
   if (!fromId || request.ownerId !== fromId) throw new Error("Only the owner can hand over");
   if (typeof reason !== "string" || !reason.trim()) throw new Error("Handover reason required");
   if (typeof toId !== "string" || !toId.trim() || toId === fromId) throw new Error("Different coordinator required");
   if (!Array.isArray(roster) || !roster.some(person => person && person.id === toId && person.availability === "on_duty")) throw new Error("Recipient must be on duty");
   if (request.pendingHandover) throw new Error("Handover already pending");
-  return { ...request, pendingHandover: { fromId, toId, reason: reason.trim() }, history: [...request.history, "Handover requested from " + fromId + " to " + toId + ": " + reason.trim()] };
+  const time = Date.parse(now);
+  if (typeof now !== "string" || !Number.isFinite(time)) throw new Error("Valid handover time required");
+  const expiresAt = new Date(time + 240000).toISOString();
+  return { ...request, pendingHandover: { fromId, toId, reason: reason.trim(), expiresAt }, history: [...request.history, "Handover requested from " + fromId + " to " + toId + ": " + reason.trim()] };
 }
 
-function acceptBloodHandover(request, recipientId, roster) {
+function acceptBloodHandover(request, recipientId, roster, now) {
   const transfer = request && request.pendingHandover;
   if (!transfer || !["acknowledged", "arrangements_ready"].includes(request.status)) throw new Error("No active handover");
+  const time = Date.parse(now);
+  if (typeof now !== "string" || !Number.isFinite(time) || time >= Date.parse(transfer.expiresAt)) throw new Error("Handover expired or invalid time");
   if (request.ownerId !== transfer.fromId || recipientId !== transfer.toId) throw new Error("Only the intended recipient can accept");
   if (!Array.isArray(roster) || !roster.some(person => person && person.id === recipientId && person.availability === "on_duty")) throw new Error("Recipient must be on duty");
   return { ...request, ownerId: recipientId, pendingHandover: null, history: [...request.history, "Handover accepted by " + recipientId] };
@@ -102,6 +107,14 @@ function cancelBloodHandover(request, recipientId) {
   return { ...request, pendingHandover: null, history: [...request.history, "Handover cancelled by " + recipientId] };
 }
 
-const api = { acceptBloodHandover, cancelBloodHandover, handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
+function expireBloodHandover(request, now) {
+  if (!request || !request.pendingHandover) throw new Error("No pending handover");
+  const time = Date.parse(now);
+  const deadline = Date.parse(request.pendingHandover.expiresAt);
+  if (typeof now !== "string" || !Number.isFinite(time) || !Number.isFinite(deadline) || time < deadline) throw new Error("Handover is not due to expire");
+  return { ...request, pendingHandover: null, history: [...request.history, "Handover expired; owner retained. Manual review required."] };
+}
+
+const api = { expireBloodHandover, acceptBloodHandover, cancelBloodHandover, handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
 if (typeof module === "object" && module.exports) module.exports = api;
 else globalThis.RakshakBloodPreview = api;

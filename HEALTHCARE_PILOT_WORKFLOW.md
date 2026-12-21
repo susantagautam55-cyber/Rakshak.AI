@@ -42,3 +42,11 @@ The simulated contract in `experiments/healthcare-ecosystem/message-contract.js`
 - Define an explicit message envelope and delivery adapter boundary before choosing a notification provider.
 - Add deterministic examples for acknowledgment before escalation, backup acknowledgment after escalation, cancellation and failed delivery.
 - Keep runtime verification and partner review separate from implementation. Record actual verification results when authorized.
+
+## Ownership and fallback preview
+
+The first coordinator to acknowledge a delivered alert becomes the request owner. Only that owner can mark arrangements ready or close the request. A backup alert does not itself transfer ownership. Staff may record a manual fallback request in the simulation; this does not place a call or confirm that anyone has responded.
+
+Delivery retries are bounded to three attempts per message. The preview records delivery, retry and lifecycle events in an in-memory history. A failed or undelivered alert cannot be acknowledged. The demo does not establish real duty schedules, identity verification, durable audit storage or provider delivery guarantees.
+
+Before a pilot, partners must agree on duty rosters, handover, manual contact procedures and responsibility when both coordinators are unavailable. Existing emergency and blood-bank contact channels remain the fallback. Do not wait for the application when urgent care is needed.

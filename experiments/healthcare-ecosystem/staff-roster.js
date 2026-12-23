@@ -25,6 +25,34 @@ function listDutyCoordinators(roster) {
   return roster.members.filter(person => person.role === "coordinator" && person.availability === "on_duty").map(person => ({ ...person }));
 }
 
-const api = { STAFF_ROLES, createStaffRoster, setStaffAvailability, listDutyCoordinators };
+function summarizeStaffWorkload(roster, requests) {
+  if (!roster || roster.isSimulated !== true || !Array.isArray(requests)) throw new TypeError("Simulated roster and requests required");
+  const members = roster.members.filter(person => person.role === "coordinator").map(person => ({
+    ...person, assigned: 0, awaitingAcknowledgment: 0
+  }));
+  const byId = new Map(members.map(person => [person.id, person]));
+  let unassigned = 0;
+  for (const request of requests) {
+    if (!request || request.isSimulated !== true) throw new TypeError("Simulated requests required");
+    if (["closed", "cancelled"].includes(request.status)) continue;
+    if (request.ownerId) {
+      const owner = byId.get(request.ownerId);
+      if (owner) owner.assigned++;
+    } else if (request.status === "submitted") {
+      unassigned++;
+      const primary = byId.get(request.coordinatorId);
+      if (primary) primary.awaitingAcknowledgment++;
+    }
+  }
+  return { members, unassigned };
+}
+
+function rankDutyCoordinators(roster, requests) {
+  return summarizeStaffWorkload(roster, requests).members
+    .filter(person => person.availability === "on_duty")
+    .sort((a, b) => (a.assigned + a.awaitingAcknowledgment) - (b.assigned + b.awaitingAcknowledgment) || a.id.localeCompare(b.id));
+}
+
+const api = { summarizeStaffWorkload, rankDutyCoordinators, STAFF_ROLES, createStaffRoster, setStaffAvailability, listDutyCoordinators };
 if (typeof module === "object" && module.exports) module.exports = api;
 else globalThis.RakshakStaffRoster = api;

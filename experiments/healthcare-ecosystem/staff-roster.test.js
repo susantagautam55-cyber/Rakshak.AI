@@ -84,3 +84,22 @@ test("workload ranking counts pending primary alerts and active owners", () => {
   assert.deepEqual(rankDutyCoordinators(roster, [cancelBloodRequest(request)]).map(person => person.id), ["a", "b"]);
   assert.deepEqual(rankDutyCoordinators(setStaffAvailability(roster, "b", "unavailable"), [request]).map(person => person.id), ["a"]);
 });
+
+test("workload follows accepted ownership and ignores completed requests", () => {
+  const { summarizeStaffWorkload } = require("./staff-roster");
+  const { createBloodRequest, acknowledgeBloodRequest, handoverBloodRequest, acceptBloodHandover, cancelBloodRequest } = require("./blood-request-preview");
+  const { updateDelivery } = require("./message-contract");
+  const roster = createStaffRoster("demo", [
+    { id: "a", role: "coordinator", availability: "on_duty" },
+    { id: "b", role: "coordinator", availability: "on_duty" }
+  ]);
+  const now = "2026-01-01T09:00:00Z";
+  let request = createBloodRequest({ id: "request", coordinatorId: "a", backupId: "b", createdAt: now });
+  request = { ...request, message: updateDelivery(updateDelivery(request.message, "sent"), "delivered") };
+  request = acknowledgeBloodRequest(request, "a", roster.members);
+  request = handoverBloodRequest(request, "a", "b", roster.members, "Shift change", now);
+  assert.equal(summarizeStaffWorkload(roster, [request]).members[0].assigned, 1);
+  request = acceptBloodHandover(request, "b", roster.members, now);
+  assert.equal(summarizeStaffWorkload(roster, [request]).members[1].assigned, 1);
+  assert.equal(summarizeStaffWorkload(roster, [cancelBloodRequest(request)]).members[1].assigned, 0);
+});

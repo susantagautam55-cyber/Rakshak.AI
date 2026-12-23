@@ -14,10 +14,13 @@ const planner = globalThis.RakshakNotificationPlan;
 const timestamp = () => new Date(clock).toISOString();
 
 function dutyRoster() {
-  return [
-    { id: primary, availability: element("primaryDuty").checked ? "on_duty" : "unavailable" },
-    { id: backup, availability: element("backupDuty").checked ? "on_duty" : "unavailable" }
-  ];
+  const rosterApi = globalThis.RakshakStaffRoster;
+  const roster = rosterApi.createStaffRoster("demo-red-cross", [
+    { id: primary, role: "coordinator", availability: element("primaryDuty").checked ? "on_duty" : "unavailable" },
+    { id: backup, role: "coordinator", availability: element("backupDuty").checked ? "on_duty" : "unavailable" }
+  ]);
+  return rosterApi.listDutyCoordinators(roster).map(person => ({ ...person, availability: "on_duty" }))
+    .concat(roster.members.filter(person => person.availability === "unavailable"));
 }
 
 function rosterReady() {
@@ -72,8 +75,8 @@ function render() {
   element("expireHandover").disabled = !expired;
   element("cancelHandover").disabled = !pending || !owner;
   element("handoverStatus").textContent = pending ? "Pending: " + pending.fromId + " → " + pending.toId + " · Expires " + pending.expiresAt : "No pending handover.";
-  element("ready").disabled = !owner || !!pending || status !== "acknowledged";
-  element("close").disabled = !owner || !!pending || status !== "arrangements_ready";
+  element("ready").disabled = !owner || !onDuty || !!pending || status !== "acknowledged";
+  element("close").disabled = !owner || !onDuty || !!pending || status !== "arrangements_ready";
   element("advance").disabled = !request || ["closed", "cancelled"].includes(status);
   element("escalate").disabled = !request || status !== "submitted" || !!request.backupMessage || clock - Date.parse(request.createdAt) < 240000;
   const unattendedDue = !!request && status === "submitted" && !!request.backupMessage && !request.unattendedAt && clock - Date.parse(request.backupMessage.createdAt) >= 240000;

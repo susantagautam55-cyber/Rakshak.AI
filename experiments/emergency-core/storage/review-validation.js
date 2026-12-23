@@ -37,7 +37,9 @@ function validatePayload(payload) {
 }
 
 function validateTopic(topic) {
-  return boundedText(topic, "topic", 249, /^[A-Za-z0-9._-]+$/);
+  const value = boundedText(topic, "topic", 249, /^[A-Za-z0-9._-]+$/);
+  if (value === "." || value === "..") throw new Error("Invalid topic");
+  return value;
 }
 
 function validateClassification(classification) {

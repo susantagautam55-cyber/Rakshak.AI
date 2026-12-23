@@ -51,3 +51,15 @@ approved scope, evidence, blockers and decision when verification resumes.
 Phase 1 may be reviewed as a synthetic source milestone separately from runtime validation. A merge does not establish that the worker, storage or healthcare preview is ready for live use. Keep the review record marked not run until evidence is available.
 
 The healthcare preview and Emergency Core remain separate. The healthcare workload selector is a helper, not a live staffing or dispatch mechanism. The existing two-person preview uses fixed roles.
+
+## Phase 1 exit checklist
+
+- Source milestone: synthetic Emergency Core and separate care preview are implemented.
+- Runtime research verification: deferred to faculty review; see the review record.
+- Live deployment: not approved. No real patient data, notifications or dispatch.
+- Merge gate: review the complete PR, confirm the agreed verification scope and obtain passing evidence for any checks required by that scope. Record any deferred checks explicitly before merging.
+- Do not expand the milestone with additional healthcare features while closing this phase.
+
+The .NET local-SDK exception applies to the separately agreed .NET work only:
+use the pull request CI job as its verification gate, and merge only after it
+passes. It does not turn unexecuted synthetic research tests into passing tests.

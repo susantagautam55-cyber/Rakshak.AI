@@ -5,6 +5,7 @@ const element = id => document.getElementById(id);
 const primary = "demo-primary";
 const backup = "demo-backup";
 let request = null;
+let requests = [];
 let clock = Date.parse("2026-01-01T09:00:00Z");
 let sequence = 0;
 let receiptSequence = 0;
@@ -53,6 +54,21 @@ function render() {
   const status = request ? request.status : "No request";
   const recipient = role === "primary" ? primary : backup;
   const message = request ? (role === "primary" ? request.message : request.backupMessage) : null;
+  if (request) requests = api.upsertBloodRequest(requests, request);
+  const entries = api.listBloodQueue(requests, timestamp(), true);
+  const picker = element("requestPicker");
+  picker.replaceChildren();
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "Select a request";
+  picker.appendChild(placeholder);
+  for (const entry of entries) {
+    const option = document.createElement("option");
+    option.value = entry.id;
+    option.textContent = entry.id + " · " + entry.status + " · " + entry.attention.replaceAll("_", " ");
+    picker.appendChild(option);
+  }
+  picker.value = request ? request.id : "";
   const overview = api.summarizeBloodRequest(request, timestamp());
   element("overview").textContent = "Request: " + overview.status + " · Owner: " + (overview.ownerId || "Unassigned") + " · Attention: " + overview.attention.replaceAll("_", " ");
   const summary = queue.getDeliverySummary(notifications);
@@ -60,7 +76,7 @@ function render() {
   element("rosterStatus").textContent = rosterReady() ? "Two coordinators available for new requests." : "Insufficient on-duty staff. Use the existing manual process.";
   element("patient").hidden = !isPatient;
   element("staff").hidden = isPatient;
-  element("submit").disabled = !rosterReady() || (!!request && !["closed", "cancelled"].includes(status));
+  element("submit").disabled = !rosterReady();
   element("cancel").disabled = !request || ["closed", "cancelled"].includes(status);
   element("patientStatus").textContent = status;
   element("staffStatus").textContent = message ? status + " · Alert: " + message.deliveryState + " · Response: " + message.responseState : "No alert assigned to this role.";
@@ -101,6 +117,11 @@ function render() {
   element("messageStatus").textContent = "Demo time: " + timestamp() + (request ? " · Primary: " + request.message.deliveryState + " / " + request.message.responseState + (request.backupMessage ? " · Backup: " + request.backupMessage.deliveryState + " / " + request.backupMessage.responseState : "") : "");
 }
 
+element("requestPicker").addEventListener("change", () => {
+  if (request) requests = api.upsertBloodRequest(requests, request);
+  request = requests.find(item => item.id === element("requestPicker").value) || null;
+  render();
+});
 element("role").addEventListener("change", render);
 element("primaryDuty").addEventListener("change", render);
 element("backupDuty").addEventListener("change", render);
@@ -194,6 +215,7 @@ element("deliver").addEventListener("click", () => {
 });
 element("reset").addEventListener("click", () => {
   request = null;
+  requests = [];
   notifications = [];
   receiptSequence = 0;
   clock = Date.parse("2026-01-01T09:00:00Z");

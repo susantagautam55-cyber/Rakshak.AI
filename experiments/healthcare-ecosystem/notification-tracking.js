@@ -1,0 +1,45 @@
+"use strict";
+
+const { updateDelivery, retryDelivery } = typeof module === "object" && module.exports
+  ? require("./message-contract") : globalThis.RakshakMessageContract;
+
+function registerPlan(records, plan) {
+  if (!Array.isArray(records) || !plan || plan.isSimulated !== true || typeof plan.idempotencyKey !== "string" || !plan.idempotencyKey) throw new TypeError("Simulated plan required");
+  const existing = records.find(record => record.plan.idempotencyKey === plan.idempotencyKey);
+  if (existing) {
+    if (existing.plan.messageId !== plan.messageId || existing.plan.recipientId !== plan.recipientId || existing.plan.channel !== plan.channel || existing.plan.template !== plan.template || existing.plan.priority !== plan.priority) throw new Error("Conflicting notification key");
+    return { records, duplicate: true };
+  }
+  const record = { plan: { ...plan }, deliveryState: "queued", attempts: 1, receipts: [] };
+  return { records: [...records, record], duplicate: false };
+}
+
+function applyReceipt(records, key, receipt) {
+  if (!Array.isArray(records) || !receipt || typeof receipt.id !== "string" || !receipt.id.trim()) throw new TypeError("Receipt ID required");
+  if (!["sent", "delivered", "failed"].includes(receipt.state)) throw new TypeError("Invalid receipt state");
+  if (typeof receipt.at !== "string" || !Number.isFinite(Date.parse(receipt.at))) throw new TypeError("Receipt time required");
+  const index = records.findIndex(record => record.plan.idempotencyKey === key);
+  if (index < 0) throw new Error("Unknown notification");
+  const record = records[index];
+  const prior = record.receipts.find(item => item.id === receipt.id);
+  if (prior) {
+    if (prior.state !== receipt.state || prior.at !== receipt.at || prior.attempt !== receipt.attempt) throw new Error("Conflicting receipt");
+    return { records, duplicate: true };
+  }
+  if (receipt.attempt !== record.attempts) throw new Error("Stale or unknown attempt");
+  const updated = updateDelivery(record, receipt.state);
+  updated.receipts = [...record.receipts, { id: receipt.id, state: receipt.state, at: receipt.at, attempt: receipt.attempt }];
+  return { records: records.map((item, i) => i === index ? updated : item), duplicate: false };
+}
+
+function retryNotification(records, key) {
+  if (!Array.isArray(records)) throw new TypeError("Records required");
+  const index = records.findIndex(record => record.plan.idempotencyKey === key);
+  if (index < 0) throw new Error("Unknown notification");
+  const updated = retryDelivery(records[index]);
+  return records.map((item, i) => i === index ? updated : item);
+}
+
+const api = { registerPlan, applyReceipt, retryNotification };
+if (typeof module === "object" && module.exports) module.exports = api;
+else globalThis.RakshakNotificationTracking = api;

@@ -27,6 +27,8 @@ function applyReceipt(records, key, receipt) {
     return { records, duplicate: true };
   }
   if (receipt.attempt !== record.attempts) throw new Error("Stale or unknown attempt");
+  const last = record.receipts[record.receipts.length - 1];
+  if (last && Date.parse(receipt.at) < Date.parse(last.at)) throw new Error("Receipt time moved backwards");
   const updated = updateDelivery(record, receipt.state);
   updated.receipts = [...record.receipts, { id: receipt.id, state: receipt.state, at: receipt.at, attempt: receipt.attempt }];
   return { records: records.map((item, i) => i === index ? updated : item), duplicate: false };

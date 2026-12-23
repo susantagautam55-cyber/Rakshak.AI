@@ -18,3 +18,27 @@ test("database failure does not acknowledge Kafka input", async () => {
     commitOffsets:async()=>{committed=true;}}), /database unavailable/);
   assert.equal(committed,false);
 });
+
+test("invalid candidate messages do not access storage or acknowledge offsets", async () => {
+  let accessed = false;
+  let acknowledged = false;
+  const pool = { async connect() { accessed = true; throw new Error("Unexpected storage access"); } };
+  for (const value of ["not-json", JSON.stringify({ ...candidate, isSimulated: false }),
+    JSON.stringify({ ...candidate, status: "confirmed" })]) {
+    await assert.rejects(consumeCandidate({
+      pool, partition: 0, message: { offset: "7", value: Buffer.from(value) },
+      commitOffsets: async () => { acknowledged = true; }
+    }));
+  }
+  assert.equal(accessed, false);
+  assert.equal(acknowledged, false);
+});
+
+test("missing candidate payload does not acknowledge the input", async () => {
+  let acknowledged = false;
+  await assert.rejects(consumeCandidate({
+    pool: {}, partition: 0, message: { offset: "7", value: null },
+    commitOffsets: async () => { acknowledged = true; }
+  }), /Missing candidate/);
+  assert.equal(acknowledged, false);
+});

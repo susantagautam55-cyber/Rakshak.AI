@@ -130,6 +130,20 @@ function recordFallbackOutcome(request, outcome, note) {
   return { ...request, fallbackOutcome: outcome, history: [...request.history, "Manual contact " + outcome + ": " + note.trim()] };
 }
 
-const api = { recordFallbackOutcome, markUnattendedBloodRequest, expireBloodHandover, acceptBloodHandover, cancelBloodHandover, handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
+function summarizeBloodRequest(request, now) {
+  if (!request) return { status: "empty", ownerId: null, attention: "none" };
+  const time = Date.parse(now);
+  if (typeof now !== "string" || !Number.isFinite(time)) throw new TypeError("Valid time required");
+  const terminal = ["closed", "cancelled"].includes(request.status);
+  let attention = "none";
+  if (!terminal && request.pendingHandover && time >= Date.parse(request.pendingHandover.expiresAt)) attention = "handover_expired";
+  else if (request.status === "submitted" && (request.unattendedAt || request.fallbackOutcome === "unreachable")) attention = "manual_review";
+  else if (request.status === "submitted" && request.backupMessage && getEscalationStage(request.message, now, request.backupMessage.createdAt) === "manual_review") attention = "manual_review_due";
+  else if (request.status === "submitted" && !request.backupMessage && getEscalationStage(request.message, now) === "alert_backup") attention = "backup_due";
+  else if (request.status === "submitted" && request.fallbackReason && !request.fallbackOutcome) attention = "manual_contact_pending";
+  return { status: request.status, ownerId: request.ownerId, attention };
+}
+
+const api = { summarizeBloodRequest, recordFallbackOutcome, markUnattendedBloodRequest, expireBloodHandover, acceptBloodHandover, cancelBloodHandover, handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
 if (typeof module === "object" && module.exports) module.exports = api;
 else globalThis.RakshakBloodPreview = api;

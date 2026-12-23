@@ -25,9 +25,10 @@ function createBloodRequest({ id, coordinatorId, backupId, createdAt }) {
   return { id, coordinatorId, backupId, createdAt, status: "submitted", message, backupMessage: null, ownerId: null, fallbackReason: null, history: ["Request submitted"], isSimulated: true };
 }
 
-function acknowledgeBloodRequest(request, recipientId) {
+function acknowledgeBloodRequest(request, recipientId, roster) {
   if (!request || request.status !== "submitted") throw new Error("Request is not awaiting acknowledgment");
   const key = recipientId === request.coordinatorId ? "message" : recipientId === request.backupId ? "backupMessage" : null;
+  if (!Array.isArray(roster) || !roster.some(person => person && person.id === recipientId && person.availability === "on_duty")) throw new Error("Recipient must be on duty");
   if (!key || !request[key] || request[key].deliveryState !== "delivered") throw new Error("Recipient has no delivered alert");
   return { ...request, status: "acknowledged", history: [...request.history, "Acknowledged by " + recipientId], [key]: updateResponse(request[key], "acknowledged"), acknowledgedBy: recipientId, ownerId: recipientId };
 }
@@ -115,6 +116,15 @@ function expireBloodHandover(request, now) {
   return { ...request, pendingHandover: null, history: [...request.history, "Handover expired; owner retained. Manual review required."] };
 }
 
-const api = { expireBloodHandover, acceptBloodHandover, cancelBloodHandover, handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
+function markUnattendedBloodRequest(request, now) {
+  if (!request || request.status !== "submitted" || !request.backupMessage) throw new Error("Backup escalation required");
+  if (request.unattendedAt) throw new Error("Request already flagged");
+  const time = Date.parse(now);
+  const sentAt = Date.parse(request.backupMessage.createdAt);
+  if (typeof now !== "string" || !Number.isFinite(time) || !Number.isFinite(sentAt) || time - sentAt < 240000) throw new Error("Manual escalation is not due");
+  return { ...request, unattendedAt: now, history: [...request.history, "Unattended after backup alert; manual review required"] };
+}
+
+const api = { markUnattendedBloodRequest, expireBloodHandover, acceptBloodHandover, cancelBloodHandover, handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
 if (typeof module === "object" && module.exports) module.exports = api;
 else globalThis.RakshakBloodPreview = api;

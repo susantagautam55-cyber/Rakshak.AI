@@ -57,6 +57,12 @@ function rankDutyCoordinators(roster, requests) {
     .sort((a, b) => (a.assigned + a.awaitingAcknowledgment) - (b.assigned + b.awaitingAcknowledgment) || a.id.localeCompare(b.id));
 }
 
-const api = { summarizeStaffWorkload, rankDutyCoordinators, STAFF_ROLES, createStaffRoster, setStaffAvailability, listDutyCoordinators };
+function selectWorkloadCoordinators(roster, requests) {
+  const available = rankDutyCoordinators(roster, requests);
+  if (available.length < 2) throw new Error("Two on-duty coordinators required; use the manual process");
+  return { coordinatorId: available[0].id, backupId: available[1].id };
+}
+
+const api = { selectWorkloadCoordinators, summarizeStaffWorkload, rankDutyCoordinators, STAFF_ROLES, createStaffRoster, setStaffAvailability, listDutyCoordinators };
 if (typeof module === "object" && module.exports) module.exports = api;
 else globalThis.RakshakStaffRoster = api;

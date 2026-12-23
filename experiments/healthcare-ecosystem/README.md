@@ -252,3 +252,9 @@ request counts toward both the primary and backup until it is acknowledged.
 The selector requires two distinct on-duty coordinators; otherwise the manual
 process is required. This is a preview, not a staffing guarantee or a live
 assignment. Regression cases are written but have not been executed.
+
+### Phase 1 boundary
+
+The workload selector is a separate helper. The current blood preview uses its two fixed coordinator roles, not the workload selector. The helper does not establish clinical priority or staffing capacity. All preview state is local to the browser.
+
+Phase 1 is a source-level simulation milestone. Regression cases are written, but runtime verification remains deferred. Do not treat this handoff as a passing test report or approval for a live pilot.

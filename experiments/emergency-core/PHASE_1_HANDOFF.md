@@ -68,3 +68,17 @@ The healthcare preview and Emergency Core remain separate. The healthcare worklo
 The .NET local-SDK exception applies to the separately agreed .NET work only:
 use the pull request CI job as its verification gate, and merge only after it
 passes. It does not turn unexecuted synthetic research tests into passing tests.
+
+## Next milestone planning
+
+Before opening another implementation phase, agree its scope against the
+[roadmap](../../ROADMAP.md). Keep the following separate:
+
+- Completed: synthetic implementation and passing automated CI on PR #73.
+- Deferred: faculty-supervised research verification recorded in the review record.
+- Not authorized: real patient data, live notifications, dispatch or deployment.
+
+A proposed milestone should state its purpose, excluded work, synthetic-only
+acceptance tests, dependencies, and review gate. Do not mark a research task
+complete merely because an automated workflow passed. Preserve the existing
+Kafka architecture and separate care preview while planning the next batch.

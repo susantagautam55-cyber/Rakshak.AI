@@ -18,6 +18,8 @@ test("review queue rejects malformed and oversized input before opening a transa
     { offset: "9223372036854775808" },
     { topic: " incidents" },
     { topic: "invalid/topic" },
+    { topic: "." },
+    { topic: ".." },
     { topic: "x".repeat(250) },
     { classification: "x".repeat(65) },
     { payload: "" },
@@ -43,15 +45,18 @@ test("synthetic review persistence, schema limits and concurrent decisions", {
   try {
     await pool.query(fs.readFileSync(path.join(__dirname, "002_review_queue.sql"), "utf8"));
     await pool.query(fs.readFileSync(path.join(__dirname, "003_review_queue_limits.sql"), "utf8"));
+    await pool.query(fs.readFileSync(path.join(__dirname, "004_review_queue_kafka_topic_names.sql"), "utf8"));
     const input = { topic: "review-test", partition: 0, offset: "9007199254740993", payload: "{\"sample\":true}", classification: "conflict" };
     const results = await Promise.all([enqueueReview(pool, input), enqueueReview(pool, input)]);
     assert.equal(results.filter(x => x.duplicate).length, 1);
     assert.equal(results[0].id, results[1].id);
     await assert.rejects(enqueueReview(pool, { ...input, payload: "different" }), /Conflicting/);
-    await assert.rejects(pool.query(
-      "INSERT INTO synthetic_review_items (source_topic,source_partition,source_offset,payload,classification) VALUES ($1,0,'0',$2,'manual_review')",
-      ["invalid/topic", "{}"]
-    ), /check constraint/i);
+    for (const invalidTopic of ["invalid/topic", ".", ".."]) {
+      await assert.rejects(pool.query(
+        "INSERT INTO synthetic_review_items (source_topic,source_partition,source_offset,payload,classification) VALUES ($1,0,'0',$2,'manual_review')",
+        [invalidTopic, "{}"]
+      ), /check constraint/i);
+    }
     await assert.rejects(pool.query(
       "INSERT INTO synthetic_review_items (source_topic,source_partition,source_offset,payload,classification) VALUES ('incidents',0,'9223372036854775808','{}','manual_review')"
     ), /check constraint/i);

@@ -1,6 +1,6 @@
 # Synthetic incident storage
 
-The PostgreSQL schema and transaction adapter are an isolated simulation experiment. The schema is not automatically applied. An optional synthetic candidate consumer is provided separately from the Kafka worker. Use synthetic data only; no patient information or live dispatch.
+The PostgreSQL schema and transaction adapter are an isolated simulation experiment. The schema is not automatically applied. Optional synthetic consumers are provided separately from the Kafka worker. Use synthetic data only; no patient information or live dispatch.
 
 ## Files
 
@@ -31,42 +31,25 @@ For a disposable local environment only, install the optional driver with `npm i
 
 The candidate mapping and failure-before-acknowledgement boundary have unit tests. The consumer requires Kafka Buffer values, rejects payloads over 256 KiB and invalid UTF-8, and validates partition and offset bounds before decoding or storage access. The optional broker/database integration test simulates a lost acknowledgement after a database commit and checks redelivery after consumer restart. Run it only with disposable services; see `.github/workflows/synthetic-kafka-postgres.yml`. No external actions are performed.
 
+Both optional consumer processes now share an idempotent shutdown helper. Concurrent signal/error cleanup requests wait for the same cleanup operation, and closing the database pool is attempted even if broker disconnect fails. Startup checks prevent the process from subscribing or starting its message loop after a shutdown signal has been received. Unit tests cover concurrent calls and cleanup failures.
+
 ## Synthetic review queue
 
-Apply `002_review_queue.sql` and `003_review_queue_limits.sql` to a disposable database to use the isolated
-`review-queue.js` adapter. The second migration adds limits to an existing
-review schema; it fails rather than silently accepting existing rows that
-violate the new constraints. It stores original text and source position,
-deduplicates identical deliveries and rejects conflicting source contents.
-A single manual decision is recorded transactionally with the item status.
-The caller must supply a reviewer identity; this adapter does not authenticate
-or authorize reviewers. The optional review consumer is a separate process,
-not part of the main worker. Approval does not replay events or authorize
-dispatch. Retention, operator access, replay and recovery procedures remain
-open design decisions. Use synthetic data only.
+Apply `002_review_queue.sql` and `003_review_queue_limits.sql` to a disposable database to use the isolated `review-queue.js` adapter. The second migration adds limits to an existing review schema; it fails rather than silently accepting existing rows that violate the new constraints. It stores original text and source position, deduplicates identical deliveries and rejects conflicting source contents. A single manual decision is recorded transactionally with the item status.
 
-The review queue integration test runs in the synthetic PostgreSQL workflow
-with a disposable database. It covers duplicate delivery, conflicting payloads,
-schema-level bounds and concurrent decisions. The adapter rejects malformed
-source metadata, payloads over 256 KiB, offsets outside PostgreSQL BIGINT range,
-and unbounded reviewer/reason fields before opening a transaction.
+The caller must supply a reviewer identity; this adapter does not authenticate or authorize reviewers. The optional review consumer is a separate process, not part of the main worker. Approval does not replay events or authorize dispatch. Retention, operator access, replay and recovery procedures remain open design decisions. Use synthetic data only.
+
+The review queue integration test runs in the synthetic PostgreSQL workflow with a disposable database. It covers duplicate delivery, conflicting payloads, schema-level bounds and concurrent decisions. The adapter rejects malformed source metadata, payloads over 256 KiB, offsets outside PostgreSQL BIGINT range, and unbounded reviewer/reason fields before opening a transaction.
 
 ## Reading the review queue
 
-`review-reader.js` lists items by status and retrieves an item with its
-original payload and decision details. The list does not include payloads.
-The default list contains up to 50 pending items. Review IDs are validated
-against PostgreSQL BIGINT limits before querying.
+`review-reader.js` lists items by status and retrieves an item with its original payload and decision details. The list does not include payloads. The default list contains up to 50 pending items. Review IDs are validated against PostgreSQL BIGINT limits before querying.
 
-This is a database helper, not an operator interface. It does not provide
-login, permissions or replay. The reader test uses a disposable database.
+This is a database helper, not an operator interface. It does not provide login, permissions or replay. The reader test uses a disposable database.
 
 ## Synthetic review commands
 
-The review CLI is a small way to test the queue with synthetic data. It uses
-the same reader and decision adapter as the database tests. Apply both review
-schema files first and set SYNTHETIC_DATABASE_URL to a disposable database.
-Install the optional pg driver as described above.
+The review CLI is a small way to test the queue with synthetic data. It uses the same reader and decision adapter as the database tests. Apply both review schema files first and set `SYNTHETIC_DATABASE_URL` to a disposable database. Install the optional pg driver as described above.
 
 From the emergency-core directory:
 
@@ -76,60 +59,31 @@ node storage/review-cli.js get 1
 node storage/review-cli.js decide 1 test-operator rejected "Synthetic review"
 ```
 
-Use an existing item ID instead of 1. List also accepts approved and rejected.
-A decision can only be recorded once. The reviewer name is supplied by the
-caller and is not verified. This CLI does not connect to Kafka or dispatch
-anything. It is not an authenticated operator interface.
+Use an existing item ID instead of 1. List also accepts approved and rejected. A decision can only be recorded once. The reviewer name is supplied by the caller and is not verified. This CLI does not connect to Kafka or dispatch anything. It is not an authenticated operator interface.
 
 ## Candidate review adapter
 
-`candidate-review.js` accepts only Kafka Buffer payloads with valid UTF-8,
-checks the 256 KiB byte limit before decoding or parsing JSON, and validates
-the partition and offset against PostgreSQL integer limits. It stores the
-original text in the review queue and acknowledges the source offset only
-after the database transaction succeeds. A repeated delivery uses the
-source position to find the existing item. Conflicting payloads are rejected.
-Malformed, oversized or invalid UTF-8 messages are rejected before database
-access or acknowledgement.
+`candidate-review.js` accepts only Kafka Buffer payloads with valid UTF-8, checks the 256 KiB byte limit before decoding or parsing JSON, and validates the partition and offset against PostgreSQL integer limits. It stores the original text in the review queue and acknowledges the source offset only after the database transaction succeeds. A repeated delivery uses the source position to find the existing item. Conflicting payloads are rejected. Malformed, oversized or invalid UTF-8 messages are rejected before database access or acknowledgement.
 
-This adapter is not connected to the main consumer. It does not create an
-incident, replay a decision or dispatch anything. The caller must provide a
-disposable database with the review schema and a Kafka offset commit function.
-The separate candidate consumer also applies the same bounded Buffer, UTF-8 and source-position checks before parsing. Neither consumer is connected to live data.
+This adapter is not connected to the main consumer. It does not create an incident, replay a decision or dispatch anything. The caller must provide a disposable database with the review schema and a Kafka offset commit function. The separate candidate consumer also applies the same bounded Buffer, UTF-8 and source-position checks before parsing. Neither consumer is connected to live data.
 
 ## Optional review consumer
 
-`review-consumer.js` reads synthetic candidates from the incidents topic
-and places them in the review queue. It uses a separate consumer group
-from the existing incident consumer. It does not replace that consumer.
+`review-consumer.js` reads synthetic candidates from the incidents topic and places them in the review queue. It uses a separate consumer group from the existing incident consumer. It does not replace that consumer.
 
-Apply both review schema files to a disposable database first. Install the
-optional pg and kafkajs drivers, set SYNTHETIC_DATABASE_URL and
-KAFKA_BROKERS, then run from the emergency-core directory:
+Apply both review schema files to a disposable database first. Install the optional pg and kafkajs drivers, set `SYNTHETIC_DATABASE_URL` and `KAFKA_BROKERS`, then run from the emergency-core directory:
 
 ```sh
 node storage/review-consumer.js
 ```
 
-Use only a disposable broker and database with synthetic candidates.
-The consumer starts from the beginning when its group has no offset.
-It stops processing on invalid or conflicting messages; recovery requires
-manual investigation. Review decisions do not trigger replay or dispatch.
-The broker integration test checks storage and offset acknowledgement,
-consumer restart, and redelivery after a decision. These are disposable CI
-tests, not faculty-supervised research verification.
+Use only a disposable broker and database with synthetic candidates. The consumer starts from the beginning when its group has no offset. It stops processing on invalid or conflicting messages; recovery requires manual investigation. Review decisions do not trigger replay or dispatch. The broker integration test checks storage and offset acknowledgement, consumer restart, and redelivery after a decision. These are disposable CI tests, not faculty-supervised research verification.
 
 ## Review workflow checks
 
-The command parser and workflow have synthetic unit cases in
-`review-workflow.test.js`. They cover bounded list defaults, complete
-decision arguments, reader routing and rejection before storage access.
-These tests run in the synthetic PostgreSQL workflow alongside the
-database-backed review queue and broker consumer tests.
+The command parser and workflow have synthetic unit cases in `review-workflow.test.js`. They cover bounded list defaults, complete decision arguments, reader routing and rejection before storage access. These tests run in the synthetic PostgreSQL workflow alongside the database-backed review queue and broker consumer tests.
 
-The review queue and incident-history consumer are separate experiments.
-A review decision is not a lifecycle transition, an instruction to dispatch,
-or proof of operator identity. Do not connect either consumer to live data.
+The review queue and incident-history consumer are separate experiments. A review decision is not a lifecycle transition, an instruction to dispatch, or proof of operator identity. Do not connect either consumer to live data.
 
 ## Phase 1 handoff
 
@@ -139,31 +93,19 @@ Implementation work and verification are tracked separately:
 - Synthetic incident history and transactional adapter: implemented.
 - Candidate and review queue consumers: separate optional paths.
 - Manual review CLI and decision storage: implemented for disposable data.
-- Disposable CI: covers PostgreSQL review persistence, concurrent decisions,
-  broker storage/offset acknowledgement, consumer restart, and decided-item
-  redelivery.
-- Faculty-supervised research verification and independent failure injection:
-  deferred until adviser engagement.
-- Production identity, authorization, retention, recovery and operational
-  approval: outside this synthetic milestone and not implemented.
+- Disposable CI: covers PostgreSQL review persistence, concurrent decisions, broker storage/offset acknowledgement, consumer restart, and decided-item redelivery.
+- Faculty-supervised research verification and independent failure injection: deferred until adviser engagement.
+- Production identity, authorization, retention, recovery and operational approval: outside this synthetic milestone and not implemented.
 
-Keep the runtime research verification pause in place. Do not mark the
-milestone verified based on CI or unit cases alone.
+Keep the runtime research verification pause in place. Do not mark the milestone verified based on CI or unit cases alone.
 
 ## Read-only review viewer
 
-Open `storage/viewer/index.html` in a browser. Export a list or one review
-from the CLI, then select the JSON file in the viewer:
+Open `storage/viewer/index.html` in a browser. Export a list or one review from the CLI, then select the JSON file in the viewer:
 
 ```sh
 node storage/review-cli.js list pending 50 > reviews.json
 node storage/review-cli.js get 1 > review-detail.json
 ```
 
-Use an existing ID for the detail export. The list contains summary fields;
-the detail export includes the payload and any recorded decision. The viewer
-reads the selected file locally and does not connect to the database or Kafka.
-It cannot change decisions. It rejects invalid or duplicate records, limits
-exports to 2 MB and 1,000 reviews, and displays data as text. Use synthetic
-data only. Do not publish exported files or use this viewer for real patient
-information.
+Use an existing ID for the detail export. The list contains summary fields; the detail export includes the payload and any recorded decision. The viewer reads the selected file locally and does not connect to the database or Kafka. It cannot change decisions. It rejects invalid or duplicate records, limits exports to 2 MB and 1,000 reviews, and displays data as text. Use synthetic data only. Do not publish exported files or use this viewer for real patient information.

@@ -82,3 +82,37 @@ A proposed milestone should state its purpose, excluded work, synthetic-only
 acceptance tests, dependencies, and review gate. Do not mark a research task
 complete merely because an automated workflow passed. Preserve the existing
 Kafka architecture and separate care preview while planning the next batch.
+
+## Synthetic lifecycle reliability milestone
+
+Purpose: make the existing synthetic lifecycle easier to reproduce and evaluate,
+without changing the Kafka architecture or enabling live integrations.
+
+### Acceptance plan
+
+- Record the exact commit, environment, fixture set and commands for each run.
+- Exercise worker and consumer restart with repeated synthetic events; record
+  resulting incident history and any duplicate effects.
+- Interrupt publication at defined boundaries and document what is published
+  before and after restart, including offset acknowledgement behavior.
+- Exercise concurrent incident writes and competing review decisions; record
+  observed outcomes and compare them with the existing lifecycle contract.
+- Repeat the same fixture set and compare results; report nondeterminism,
+  failures and unresolved cases rather than treating them as passes.
+
+### Boundaries and review
+
+Use disposable services and synthetic fixtures only. Do not introduce real
+participant data, live notifications, dispatch, or healthcare integration.
+Keep faculty-supervised runtime verification deferred until adviser engagement.
+Automated CI is evidence only for the checks it actually executes. Record
+research review results separately in [the review record](PHASE_1_REVIEW_RECORD.md).
+
+### Current automated evidence
+
+The current test suite covers deterministic replay, duplicate and conflicting event
+IDs, competing review outcomes, invalid candidate rejection, offset validation,
+transaction rollback, and redelivery after an offset-commit failure. The
+redelivery regression uses an injected in-memory pool; it is not evidence of
+recovery against a running Kafka broker and PostgreSQL server. Treat each CI
+workflow as evidence only for the commands and services it actually runs.

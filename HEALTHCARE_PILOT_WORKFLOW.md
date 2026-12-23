@@ -64,3 +64,11 @@ The message contract now defines routine, urgent and critical timing policies. B
 The policy helper calculates the next stage from supplied timestamps. It does not run a timer, send notifications, guarantee delivery or contact anyone. Timing values are prototype defaults requiring partner approval. The blood preview uses the shared policy for escalation rather than maintaining a second copy of those deadlines.
 
 Next: define the delivery adapter boundary and notification deduplication before connecting a real provider. Keep clinical details out of notification payloads and retain the existing manual contact route. Runtime verification remains paused until university review.
+
+## Notification planning boundary
+
+`notification-plan.js` creates simulated delivery plans for in-app, push, SMS and voice channels. Each channel requires explicit consent. Plans contain a message reference, recipient, template, priority and a stable per-recipient/channel idempotency key, not a slip image or clinical details.
+
+This is not a delivery adapter or a persistent deduplication system. A future provider integration must enforce consent, store idempotency records durably, handle provider receipts and retries, and avoid treating delivery as acknowledgment. Voice escalation requires partner approval and an agreed manual fallback. The Emergency Core must retain its own decision authority.
+
+Regression cases in `notification-plan.test.js` cover timing boundaries, consent and key stability. They have been written but not run; runtime verification remains paused for university review.

@@ -33,6 +33,12 @@ function notificationKey(message) {
   return JSON.stringify([message.id, message.recipientId, "in_app"]);
 }
 
+function cancelAlert(message) {
+  if (message && ["queued", "sent", "failed"].includes(message.deliveryState)) {
+    notifications = queue.cancelQueuedNotification(notifications, notificationKey(message));
+  }
+}
+
 function recordReceipt(message, state) {
   const receipt = { id: "demo-receipt-" + (++receiptSequence), state, at: timestamp(), attempt: message.attempts };
   notifications = queue.recordProviderReceipt(notifications, notificationKey(message), receipt).records;
@@ -99,9 +105,16 @@ element("submit").addEventListener("click", () => {
   queueAlert(request.message);
   render();
 });
-element("cancel").addEventListener("click", () => { request = api.cancelBloodRequest(request); render(); });
+element("cancel").addEventListener("click", () => {
+  cancelAlert(request.message);
+  cancelAlert(request.backupMessage);
+  request = api.cancelBloodRequest(request);
+  render();
+});
 element("ack").addEventListener("click", () => {
-  request = api.acknowledgeBloodRequest(request, element("role").value === "primary" ? primary : backup, dutyRoster());
+  const recipient = element("role").value === "primary" ? primary : backup;
+  request = api.acknowledgeBloodRequest(request, recipient, dutyRoster());
+  cancelAlert(recipient === primary ? request.backupMessage : request.message);
   render();
 });
 element("acceptHandover").addEventListener("click", () => {

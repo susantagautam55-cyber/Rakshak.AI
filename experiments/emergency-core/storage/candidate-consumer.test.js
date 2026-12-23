@@ -78,3 +78,25 @@ test("redelivery after offset commit failure does not insert a second incident",
   assert.equal(releases, 2);
   assert.deepEqual(offsets, [{ topic: "incidents", partition: 0, offset: "8" }]);
 });
+
+test("invalid Kafka source positions fail before storage access", async () => {
+  let accessed = false;
+  let acknowledged = false;
+  const pool = { async connect() { accessed = true; throw new Error("Unexpected storage access"); } };
+  const commitOffsets = async () => { acknowledged = true; };
+  const invalid = [
+    { message: { offset: "not-an-offset", value: Buffer.from(JSON.stringify(candidate)) }, partition: 0 },
+    { message: { offset: "-1", value: Buffer.from(JSON.stringify(candidate)) }, partition: 0 },
+    { message: { offset: "7", value: Buffer.from(JSON.stringify(candidate)) }, partition: -1 },
+    { message: { offset: "7", value: Buffer.from(JSON.stringify(candidate)) }, partition: 1.5 }
+  ];
+  for (const input of invalid) {
+    await assert.rejects(consumeCandidate({ ...input, pool, commitOffsets }));
+  }
+  await assert.rejects(consumeCandidate({
+    pool, partition: 0,
+    message: { offset: "7", value: Buffer.from(JSON.stringify(candidate)) }
+  }), /Missing offset acknowledgement handler/);
+  assert.equal(accessed, false);
+  assert.equal(acknowledged, false);
+});

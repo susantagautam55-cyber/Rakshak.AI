@@ -33,13 +33,13 @@ function render() {
   element("cancel").disabled = !request || ["closed", "cancelled"].includes(status);
   element("patientStatus").textContent = status;
   element("staffStatus").textContent = message ? status + " · Alert: " + message.deliveryState + " · Response: " + message.responseState : "No alert assigned to this role.";
-  element("ack").disabled = !message || message.deliveryState !== "delivered" || status !== "submitted";
+  const onDuty = dutyRoster().some(person => person.id === recipient && person.availability === "on_duty");
+  element("ack").disabled = !onDuty || !message || message.deliveryState !== "delivered" || status !== "submitted";
   const owner = request && request.ownerId === recipient;
   element("fallback").disabled = !request || status !== "submitted" || !!request.fallbackReason;
   const other = recipient === primary ? backup : primary;
   const otherOnDuty = dutyRoster().some(person => person.id === other && person.availability === "on_duty");
   const pending = request && request.pendingHandover;
-  const onDuty = dutyRoster().some(person => person.id === recipient && person.availability === "on_duty");
   element("handover").disabled = !owner || !onDuty || !otherOnDuty || !!pending || !["acknowledged", "arrangements_ready"].includes(status);
   const expired = !!pending && clock >= Date.parse(pending.expiresAt);
   element("acceptHandover").disabled = !pending || expired || pending.toId !== recipient || !onDuty;
@@ -48,8 +48,11 @@ function render() {
   element("handoverStatus").textContent = pending ? "Pending: " + pending.fromId + " → " + pending.toId + " · Expires " + pending.expiresAt : "No pending handover.";
   element("ready").disabled = !owner || !!pending || status !== "acknowledged";
   element("close").disabled = !owner || !!pending || status !== "arrangements_ready";
-  element("advance").disabled = !request || status !== "submitted";
+  element("advance").disabled = !request || ["closed", "cancelled"].includes(status);
   element("escalate").disabled = !request || status !== "submitted" || !!request.backupMessage || clock - Date.parse(request.createdAt) < 240000;
+  const unattendedDue = !!request && status === "submitted" && !!request.backupMessage && !request.unattendedAt && clock - Date.parse(request.backupMessage.createdAt) >= 240000;
+  element("unattended").disabled = !unattendedDue;
+  element("attentionStatus").textContent = request && request.unattendedAt && status === "submitted" ? "Manual review required: no coordinator has acknowledged." : unattendedDue ? "Backup response overdue. Flag for manual review." : "No unattended flag due.";
   const active = request && request.status === "submitted" ? (request.backupMessage || request.message) : null;
   element("fail").disabled = !active || !["queued", "sent"].includes(active.deliveryState);
   element("retry").disabled = !active || active.deliveryState !== "failed" || active.attempts >= 3;
@@ -73,7 +76,7 @@ element("submit").addEventListener("click", () => {
 });
 element("cancel").addEventListener("click", () => { request = api.cancelBloodRequest(request); render(); });
 element("ack").addEventListener("click", () => {
-  request = api.acknowledgeBloodRequest(request, element("role").value === "primary" ? primary : backup);
+  request = api.acknowledgeBloodRequest(request, element("role").value === "primary" ? primary : backup, dutyRoster());
   render();
 });
 element("acceptHandover").addEventListener("click", () => {
@@ -106,6 +109,11 @@ element("escalate").addEventListener("click", () => {
 function activeRecipient() {
   return request.backupMessage ? backup : primary;
 }
+
+element("unattended").addEventListener("click", () => {
+  request = api.markUnattendedBloodRequest(request, timestamp());
+  render();
+});
 
 element("fallback").addEventListener("click", () => {
   request = api.recordManualFallback(request, "Staff must contact the hospital or Red Cross through the existing manual process.");

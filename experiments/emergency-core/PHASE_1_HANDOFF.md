@@ -107,3 +107,12 @@ participant data, live notifications, dispatch, or healthcare integration.
 Keep faculty-supervised runtime verification deferred until adviser engagement.
 Automated CI is evidence only for the checks it actually executes. Record
 research review results separately in [the review record](PHASE_1_REVIEW_RECORD.md).
+
+### Current automated evidence
+
+The current test suite covers deterministic replay, duplicate and conflicting event
+IDs, competing review outcomes, invalid candidate rejection, offset validation,
+transaction rollback, and redelivery after an offset-commit failure. The
+redelivery regression uses an injected in-memory pool; it is not evidence of
+recovery against a running Kafka broker and PostgreSQL server. Treat each CI
+workflow as evidence only for the commands and services it actually runs.

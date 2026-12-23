@@ -54,3 +54,18 @@ test("blood queue prioritizes overdue requests and preserves independent updates
   assert.equal(listBloodQueue(updated, later, true).length, 2);
   assert.throws(() => upsertBloodRequest([], { id: "real" }));
 });
+
+test("workload counts active and terminal requests separately", () => {
+  const { createBloodRequest, cancelBloodRequest, summarizeBloodQueue } = require("./blood-request-preview");
+  const start = "2026-01-01T09:00:00.000Z";
+  const later = "2026-01-01T09:04:00.000Z";
+  const first = createBloodRequest({ id: "first", coordinatorId: "a", backupId: "b", createdAt: start });
+  const second = createBloodRequest({ id: "second", coordinatorId: "a", backupId: "b", createdAt: start });
+  const counts = summarizeBloodQueue([first, cancelBloodRequest(second)], later);
+  assert.equal(counts.total, 2);
+  assert.equal(counts.active, 1);
+  assert.equal(counts.attention, 1);
+  assert.equal(counts.cancelled, 1);
+  assert.equal(counts.submitted, 1);
+  assert.equal(summarizeBloodQueue([], start).total, 0);
+});

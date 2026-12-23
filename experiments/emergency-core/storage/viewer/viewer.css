@@ -1,0 +1,15 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #17263b; background: #f3f6fa; }
+header { background: #14283f; color: white; padding: 1.5rem max(1rem, calc((100% - 1100px)/2)); }
+h1, h2, p { margin: 0 0 0.8rem; }
+header p { margin: 0; }
+main { max-width: 1100px; margin: auto; padding: 1.5rem 1rem; }
+label { display: block; font-weight: 600; }
+input { max-width: 100%; margin: 0.5rem 0; }
+.layout { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); gap: 1rem; }
+section { background: white; border: 1px solid #cbd5e1; border-radius: 8px; padding: 1rem; min-width: 0; }
+button { display: block; width: 100%; text-align: left; padding: 0.7rem; margin-bottom: 0.5rem; border: 1px solid #b5c3d3; background: white; color: #17263b; border-radius: 5px; cursor: pointer; }
+button[aria-pressed="true"] { background: #dceaff; border-color: #3469ac; }
+button:focus-visible, input:focus-visible { outline: 3px solid #3469ac; outline-offset: 2px; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+@media (max-width: 650px) { .layout { grid-template-columns: 1fr; } }

@@ -1,6 +1,15 @@
 "use strict";
+
+const { TextDecoder } = require("node:util");
 const { validate } = require("../events");
 const { recordIncident } = require("./postgres");
+const {
+  MAX_PAYLOAD_BYTES,
+  validateSourcePosition,
+  validatePayload
+} = require("./review-validation");
+
+const utf8 = new TextDecoder("utf-8", { fatal: true });
 
 // Only the synthetic incident-candidate stage is accepted.
 function candidateCommand(value) {
@@ -12,21 +21,25 @@ function candidateCommand(value) {
     timestamp:e.timestamp, actor:"synthetic-consumer", reason:"Synthetic incident candidate" };
 }
 
-// Validate broker metadata before writing so malformed positions cannot create unacknowledgeable records.
-function nextOffset(message, partition, commitOffsets) {
-  if (!message || message.value == null) throw new Error("Missing candidate");
-  if (!Number.isSafeInteger(partition) || partition < 0) throw new Error("Invalid Kafka partition");
-  if (typeof message.offset !== "string" || !/^\d+$/.test(message.offset)) throw new Error("Invalid Kafka offset");
+function validateCandidateMessage(message, partition, commitOffsets) {
+  if (!message || !Buffer.isBuffer(message.value)) throw new Error("Invalid candidate message");
+  const source = validateSourcePosition(partition, message.offset);
   if (typeof commitOffsets !== "function") throw new Error("Missing offset acknowledgement handler");
-  return (BigInt(message.offset) + 1n).toString();
+  if (message.value.byteLength > MAX_PAYLOAD_BYTES) throw new Error("Invalid payload");
+  const payload = validatePayload(utf8.decode(message.value));
+  return { source, payload };
 }
 
 // Acknowledge only after the database transaction commits. Redelivery is expected.
 async function consumeCandidate({ pool, message, partition, commitOffsets }) {
-  const offset = nextOffset(message, partition, commitOffsets);
-  const command = candidateCommand(JSON.parse(message.value.toString()));
+  const { source, payload } = validateCandidateMessage(message, partition, commitOffsets);
+  const command = candidateCommand(JSON.parse(payload));
   const result = await recordIncident(pool, command);
-  await commitOffsets([{topic:"incidents",partition,offset}]);
+  await commitOffsets([{
+    topic:"incidents",
+    partition:source.partition,
+    offset:(BigInt(source.offset) + 1n).toString()
+  }]);
   return result;
 }
-module.exports = { candidateCommand, consumeCandidate };
+module.exports = { candidateCommand, consumeCandidate, validateCandidateMessage };

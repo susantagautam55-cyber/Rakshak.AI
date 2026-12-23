@@ -21,6 +21,8 @@ test("candidate review survives acknowledgement failure and redelivery", {
   let acknowledgements = 0;
   try {
     await pool.query(fs.readFileSync(path.join(__dirname, "002_review_queue.sql"), "utf8"));
+    await pool.query(fs.readFileSync(path.join(__dirname, "003_review_queue_limits.sql"), "utf8"));
+    await pool.query(fs.readFileSync(path.join(__dirname, "004_review_queue_kafka_topic_names.sql"), "utf8"));
     await assert.rejects(queueCandidate({
       pool, message, partition: 17,
       async commitOffsets() { throw new Error("Acknowledgement failed"); }

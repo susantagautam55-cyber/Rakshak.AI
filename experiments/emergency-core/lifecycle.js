@@ -54,4 +54,4 @@ function applyTransition(state, input) {
     history:Object.freeze([...history, entry])});
 }
 
-module.exports = { RULE_VERSION, TRANSITIONS, applyTransition };
+module.exports = { RULE_VERSION, TRANSITIONS, validateCommand, applyTransition };

@@ -45,3 +45,9 @@ emergency services.
 
 Use [the faculty review record](PHASE_1_REVIEW_RECORD.md) to capture the
 approved scope, evidence, blockers and decision when verification resumes.
+
+## Merge boundary
+
+Phase 1 may be reviewed as a synthetic source milestone separately from runtime validation. A merge does not establish that the worker, storage or healthcare preview is ready for live use. Keep the review record marked not run until evidence is available.
+
+The healthcare preview and Emergency Core remain separate. The healthcare workload selector is a helper, not a live staffing or dispatch mechanism. The existing two-person preview uses fixed roles.

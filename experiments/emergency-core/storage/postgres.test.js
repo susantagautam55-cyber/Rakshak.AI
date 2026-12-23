@@ -64,3 +64,11 @@ test("rejects invalid transitions without persisting", async () => {
   assert.equal(f.history.length, 0);
   assert.equal(f.snapshot, null);
 });
+
+test("validates malformed commands before acquiring a database connection", async () => {
+  let connections = 0;
+  const pool = { async connect() { connections++; throw new Error("Unexpected connection"); } };
+  await assert.rejects(recordIncident(pool, {...command("bad event id","detected")}), /Invalid command/);
+  await assert.rejects(recordIncident(pool, {...command("e1","detected"), unexpected: true}), /Invalid command/);
+  assert.equal(connections, 0);
+});

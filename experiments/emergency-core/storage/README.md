@@ -17,9 +17,8 @@ GitHub Actions runs the storage tests with a disposable PostgreSQL 16 service. T
 
 ## Remaining work
 
-- Verify the optional consumer against a real broker and database, including restart and redelivery.
-- Expand coverage for broker failures and partial upstream publication.
-- Expand restart, rollback and concurrency coverage against PostgreSQL.
+- Faculty-supervised review of the complete synthetic producer/worker/consumer lifecycle remains deferred.
+- Review recovery behavior under independently controlled broker and database outages.
 - Define retention, backup and recovery before any use beyond synthetic simulation.
 
 Passing synthetic tests does not establish real-world safety or readiness.
@@ -30,7 +29,7 @@ The separate `consumer.js` reads the synthetic `incidents` topic and stores only
 
 For a disposable local environment only, install the optional driver with `npm install --no-save pg@8` in the emergency-core directory. Apply `001_incident_history.sql` to a new disposable PostgreSQL database, set `SYNTHETIC_DATABASE_URL` to its connection URL, and run `node storage/consumer.js`. Kafka must already be running and topics initialized. Run the existing worker and demo separately. Never use a production database or real data.
 
-The candidate mapping and failure-before-acknowledgement boundary have unit tests. The optional broker/database integration test simulates a lost acknowledgement after a database commit and checks redelivery after consumer restart. Run it only with disposable services; see `.github/workflows/synthetic-kafka-postgres.yml`. It does not test the complete upstream worker, actual broker outages, or process termination. Those remain required. No external actions are performed.
+The candidate mapping and failure-before-acknowledgement boundary have unit tests. The optional broker/database integration test simulates a lost acknowledgement after a database commit and checks redelivery after consumer restart. Run it only with disposable services; see `.github/workflows/synthetic-kafka-postgres.yml`. No external actions are performed.
 
 ## Synthetic review queue
 
@@ -46,13 +45,17 @@ open design decisions. Use synthetic data only.
 
 The review queue integration test runs in the synthetic PostgreSQL workflow
 with a disposable database. It covers duplicate delivery, conflicting payloads
-and concurrent decisions.
+and concurrent decisions. The adapter now enforces bounded source metadata,
+a 256 KiB UTF-8 payload limit, PostgreSQL BIGINT offset limits, and bounded
+reviewer/reason fields before opening a database transaction. The schema repeats
+these limits as database constraints.
 
 ## Reading the review queue
 
 `review-reader.js` lists items by status and retrieves an item with its
 original payload and decision details. The list does not include payloads.
-The default list contains up to 50 pending items.
+The default list contains up to 50 pending items. Review IDs are validated
+against PostgreSQL BIGINT limits before querying.
 
 This is a database helper, not an operator interface. It does not provide
 login, permissions or replay. The reader test uses a disposable database.
@@ -107,14 +110,17 @@ Use only a disposable broker and database with synthetic candidates.
 The consumer starts from the beginning when its group has no offset.
 It stops processing on invalid or conflicting messages; recovery requires
 manual investigation. Review decisions do not trigger replay or dispatch.
-The broker integration test checks storage and offset acknowledgement.
+The broker integration test checks storage and offset acknowledgement,
+consumer restart, and redelivery after a decision. These are disposable CI
+tests, not faculty-supervised research verification.
 
 ## Review workflow checks
 
 The command parser and workflow have synthetic unit cases in
 `review-workflow.test.js`. They cover bounded list defaults, complete
 decision arguments, reader routing and rejection before storage access.
-These cases have not been run in the current review cycle.
+These tests run in the synthetic PostgreSQL workflow alongside the
+database-backed review queue and broker consumer tests.
 
 The review queue and incident-history consumer are separate experiments.
 A review decision is not a lifecycle transition, an instruction to dispatch,
@@ -128,14 +134,16 @@ Implementation work and verification are tracked separately:
 - Synthetic incident history and transactional adapter: implemented.
 - Candidate and review queue consumers: separate optional paths.
 - Manual review CLI and decision storage: implemented for disposable data.
-- Broker/database restart, redelivery and concurrency verification: pending
-  the planned university review.
+- Disposable CI: covers PostgreSQL review persistence, concurrent decisions,
+  broker storage/offset acknowledgement, consumer restart, and decided-item
+  redelivery.
+- Faculty-supervised research verification and independent failure injection:
+  deferred until adviser engagement.
 - Production identity, authorization, retention, recovery and operational
   approval: outside this synthetic milestone and not implemented.
 
-Keep the runtime verification pause in place. Do not mark the milestone
-verified based on source inspection or unit cases alone.
-
+Keep the runtime research verification pause in place. Do not mark the
+milestone verified based on CI or unit cases alone.
 
 ## Read-only review viewer
 

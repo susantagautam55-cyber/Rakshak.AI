@@ -135,3 +135,22 @@ Implementation work and verification are tracked separately:
 
 Keep the runtime verification pause in place. Do not mark the milestone
 verified based on source inspection or unit cases alone.
+
+
+## Read-only review viewer
+
+Open `storage/viewer/index.html` in a browser. Export a list or one review
+from the CLI, then select the JSON file in the viewer:
+
+```sh
+node storage/review-cli.js list pending 50 > reviews.json
+node storage/review-cli.js get 1 > review-detail.json
+```
+
+Use an existing ID for the detail export. The list contains summary fields;
+the detail export includes the payload and any recorded decision. The viewer
+reads the selected file locally and does not connect to the database or Kafka.
+It cannot change decisions. It rejects invalid or duplicate records, limits
+exports to 2 MB and 1,000 reviews, and displays data as text. Use synthetic
+data only. Do not publish exported files or use this viewer for real patient
+information.

@@ -12,33 +12,38 @@ a clinical system. The healthcare preview remains a separate experiment.
 - In-memory worker ledger with bounded capacity and conflict rejection.
 - PostgreSQL incident-history adapter and optional candidate consumer.
 - Separate review queue, optional review consumer, reader and manual CLI.
-- Synthetic regression cases for the review workflow.
+- Read-only local review export viewer with bounded input and text rendering.
+- Synthetic regression cases for the review workflow and database boundaries.
 
 See [README](README.md) and [storage guide](storage/README.md) for the
 individual components and their limitations.
 
 ## CI evidence and deferred research verification
 
-PR #73 was merged after the synthetic Emergency Core, PostgreSQL integration,
-healthcare directory, backend simulation and Kafka–PostgreSQL redelivery
-workflows passed on the final PR head. These are automated synthetic checks,
-not faculty validation or evidence of real-world readiness.
+The Emergency Core source milestone was merged in PR #73. Follow-up PR #77
+added the synthetic lifecycle reliability acceptance plan, and PR #78 added
+the bounded read-only review viewer. The latest CI on PR #78 passed the
+backend simulation, synthetic Emergency Core, healthcare directory,
+PostgreSQL integration, and Kafka/PostgreSQL redelivery workflows. The
+redelivery workflow exercised the isolated review consumer and its restart
+path against disposable Kafka-compatible broker and PostgreSQL services.
 
-University-supervised research verification remains deferred. The following
-are review tasks, not completed research results:
+These are automated synthetic checks, not faculty validation or evidence of
+real-world readiness. University-supervised research verification remains
+deferred. The following are review tasks, not completed research results:
 
-- Verify the full synthetic producer-to-worker-to-consumer flow.
-- Check duplicate delivery after a worker or consumer restart.
-- Check partial publication and offset acknowledgement boundaries.
-- Check concurrent database writes and competing review decisions.
-- Record the environment, commands, results and unresolved failures.
+- Independently inject broker and database outages at defined boundaries.
+- Review full producer-to-worker-to-consumer behavior and document its limits.
+- Repeat fixture sets in a faculty-supervised environment and record
+  environment, commands, results and unresolved failures.
+- Review retention, backup, operator identity and authorization requirements.
 
 Use disposable services and synthetic fixtures only when review resumes.
 Do not treat source inspection or written tests as passing results.
 
 ## Boundaries
 
-The two consumers are separate optional paths. A review decision does not
+The consumers are separate optional paths. A review decision does not
 replay an event, authorize dispatch or establish operator identity. The
 worker ledger is not durable across restarts. No live integration is enabled.
 
@@ -74,7 +79,8 @@ passes. It does not turn unexecuted synthetic research tests into passing tests.
 Before opening another implementation phase, agree its scope against the
 [roadmap](../../ROADMAP.md). Keep the following separate:
 
-- Completed: synthetic implementation and passing automated CI on PR #73.
+- Completed: synthetic implementation and passing automated CI on PR #73,
+  plus later synthetic reliability and viewer checks.
 - Deferred: faculty-supervised research verification recorded in the review record.
 - Not authorized: real patient data, live notifications, dispatch or deployment.
 
@@ -110,9 +116,10 @@ research review results separately in [the review record](PHASE_1_REVIEW_RECORD.
 
 ### Current automated evidence
 
-The current test suite covers deterministic replay, duplicate and conflicting event
+The current suite covers deterministic replay, duplicate and conflicting event
 IDs, competing review outcomes, invalid candidate rejection, offset validation,
-transaction rollback, and redelivery after an offset-commit failure. The
-redelivery regression uses an injected in-memory pool; it is not evidence of
-recovery against a running Kafka broker and PostgreSQL server. Treat each CI
-workflow as evidence only for the commands and services it actually runs.
+transaction rollback, and bounded review metadata/payloads. The review-consumer
+integration workflow tests storage, offset acknowledgement, consumer restart,
+and decided-item redelivery against disposable services. These checks do not
+cover every broker/database outage or independently controlled failure point.
+Treat each CI workflow as evidence only for the commands and services it runs.

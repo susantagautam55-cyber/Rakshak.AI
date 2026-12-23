@@ -42,6 +42,16 @@ function retryNotification(records, key) {
   return records.map((item, i) => i === index ? updated : item);
 }
 
-const api = { registerPlan, applyReceipt, retryNotification };
+function cancelNotification(records, key) {
+  if (!Array.isArray(records)) throw new TypeError("Records required");
+  const index = records.findIndex(record => record.plan.idempotencyKey === key);
+  if (index < 0) throw new Error("Unknown notification");
+  const record = records[index];
+  if (record.deliveryState === "cancelled") return records;
+  if (!["queued", "sent", "failed"].includes(record.deliveryState)) throw new Error("Notification cannot be cancelled");
+  return records.map((item, i) => i === index ? { ...item, deliveryState: "cancelled" } : item);
+}
+
+const api = { cancelNotification, registerPlan, applyReceipt, retryNotification };
 if (typeof module === "object" && module.exports) module.exports = api;
 else globalThis.RakshakNotificationTracking = api;

@@ -12,12 +12,21 @@ function candidateCommand(value) {
     timestamp:e.timestamp, actor:"synthetic-consumer", reason:"Synthetic incident candidate" };
 }
 
+// Validate broker metadata before writing so malformed positions cannot create unacknowledgeable records.
+function nextOffset(message, partition, commitOffsets) {
+  if (!message || message.value == null) throw new Error("Missing candidate");
+  if (!Number.isSafeInteger(partition) || partition < 0) throw new Error("Invalid Kafka partition");
+  if (typeof message.offset !== "string" || !/^\d+$/.test(message.offset)) throw new Error("Invalid Kafka offset");
+  if (typeof commitOffsets !== "function") throw new Error("Missing offset acknowledgement handler");
+  return (BigInt(message.offset) + 1n).toString();
+}
+
 // Acknowledge only after the database transaction commits. Redelivery is expected.
 async function consumeCandidate({ pool, message, partition, commitOffsets }) {
-  if (!message || message.value == null) throw new Error("Missing candidate");
+  const offset = nextOffset(message, partition, commitOffsets);
   const command = candidateCommand(JSON.parse(message.value.toString()));
   const result = await recordIncident(pool, command);
-  await commitOffsets([{topic:"incidents",partition,offset:(BigInt(message.offset)+1n).toString()}]);
+  await commitOffsets([{topic:"incidents",partition,offset}]);
   return result;
 }
 module.exports = { candidateCommand, consumeCandidate };

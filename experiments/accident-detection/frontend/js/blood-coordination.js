@@ -7,6 +7,10 @@ const backup = "demo-backup";
 let request = null;
 let clock = Date.parse("2026-01-01T09:00:00Z");
 let sequence = 0;
+let receiptSequence = 0;
+let notifications = [];
+const queue = globalThis.RakshakNotificationQueue;
+const planner = globalThis.RakshakNotificationPlan;
 const timestamp = () => new Date(clock).toISOString();
 
 function dutyRoster() {
@@ -20,12 +24,28 @@ function rosterReady() {
   return dutyRoster().every(person => person.availability === "on_duty");
 }
 
+function queueAlert(message) {
+  const plan = planner.planNotification(message, "in_app", { in_app: true });
+  notifications = queue.queueNotification(notifications, plan).records;
+}
+
+function notificationKey(message) {
+  return JSON.stringify([message.id, message.recipientId, "in_app"]);
+}
+
+function recordReceipt(message, state) {
+  const receipt = { id: "demo-receipt-" + (++receiptSequence), state, at: timestamp(), attempt: message.attempts };
+  notifications = queue.recordProviderReceipt(notifications, notificationKey(message), receipt).records;
+}
+
 function render() {
   const role = element("role").value;
   const isPatient = role === "patient";
   const status = request ? request.status : "No request";
   const recipient = role === "primary" ? primary : backup;
   const message = request ? (role === "primary" ? request.message : request.backupMessage) : null;
+  const summary = queue.getDeliverySummary(notifications);
+  element("queueStatus").textContent = "Simulated notification queue: " + Object.entries(summary).map(([state, count]) => state + ": " + count).join(" · ");
   element("rosterStatus").textContent = rosterReady() ? "Two coordinators available for new requests." : "Insufficient on-duty staff. Use the existing manual process.";
   element("patient").hidden = !isPatient;
   element("staff").hidden = isPatient;
@@ -76,6 +96,7 @@ element("backupDuty").addEventListener("change", render);
 element("submit").addEventListener("click", () => {
   const assignment = api.selectDutyCoordinators(dutyRoster());
   request = api.createBloodRequest({ id: "demo-" + (++sequence), ...assignment, createdAt: timestamp() });
+  queueAlert(request.message);
   render();
 });
 element("cancel").addEventListener("click", () => { request = api.cancelBloodRequest(request); render(); });
@@ -108,6 +129,7 @@ element("close").addEventListener("click", () => { request = api.closeBloodReque
 element("advance").addEventListener("click", () => { clock += 240000; render(); });
 element("escalate").addEventListener("click", () => {
   request = api.escalateBloodRequest(request, timestamp());
+  queueAlert(request.backupMessage);
   render();
 });
 function activeRecipient() {
@@ -132,22 +154,30 @@ element("fallback").addEventListener("click", () => {
   render();
 });
 element("fail").addEventListener("click", () => {
+  recordReceipt(request.backupMessage || request.message, "failed");
   request = api.recordBloodDelivery(request, activeRecipient(), "failed");
   render();
 });
 element("retry").addEventListener("click", () => {
+  notifications = queue.queueRetry(notifications, notificationKey(request.backupMessage || request.message));
   request = api.retryBloodDelivery(request, activeRecipient());
   render();
 });
 element("deliver").addEventListener("click", () => {
   const recipient = activeRecipient();
   const message = request.backupMessage || request.message;
-  if (message.deliveryState === "queued") request = api.recordBloodDelivery(request, recipient, "sent");
+  if (message.deliveryState === "queued") {
+    recordReceipt(message, "sent");
+    request = api.recordBloodDelivery(request, recipient, "sent");
+  }
+  recordReceipt(request.backupMessage || request.message, "delivered");
   request = api.recordBloodDelivery(request, recipient, "delivered");
   render();
 });
 element("reset").addEventListener("click", () => {
   request = null;
+  notifications = [];
+  receiptSequence = 0;
   clock = Date.parse("2026-01-01T09:00:00Z");
   element("role").value = "patient";
   element("primaryDuty").checked = true;

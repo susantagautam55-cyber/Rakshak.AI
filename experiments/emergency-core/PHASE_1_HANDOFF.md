@@ -17,10 +17,15 @@ a clinical system. The healthcare preview remains a separate experiment.
 See [README](README.md) and [storage guide](storage/README.md) for the
 individual components and their limitations.
 
-## Verification deferred
+## CI evidence and deferred research verification
 
-Runtime verification is paused until university review. The following are
-review tasks, not completed results:
+PR #73 was merged after the synthetic Emergency Core, PostgreSQL integration,
+healthcare directory, backend simulation and Kafka–PostgreSQL redelivery
+workflows passed on the final PR head. These are automated synthetic checks,
+not faculty validation or evidence of real-world readiness.
+
+University-supervised research verification remains deferred. The following
+are review tasks, not completed research results:
 
 - Verify the full synthetic producer-to-worker-to-consumer flow.
 - Check duplicate delivery after a worker or consumer restart.
@@ -48,7 +53,7 @@ approved scope, evidence, blockers and decision when verification resumes.
 
 ## Merge boundary
 
-Phase 1 may be reviewed as a synthetic source milestone separately from runtime validation. A merge does not establish that the worker, storage or healthcare preview is ready for live use. Keep the review record marked not run until evidence is available.
+Phase 1 source milestone was merged in [PR #73](https://github.com/susantagautam55-cyber/Rakshak.AI/pull/73). Synthetic CI passed separately from research runtime validation. A merge does not establish that the worker, storage or healthcare preview is ready for live use. Keep the review record marked not run until evidence is available.
 
 The healthcare preview and Emergency Core remain separate. The healthcare workload selector is a helper, not a live staffing or dispatch mechanism. The existing two-person preview uses fixed roles.
 

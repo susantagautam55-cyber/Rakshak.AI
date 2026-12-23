@@ -1,24 +1,34 @@
 "use strict";
 
+const { TextDecoder } = require("node:util");
 const { candidateCommand } = require("./candidate-consumer");
 const { enqueueReview } = require("./review-queue");
+const { MAX_PAYLOAD_BYTES, validateSourcePosition, validatePayload } = require("./review-validation");
+
+const utf8 = new TextDecoder("utf-8", { fatal: true });
 
 async function queueCandidate({ pool, message, partition, commitOffsets }) {
-  if (!message || message.value == null) throw new Error("Missing candidate");
-  if (!Number.isSafeInteger(partition) || partition < 0 || partition > 2147483647 ||
-      typeof message.offset !== "string" || !/^(0|[1-9][0-9]*)$/.test(message.offset)) {
-    throw new Error("Invalid source position");
+  if (!message || !Buffer.isBuffer(message.value)) throw new Error("Invalid candidate message");
+  const source = validateSourcePosition(partition, message.offset);
+  if (typeof commitOffsets !== "function") throw new Error("Missing offset acknowledgement handler");
+  if (message.value.byteLength > MAX_PAYLOAD_BYTES) {
+    throw new Error("Invalid payload");
   }
-  const payload = message.value.toString();
-  candidateCommand(JSON.parse(payload));
+  const payload = validatePayload(utf8.decode(message.value));
+  const parsed = JSON.parse(payload);
+  candidateCommand(parsed);
   const result = await enqueueReview(pool, {
     topic: "incidents",
-    partition,
-    offset: message.offset,
+    partition: source.partition,
+    offset: source.offset,
     payload,
     classification: "manual_review"
   });
-  await commitOffsets([{ topic: "incidents", partition, offset: (BigInt(message.offset) + 1n).toString() }]);
+  await commitOffsets([{
+    topic: "incidents",
+    partition: source.partition,
+    offset: (BigInt(source.offset) + 1n).toString()
+  }]);
   return result;
 }
 

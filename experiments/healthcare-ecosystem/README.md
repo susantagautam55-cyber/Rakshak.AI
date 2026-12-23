@@ -234,3 +234,12 @@ Filter validation checks all own keys, including symbol keys, so unsupported fil
 Consent changes accept plain objects with supported boolean fields only.
 Inherited fields and symbol keys are rejected before any consent setting changes.
 Regression cases have been added but remain unexecuted pending university review.
+
+### Notification plan registration
+
+The simulated queue checks that a plan has a supported channel, a known message
+type, the matching priority and the expected idempotency key before registration.
+A repeated matching plan does not create a second queue entry. This is a local
+preview only: it does not send notifications or establish recipient consent.
+Consent must be checked when creating the plan and again before any future live
+delivery. Regression cases for malformed plans have been added but not run.

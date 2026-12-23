@@ -50,3 +50,9 @@ The first coordinator to acknowledge a delivered alert becomes the request owner
 Delivery retries are bounded to three attempts per message. The preview records delivery, retry and lifecycle events in an in-memory history. A failed or undelivered alert cannot be acknowledged. The demo does not establish real duty schedules, identity verification, durable audit storage or provider delivery guarantees.
 
 Before a pilot, partners must agree on duty rosters, handover, manual contact procedures and responsibility when both coordinators are unavailable. Existing emergency and blood-bank contact channels remain the fallback. Do not wait for the application when urgent care is needed.
+
+## Handover and unattended review preview
+
+Ownership transfer requires a request from the current owner and acceptance by the intended on-duty recipient. The simulated handover expires after four minutes; expiry retains the original owner and requires manual review. A pending handover blocks completion.
+
+An unanswered request can be flagged for manual review four minutes after the backup alert is created. Manual contact outcomes can be recorded as contacted or unreachable; neither outcome is a coordinator acknowledgment. The preview uses a manually advanced clock and does not schedule alerts or calls. Partners must approve deadlines, escalation contacts, ownership rules and fallback procedures before any live use. Runtime verification remains pending university review.

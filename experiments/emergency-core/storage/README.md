@@ -29,7 +29,7 @@ The separate `consumer.js` reads the synthetic `incidents` topic and stores only
 
 For a disposable local environment only, install the optional driver with `npm install --no-save pg@8` in the emergency-core directory. Apply `001_incident_history.sql` to a new disposable PostgreSQL database, set `SYNTHETIC_DATABASE_URL` to its connection URL, and run `node storage/consumer.js`. Kafka must already be running and topics initialized. Run the existing worker and demo separately. Never use a production database or real data.
 
-The candidate mapping and failure-before-acknowledgement boundary have unit tests. The optional broker/database integration test simulates a lost acknowledgement after a database commit and checks redelivery after consumer restart. Run it only with disposable services; see `.github/workflows/synthetic-kafka-postgres.yml`. No external actions are performed.
+The candidate mapping and failure-before-acknowledgement boundary have unit tests. The consumer requires Kafka Buffer values, rejects payloads over 256 KiB and invalid UTF-8, and validates partition and offset bounds before decoding or storage access. The optional broker/database integration test simulates a lost acknowledgement after a database commit and checks redelivery after consumer restart. Run it only with disposable services; see `.github/workflows/synthetic-kafka-postgres.yml`. No external actions are performed.
 
 ## Synthetic review queue
 
@@ -95,7 +95,7 @@ access or acknowledgement.
 This adapter is not connected to the main consumer. It does not create an
 incident, replay a decision or dispatch anything. The caller must provide a
 disposable database with the review schema and a Kafka offset commit function.
-The existing candidate consumer remains unchanged.
+The separate candidate consumer also applies the same bounded Buffer, UTF-8 and source-position checks before parsing. Neither consumer is connected to live data.
 
 ## Optional review consumer
 

@@ -2,6 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { candidateCommand, consumeCandidate } = require("./candidate-consumer");
+const { MAX_PAYLOAD_BYTES } = require("./review-validation");
 const candidate = {schemaVersion:1,isSimulated:true,id:"event1",deviceId:"demo-device",
   timestamp:"2026-01-01T00:00:00Z",kind:"impact",stage:"incident_candidate",status:"manual_review"};
 test("maps only synthetic candidates to detected incidents", () => {
@@ -39,7 +40,7 @@ test("missing candidate payload does not acknowledge the input", async () => {
   await assert.rejects(consumeCandidate({
     pool: {}, partition: 0, message: { offset: "7", value: null },
     commitOffsets: async () => { acknowledged = true; }
-  }), /Missing candidate/);
+  }), /Invalid candidate message/);
   assert.equal(acknowledged, false);
 });
 
@@ -97,6 +98,27 @@ test("invalid Kafka source positions fail before storage access", async () => {
     pool, partition: 0,
     message: { offset: "7", value: Buffer.from(JSON.stringify(candidate)) }
   }), /Missing offset acknowledgement handler/);
+  assert.equal(accessed, false);
+  assert.equal(acknowledged, false);
+});
+
+test("oversized, invalid UTF-8, non-Buffer and out-of-range metadata fail before storage", async () => {
+  let accessed = false;
+  let acknowledged = false;
+  const pool = { async connect() { accessed = true; throw new Error("Unexpected storage access"); } };
+  const commitOffsets = async () => { acknowledged = true; };
+  const valid = Buffer.from(JSON.stringify(candidate));
+  const invalid = [
+    { message: { offset: "0", value: Buffer.alloc(MAX_PAYLOAD_BYTES + 1) }, partition: 0 },
+    { message: { offset: "0", value: Buffer.from([0xc3, 0x28]) }, partition: 0 },
+    { message: { offset: "0", value: JSON.stringify(candidate) }, partition: 0 },
+    { message: { offset: "9223372036854775808", value: valid }, partition: 0 },
+    { message: { offset: "01", value: valid }, partition: 0 },
+    { message: { offset: "0", value: valid }, partition: 2147483648 }
+  ];
+  for (const input of invalid) {
+    await assert.rejects(consumeCandidate({ ...input, pool, commitOffsets }));
+  }
   assert.equal(accessed, false);
   assert.equal(acknowledged, false);
 });

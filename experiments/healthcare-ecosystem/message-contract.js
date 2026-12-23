@@ -38,6 +38,39 @@ function retryDelivery(message) {
   return { ...message, attempts: message.attempts + 1, deliveryState: "queued" };
 }
 
-const api = { retryDelivery, MESSAGE_TYPES, DELIVERY_STATES, RESPONSE_STATES, createMessage, updateDelivery, updateResponse };
+const PRIORITY_POLICIES = Object.freeze({
+  routine: Object.freeze({ acknowledgementMs: 900000, backupMs: 900000 }),
+  urgent: Object.freeze({ acknowledgementMs: 240000, backupMs: 240000 }),
+  critical: Object.freeze({ acknowledgementMs: 60000, backupMs: 120000 })
+});
+
+function getMessagePolicy(type) {
+  const priorities = {
+    "blood.request": "urgent",
+    "appointment.update": "routine",
+    "staff.update": "routine",
+    "emergency.candidate": "critical"
+  };
+  if (!MESSAGE_TYPES.includes(type)) throw new TypeError("Unknown message type");
+  const priority = priorities[type];
+  return { priority, ...PRIORITY_POLICIES[priority] };
+}
+
+function getEscalationStage(message, now, backupCreatedAt = null) {
+  if (!message || !RESPONSE_STATES.includes(message.responseState)) throw new TypeError("Invalid message");
+  const policy = getMessagePolicy(message.type);
+  const time = Date.parse(now);
+  const created = Date.parse(message.createdAt);
+  if (typeof now !== "string" || !Number.isFinite(time) || !Number.isFinite(created) || time < created) throw new TypeError("Valid time required");
+  if (message.responseState === "acknowledged") return "none";
+  if (backupCreatedAt !== null) {
+    const backup = Date.parse(backupCreatedAt);
+    if (typeof backupCreatedAt !== "string" || !Number.isFinite(backup) || backup < created || time < backup) throw new TypeError("Invalid backup time");
+    return time - backup >= policy.backupMs ? "manual_review" : "waiting_backup";
+  }
+  return time - created >= policy.acknowledgementMs ? "alert_backup" : "waiting_primary";
+}
+
+const api = { PRIORITY_POLICIES, getMessagePolicy, getEscalationStage, retryDelivery, MESSAGE_TYPES, DELIVERY_STATES, RESPONSE_STATES, createMessage, updateDelivery, updateResponse };
 if (typeof module === "object" && module.exports) module.exports = api;
 else globalThis.RakshakMessageContract = api;

@@ -53,6 +53,10 @@ function render() {
   const unattendedDue = !!request && status === "submitted" && !!request.backupMessage && !request.unattendedAt && clock - Date.parse(request.backupMessage.createdAt) >= 240000;
   element("unattended").disabled = !unattendedDue;
   element("attentionStatus").textContent = request && request.unattendedAt && status === "submitted" ? "Manual review required: no coordinator has acknowledged." : unattendedDue ? "Backup response overdue. Flag for manual review." : "No unattended flag due.";
+  const fallbackOpen = !!request && status === "submitted" && !!request.fallbackReason && !request.fallbackOutcome;
+  element("contacted").disabled = !fallbackOpen;
+  element("unreachable").disabled = !fallbackOpen;
+  if (request && status === "submitted" && request.fallbackOutcome) element("attentionStatus").textContent += " · Manual contact: " + request.fallbackOutcome + ". Acknowledgment still required.";
   const active = request && request.status === "submitted" ? (request.backupMessage || request.message) : null;
   element("fail").disabled = !active || !["queued", "sent"].includes(active.deliveryState);
   element("retry").disabled = !active || active.deliveryState !== "failed" || active.attempts >= 3;
@@ -115,6 +119,14 @@ element("unattended").addEventListener("click", () => {
   render();
 });
 
+element("contacted").addEventListener("click", () => {
+  request = api.recordFallbackOutcome(request, "contacted", "Simulated manual contact with partner.");
+  render();
+});
+element("unreachable").addEventListener("click", () => {
+  request = api.recordFallbackOutcome(request, "unreachable", "Simulated partner contact unsuccessful; follow local procedure.");
+  render();
+});
 element("fallback").addEventListener("click", () => {
   request = api.recordManualFallback(request, "Staff must contact the hospital or Red Cross through the existing manual process.");
   render();

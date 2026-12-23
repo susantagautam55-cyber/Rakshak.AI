@@ -72,3 +72,13 @@ Next: define the delivery adapter boundary and notification deduplication before
 This is not a delivery adapter or a persistent deduplication system. A future provider integration must enforce consent, store idempotency records durably, handle provider receipts and retries, and avoid treating delivery as acknowledgment. Voice escalation requires partner approval and an agreed manual fallback. The Emergency Core must retain its own decision authority.
 
 Regression cases in `notification-plan.test.js` cover timing boundaries, consent and key stability. They have been written but not run; runtime verification remains paused for university review.
+
+## Simulated notification queue and receipts
+
+The notification tracker registers a plan once per idempotency key. Repeated identical plans return the existing record; conflicting plans are rejected. Receipts are deduplicated by receipt ID within the notification. A receipt must match the current attempt, follow the delivery state transitions and not move time backwards. Failed deliveries may be retried up to the shared attempt limit.
+
+The queue interface lists queued attempts and summarizes delivery states. It does not send messages or claim that a person has seen them. A delivered receipt is not an acknowledgment. The tracker uses caller-supplied in-memory records; it is not persistent storage and does not provide concurrency control.
+
+Before a real adapter is enabled, implement durable storage with atomic deduplication and claims, authenticated provider callbacks, receipt verification, consent rechecking, retention limits and outage recovery. Define provider-specific receipt semantics and a manual fallback with partners. Do not connect this preview to live Emergency Core dispatch.
+
+Regression cases for queue operations, duplicate receipts, stale attempts and retry limits are written but unexecuted. Runtime verification remains paused for university review.

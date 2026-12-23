@@ -24,3 +24,18 @@ test("roster rejects duplicate staff and invalid roles", () => {
   assert.throws(() => createStaffRoster("demo", [person, person]));
   assert.throws(() => createStaffRoster("demo", [{ ...person, role: "unknown" }]));
 });
+
+test("organization overview distinguishes backup due and manual review", () => {
+  const { createBloodRequest, escalateBloodRequest, summarizeBloodRequest, cancelBloodRequest } = require("./blood-request-preview");
+  const start = "2026-01-01T09:00:00.000Z";
+  const backupTime = "2026-01-01T09:04:00.000Z";
+  const reviewTime = "2026-01-01T09:08:00.000Z";
+  const request = createBloodRequest({ id: "overview", coordinatorId: "a", backupId: "b", createdAt: start });
+  assert.equal(summarizeBloodRequest(null, start).attention, "none");
+  assert.equal(summarizeBloodRequest(request, start).attention, "none");
+  assert.equal(summarizeBloodRequest(request, backupTime).attention, "backup_due");
+  const escalated = escalateBloodRequest(request, backupTime);
+  assert.equal(summarizeBloodRequest(escalated, reviewTime).attention, "manual_review_due");
+  assert.equal(summarizeBloodRequest(cancelBloodRequest(escalated), reviewTime).attention, "none");
+  assert.throws(() => summarizeBloodRequest(request, "invalid"));
+});

@@ -105,7 +105,7 @@ Regression cases cover ordering, independent updates and terminal-state filterin
 
 The roster helper now summarizes active owned requests and submitted requests awaiting acknowledgment by their primary coordinator. It ranks on-duty coordinators by this combined workload, with staff ID as a stable tie-breaker. Supervisors and unavailable staff are excluded from the ranking.
 
-This is a planning aid, not automatic assignment. It does not account for clinical urgency, shift capacity or pending backup alerts. A supervisor should review assignments and agree on workload rules with the partner before any live use. Regression cases have been added but not run; runtime verification remains paused.
+This is a planning aid, not automatic assignment. It does not account for clinical urgency or shift capacity. Pending backup alerts count toward workload until acknowledgment. A supervisor should review assignments and agree on workload rules with the partner before any live use. Regression cases have been added but not run; runtime verification remains paused.
 
 ## Organization queue filters and workload display
 
@@ -113,6 +113,6 @@ The blood coordination preview can show all requests, active requests or request
 
 The overview displays each coordinator's owned requests and pending primary acknowledgments, alongside the unassigned total. Pending handovers do not change workload ownership until accepted. Closed and cancelled requests do not count toward active workload.
 
-These counts are informational. The preview still uses the existing primary and backup assignment order; it does not automatically assign requests by workload. The ranking helper is available for future partner-reviewed assignment rules. Counts do not represent clinical priority or staffing capacity.
+These counts are informational. The preview still uses the existing primary and backup assignment order; it does not automatically assign requests by workload. The ranking helper is available for future partner-reviewed assignment rules. The current two-person preview still uses its fixed primary and backup roles; the workload selector is not wired into the page. Counts do not represent clinical priority or staffing capacity.
 
 Regression cases for workload ownership transfer and cancellation have been added but not executed. Runtime verification remains paused for university review.

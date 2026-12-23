@@ -64,8 +64,9 @@ login, permissions or replay. The reader test uses a disposable database.
 ## Synthetic review commands
 
 The review CLI is a small way to test the queue with synthetic data. It uses
-the same reader and decision adapter as the database tests. Apply both review
-schema files first and set SYNTHETIC_DATABASE_URL to a disposable database.
+the same reader and decision adapter as the database tests. Apply
+`002_review_queue.sql` and all subsequent review migrations first, then set
+SYNTHETIC_DATABASE_URL to a disposable database.
 Install the optional pg driver as described above.
 
 From the emergency-core directory:

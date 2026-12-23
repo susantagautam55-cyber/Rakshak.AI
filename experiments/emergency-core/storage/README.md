@@ -33,6 +33,8 @@ The candidate mapping and failure-before-acknowledgement boundary have unit test
 
 Both optional consumer processes now share an idempotent shutdown helper. Concurrent signal/error cleanup requests wait for the same cleanup operation, and closing the database pool is attempted even if broker disconnect fails. Startup checks prevent the process from subscribing or starting its message loop after a shutdown signal has been received. Unit tests cover concurrent calls and cleanup failures.
 
+Both optional consumer processes now share an idempotent shutdown helper. Concurrent signal/error cleanup requests wait for the same cleanup operation, and closing the database pool is attempted even if broker disconnect fails. Startup checks prevent the process from subscribing or starting its message loop after a shutdown signal has been received. Unit tests cover concurrent calls and cleanup failures.
+
 ## Synthetic review queue
 
 Apply `002_review_queue.sql` and `003_review_queue_limits.sql` to a disposable database to use the isolated `review-queue.js` adapter. The second migration adds limits to an existing review schema; it fails rather than silently accepting existing rows that violate the new constraints. It stores original text and source position, deduplicates identical deliveries and rejects conflicting source contents. A single manual decision is recorded transactionally with the item status.

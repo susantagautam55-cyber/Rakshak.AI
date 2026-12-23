@@ -69,9 +69,12 @@ test("synthetic review persistence, schema limits and concurrent decisions", {
     assert.equal(row.rows[0].status, "approved");
     const history = await pool.query("SELECT count(*) AS n FROM synthetic_review_decisions WHERE item_id=$1", [id]);
     assert.equal(Number(history.rows[0].n), 1);
+    const schemaLimitItem = await enqueueReview(pool, {
+      topic: "review-schema-limit", partition: 0, offset: "0", payload: "{}", classification: "manual_review"
+    });
     await assert.rejects(pool.query(
       "INSERT INTO synthetic_review_decisions (item_id,reviewer,decision,reason) VALUES ($1,$2,'rejected','reason')",
-      [id, "x".repeat(121)]
+      [schemaLimitItem.id, "x".repeat(121)]
     ), /check constraint/i);
   } finally { await pool.end(); }
 });

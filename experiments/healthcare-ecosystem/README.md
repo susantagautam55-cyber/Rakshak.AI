@@ -243,3 +243,12 @@ A repeated matching plan does not create a second queue entry. This is a local
 preview only: it does not send notifications or establish recipient consent.
 Consent must be checked when creating the plan and again before any future live
 delivery. Regression cases for malformed plans have been added but not run.
+
+### Coordinator workload selection
+
+The simulated workload selector ranks on-duty coordinators by active ownership
+and pending acknowledgments, with staff ID as the tie-breaker. An escalated
+request counts toward both the primary and backup until it is acknowledged.
+The selector requires two distinct on-duty coordinators; otherwise the manual
+process is required. This is a preview, not a staffing guarantee or a live
+assignment. Regression cases are written but have not been executed.

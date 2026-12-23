@@ -13,6 +13,67 @@
 const MAX_AUDIT_ENTRIES = 20;
 const MAX_REQUESTS = 20;
 const MAX_TEXT_LENGTH = 200;
+const MAX_HISTORY_ENTRIES = 50;
+
+function filterRequests(requests, filters = {}) {
+  if (!Array.isArray(requests)) throw new TypeError("Requests must be an array");
+  if (!filters || typeof filters !== "object" || Array.isArray(filters) || ![Object.prototype, null].includes(Object.getPrototypeOf(filters))) throw new TypeError("Invalid request filters");
+  const allowedFilters = new Set(["status", "type", "provider", "medicine", "search", "workload"]);
+  if (Reflect.ownKeys(filters).some(key => typeof key !== "string" || !allowedFilters.has(key))) throw new TypeError("Unknown request filter");
+  const statuses = ["pending", "approved", "declined", "cancelled", "completed"];
+  const types = ["refill", "appointment"];
+  if (filters.status !== undefined && filters.status !== "" && !statuses.includes(filters.status)) throw new TypeError("Invalid request status");
+  if (filters.type !== undefined && filters.type !== "" && !types.includes(filters.type)) throw new TypeError("Invalid request type");
+  if (filters.provider !== undefined && typeof filters.provider !== "string") throw new TypeError("Invalid request provider");
+  if (filters.medicine !== undefined && filters.medicine !== "" && !["available", "unavailable", "notSelected"].includes(filters.medicine)) throw new TypeError("Invalid medicine filter");
+  if (filters.search !== undefined && typeof filters.search !== "string") throw new TypeError("Invalid request search");
+  if (filters.workload !== undefined && !["", "open", "closed"].includes(filters.workload)) throw new TypeError("Invalid workload filter");
+  const search = (filters.search || "").trim().toLowerCase();
+  return requests.filter(request =>
+    (!filters.workload || (filters.workload === "open"
+      ? ["pending", "approved"].includes(request.status)
+      : ["declined", "cancelled", "completed"].includes(request.status))) &&
+    (!search || [request.id, request.item, request.medicineName].some(value =>
+      typeof value === "string" && value.toLowerCase().includes(search))) &&
+    (!filters.status || request.status === filters.status) &&
+    (!filters.type || request.type === filters.type) &&
+    (!filters.provider || (filters.provider === "manual" ? !request.providerId : request.providerId === filters.provider)) &&
+    (!filters.medicine || (request.type === "refill" && (request.medicineStatus || "notSelected") === filters.medicine))
+  );
+}
+
+function getRequestNextStep(request) {
+  const steps = {
+    pending: "Awaiting simulated review",
+    approved: "Awaiting simulated completion",
+    declined: "Review declined; submit a new request if needed",
+    cancelled: "Cancelled by patient",
+    completed: "Simulation completed"
+  };
+  if (!request || !Object.hasOwn(steps, request.status)) throw new TypeError("Invalid request status");
+  return steps[request.status];
+}
+
+function sortRequests(requests, order = "newest") {
+  if (!Array.isArray(requests)) throw new TypeError("Requests must be an array");
+  if (!["newest", "oldest", "recentlyUpdated"].includes(order)) throw new TypeError("Invalid request order");
+  return requests.slice().sort((a, b) => {
+    const field = order === "recentlyUpdated" ? "updatedAt" : "createdAt";
+    const difference = Date.parse(a[field]) - Date.parse(b[field]);
+    const tie = Number(a.id.slice(4)) - Number(b.id.slice(4));
+    return (difference || tie) * (order === "oldest" ? 1 : -1);
+  });
+}
+
+function getQueueCounts(requests) {
+  if (!Array.isArray(requests)) throw new TypeError("Requests must be an array");
+  const counts = { total: requests.length, pending: 0, approved: 0, declined: 0, cancelled: 0, completed: 0 };
+  requests.forEach(request => {
+    if (!Object.hasOwn(counts, request.status) || request.status === "total") throw new TypeError("Invalid request status");
+    counts[request.status] += 1;
+  });
+  return counts;
+}
 
 function createCarePortalStore(now = () => new Date().toISOString()) {
   const state = {
@@ -37,6 +98,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
         id: "req-1",
         type: "refill",
         item: "Sample prescription A",
+        providerId: null,
         detail: "Sample area North",
         status: "pending",
         clinicianNote: "",
@@ -45,15 +107,21 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       },
     ],
     auditLog: [],
+    auditEntriesOmitted: 0,
     nextRequestNumber: 2,
   };
 
   const histories = new Map([["req-1", [{ action: "submitted", timestamp: state.requests[0].createdAt }]]]);
 
+  const omittedHistoryCounts = new Map();
+
   function recordHistory(request, action) {
     const entries = histories.get(request.id) || [];
     entries.push({ action, timestamp: request.updatedAt });
-    if (entries.length > 50) entries.splice(1, 1);
+    if (entries.length > MAX_HISTORY_ENTRIES) {
+      entries.splice(1, 1);
+      omittedHistoryCounts.set(request.id, (omittedHistoryCounts.get(request.id) || 0) + 1);
+    }
     histories.set(request.id, entries);
   }
 
@@ -67,27 +135,51 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return (histories.get(requestId) || []).map(entry => ({ ...entry }));
   }
 
-  function recordAudit(actor, action, allowed) {
+  function getRequestHistorySummary(requestId, role) {
+    const entries = getRequestHistory(requestId, role);
+    const actionCounts = {};
+    entries.forEach(entry => { actionCounts[entry.action] = (actionCounts[entry.action] || 0) + 1; });
+    return {
+      accessAllowed: role !== "doctor" || state.consent.doctorAccess === true,
+      entries,
+      actionCounts,
+      latestEntry: entries.length ? { ...entries[entries.length - 1] } : null,
+      atCapacity: entries.length === MAX_HISTORY_ENTRIES,
+      omittedCount: entries.length ? (omittedHistoryCounts.get(requestId) || 0) : 0,
+      truncated: entries.length > 0 && omittedHistoryCounts.has(requestId),
+    };
+  }
+
+  function recordAudit(actor, action, allowed, timestamp = now()) {
     state.auditLog.unshift({
-      timestamp: now(),
+      timestamp,
       actor,
       action,
       outcome: allowed ? "ALLOWED" : "DENIED",
     });
     if (state.auditLog.length > MAX_AUDIT_ENTRIES) {
+      state.auditEntriesOmitted += state.auditLog.length - MAX_AUDIT_ENTRIES;
       state.auditLog.length = MAX_AUDIT_ENTRIES;
     }
   }
 
   function setConsent(updates) {
-    if (typeof updates?.doctorAccess === "boolean") {
-      state.consent.doctorAccess = updates.doctorAccess;
-      recordAudit("patient", `SET_DOCTOR_CONSENT_${updates.doctorAccess ? "ON" : "OFF"}`, true);
+    if (!updates || typeof updates !== "object" || Array.isArray(updates) || ![Object.prototype, null].includes(Object.getPrototypeOf(updates))) throw new TypeError("Invalid consent updates");
+    for (const key of Reflect.ownKeys(updates)) {
+      if (!["doctorAccess", "responderAccess"].includes(key) || typeof updates[key] !== "boolean") {
+        throw new TypeError("Invalid consent updates");
+      }
     }
-    if (typeof updates?.responderAccess === "boolean") {
-      state.consent.responderAccess = updates.responderAccess;
-      recordAudit("patient", `SET_RESPONDER_CONSENT_${updates.responderAccess ? "ON" : "OFF"}`, true);
-    }
+    const changes = ["doctorAccess", "responderAccess"].filter(
+      key => typeof updates?.[key] === "boolean" && updates[key] !== state.consent[key]
+    );
+    if (!changes.length) return { ...state.consent };
+    const timestamp = now();
+    changes.forEach(key => {
+      state.consent[key] = updates[key];
+      const role = key === "doctorAccess" ? "DOCTOR" : "RESPONDER";
+      recordAudit("patient", `SET_${role}_CONSENT_${updates[key] ? "ON" : "OFF"}`, true, timestamp);
+    });
     return { ...state.consent };
   }
 
@@ -99,23 +191,26 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (!allowedPatterns.has(pattern)) {
       throw new TypeError("Unsupported simulated triage pattern");
     }
+    const timestamp = now();
     state.triageEvent = {
       is_simulated: true,
       automatedDispatch: false,
       pattern,
-      createdAt: now(),
+      createdAt: timestamp,
       dispatchNote: "Simulation only — no emergency services contacted.",
     };
-    recordAudit("system", `SIMULATED_TRIAGE_${pattern.toUpperCase()}`, true);
+    recordAudit("system", `SIMULATED_TRIAGE_${pattern.toUpperCase()}`, true, timestamp);
     return { ...state.triageEvent };
   }
 
   function clearSimulatedTriage() {
+    if (!state.triageEvent) return;
+    const timestamp = now();
     state.triageEvent = null;
-    recordAudit("patient", "CLEAR_SIMULATED_TRIAGE", true);
+    recordAudit("patient", "CLEAR_SIMULATED_TRIAGE", true, timestamp);
   }
 
-  function submitRequest({ type, item, detail, providerId = null }) {
+  function submitRequest({ type, item, detail, providerId = null, medicineId = null }) {
     if (type !== "refill" && type !== "appointment") {
       throw new TypeError("Request type must be refill or appointment");
     }
@@ -130,10 +225,18 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (trimmedItem.length > MAX_TEXT_LENGTH || trimmedDetail.length > MAX_TEXT_LENGTH) {
       throw new TypeError(`Request item and detail must be ${MAX_TEXT_LENGTH} characters or fewer`);
     }
-    const provider = providerId === null ? null : directory.listProviders().find(entry => entry.id === providerId);
+    const provider = providerId === null ? null : directory.getProvider(providerId);
     if (providerId !== null && (!provider || provider.name !== trimmedItem ||
         (provider.type === "pharmacy" ? "refill" : "appointment") !== type)) {
       throw new TypeError("Selected provider does not match the request.");
+    }
+    let medicine = null;
+    if (medicineId !== null) {
+      if (!provider || provider.type !== "pharmacy" || type !== "refill" || typeof medicineId !== "string") {
+        throw new TypeError("Medicine selection requires a pharmacy refill.");
+      }
+      medicine = directory.listMedicineAvailability(provider.id).find(entry => entry.id === medicineId);
+      if (!medicine) throw new TypeError("Unknown fictional medicine.");
     }
     if (state.requests.length >= MAX_REQUESTS) {
       throw new Error("Request limit reached for this preview session.");
@@ -144,6 +247,9 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       type,
       item: trimmedItem,
       providerId: provider ? provider.id : null,
+      medicineId: medicine ? medicine.id : null,
+      medicineName: medicine ? medicine.name : null,
+      medicineStatus: medicine ? medicine.status : null,
       detail: trimmedDetail,
       status: "pending",
       clinicianNote: "",
@@ -152,14 +258,16 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     };
     state.requests.unshift(request);
     recordHistory(request, "submitted");
-    recordAudit("patient", `SUBMIT_${type.toUpperCase()}`, true);
+    recordAudit("patient", `SUBMIT_${type.toUpperCase()}`, true, timestamp);
     return { ...request };
   }
 
   function summarizeRequests(requests) {
-    const counts = () => ({ total: 0, pending: 0, approved: 0, declined: 0, cancelled: 0, completed: 0 });
+    const counts = () => getQueueCounts([]);
     const byType = { appointment: counts(), refill: counts() };
-    const byProvider = {};
+    const byProvider = Object.create(null);
+    const byMedicineAvailability = { available: 0, unavailable: 0, notSelected: 0 };
+    const byProviderType = Object.create(null);
     requests.forEach((request) => {
       const type = byType[request.type];
       type.total += 1;
@@ -168,8 +276,44 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       if (!byProvider[key]) byProvider[key] = counts();
       byProvider[key].total += 1;
       byProvider[key][request.status] += 1;
+      if (!byProviderType[key]) byProviderType[key] = { appointment: counts(), refill: counts() };
+      byProviderType[key][request.type].total += 1;
+      byProviderType[key][request.type][request.status] += 1;
+      if (request.type === "refill") {
+        const status = request.medicineStatus || "notSelected";
+        byMedicineAvailability[status] += 1;
+      }
     });
-    return { byType, byProvider };
+    const refill = byType.refill;
+    const refillWorkload = {
+      awaitingReview: refill.pending,
+      awaitingCompletion: refill.approved,
+      closed: refill.declined + refill.cancelled + refill.completed,
+    };
+    return { byType, byProvider, byProviderType, byMedicineAvailability, appointments: getAppointmentSummary(requests), refillWorkload };
+  }
+
+  function getAuditSummary() {
+    const retained = { allowed: 0, denied: 0, patient: 0, doctor: 0, responder: 0, system: 0 };
+    const byActor = {
+      patient: { allowed: 0, denied: 0 },
+      doctor: { allowed: 0, denied: 0 },
+      responder: { allowed: 0, denied: 0 },
+      system: { allowed: 0, denied: 0 },
+    };
+    state.auditLog.forEach(entry => {
+      const outcome = entry.outcome === "ALLOWED" ? "allowed" : "denied";
+      retained[outcome] += 1;
+      retained[entry.actor] += 1;
+      byActor[entry.actor][outcome] += 1;
+    });
+    return {
+      retained,
+      byActor,
+      omitted: state.auditEntriesOmitted,
+      total: state.auditLog.length + state.auditEntriesOmitted,
+      limit: MAX_AUDIT_ENTRIES,
+    };
   }
 
   function getPatientView() {
@@ -182,9 +326,12 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       },
       consent: { ...state.consent },
       triageEvent: state.triageEvent ? { ...state.triageEvent } : null,
+      requestCapacity: { used: state.requests.length, limit: MAX_REQUESTS, remaining: MAX_REQUESTS - state.requests.length },
       requestSummary: summarizeRequests(state.requests),
       requests: state.requests.map((req) => ({ ...req })),
       auditLog: state.auditLog.map((entry) => ({ ...entry })),
+      auditEntriesOmitted: state.auditEntriesOmitted,
+      auditSummary: getAuditSummary(),
     };
   }
 
@@ -209,6 +356,37 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
         : "Clinical record hidden: patient disabled doctor access consent.",
       requestSummary: allowed ? summarizeRequests(state.requests) : null,
       requests: allowed ? state.requests.map((req) => ({ ...req })) : [],
+    };
+  }
+
+  function getProviderQueue(providerId, filters = {}) {
+    if (typeof providerId !== "string" || !providerId) throw new TypeError("Provider ID is required");
+    if (providerId !== "manual" && !directory.getProvider(providerId)) throw new TypeError("Unknown provider");
+    filterRequests([], filters);
+    if (filters.provider !== undefined && filters.provider !== "" && filters.provider !== providerId) {
+      throw new TypeError("Conflicting provider filter");
+    }
+    const view = getDoctorView();
+    if (!view.accessAllowed) return { accessAllowed: false, requests: [], counts: null };
+    const requests = filterRequests(view.requests, { ...filters, provider: providerId });
+    const counts = getQueueCounts(requests);
+    const workloadByType = {};
+    for (const type of ["appointment", "refill"]) {
+      const typeCounts = getQueueCounts(requests.filter(request => request.type === type));
+      workloadByType[type] = {
+        open: typeCounts.pending + typeCounts.approved,
+        closed: typeCounts.declined + typeCounts.cancelled + typeCounts.completed,
+      };
+    }
+    return {
+      accessAllowed: true,
+      requests,
+      counts,
+      workloadByType,
+      workload: {
+        open: counts.pending + counts.approved,
+        closed: counts.declined + counts.cancelled + counts.completed,
+      },
     };
   }
 
@@ -243,11 +421,66 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (typeof detail !== "string" || !detail.trim() || detail.trim().length > MAX_TEXT_LENGTH) {
       throw new TypeError(`Request details must contain 1 to ${MAX_TEXT_LENGTH} characters.`);
     }
+    if (target.detail === detail.trim()) return { ...target };
+    const timestamp = now();
     target.detail = detail.trim();
-    target.updatedAt = now();
+    target.updatedAt = timestamp;
     recordHistory(target, "updated");
-    recordAudit("patient", `UPDATE_${target.type.toUpperCase()}_DETAILS`, true);
+    recordAudit("patient", `UPDATE_${target.type.toUpperCase()}_DETAILS`, true, timestamp);
     return { ...target };
+  }
+
+  function getAppointmentQueueSummary(providerId, filters = {}) {
+    const queue = getAppointmentQueue(providerId, filters);
+    if (!queue.accessAllowed) return { accessAllowed: false, summary: null };
+    return { accessAllowed: true, summary: { counts: queue.counts, workload: queue.workload } };
+  }
+
+  function getPharmacyQueueSummary(providerId, filters = {}) {
+    const queue = getRefillQueue(providerId, filters);
+    if (!queue.accessAllowed) return { accessAllowed: false, summary: null };
+    const availability = { available: 0, unavailable: 0, notSelected: 0 };
+    queue.requests.forEach(request => {
+      availability[request.medicineStatus || "notSelected"] += 1;
+    });
+    return { accessAllowed: true, summary: { counts: queue.counts, workload: queue.workload, availability } };
+  }
+
+  function getRefillQueue(providerId, filters = {}) {
+    if (!filters || typeof filters !== "object" || Array.isArray(filters)) throw new TypeError("Invalid request filters");
+    if (providerId !== "manual") {
+      const provider = directory.getProvider(providerId);
+      if (!provider || provider.type !== "pharmacy") throw new TypeError("Pharmacy provider required");
+    }
+    return getProviderQueue(providerId, { ...filters, type: "refill" });
+  }
+
+  function getAppointmentQueue(providerId, filters = {}) {
+    if (!filters || typeof filters !== "object" || Array.isArray(filters)) throw new TypeError("Invalid request filters");
+    if (providerId !== "manual") {
+      const provider = directory.getProvider(providerId);
+      if (!provider || provider.type === "pharmacy") throw new TypeError("Appointment provider required");
+    }
+    return getProviderQueue(providerId, { ...filters, type: "appointment" });
+  }
+
+  function getAppointmentSummary(requests) {
+    if (!Array.isArray(requests)) throw new TypeError("Requests must be an array");
+    const appointments = filterRequests(requests, { type: "appointment" });
+    const counts = getQueueCounts(appointments);
+    const byProvider = Object.create(null);
+    appointments.forEach(request => {
+      const key = request.providerId || "manual";
+      if (!byProvider[key]) byProvider[key] = getQueueCounts([]);
+      byProvider[key].total += 1;
+      byProvider[key][request.status] += 1;
+    });
+    const workload = {
+      awaitingReview: counts.pending,
+      awaitingCompletion: counts.approved,
+      closed: counts.declined + counts.cancelled + counts.completed,
+    };
+    return { counts, byProvider, workload };
   }
 
   function updateAppointmentTime(requestId, detail) {
@@ -265,10 +498,11 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (target.status !== "pending") {
       throw new Error("Only pending requests can be cancelled.");
     }
+    const timestamp = now();
     target.status = "cancelled";
-    target.updatedAt = now();
+    target.updatedAt = timestamp;
     recordHistory(target, "cancelled");
-    recordAudit("patient", `CANCEL_${target.type.toUpperCase()}`, true);
+    recordAudit("patient", `CANCEL_${target.type.toUpperCase()}`, true, timestamp);
     return { ...target };
   }
 
@@ -283,11 +517,13 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (typeof note !== "string" || note.trim().length > MAX_TEXT_LENGTH) {
       throw new TypeError(`Follow-up note must be ${MAX_TEXT_LENGTH} characters or fewer`);
     }
+    const timestamp = now();
     target.status = "completed";
     target.followUpNote = note.trim();
-    target.updatedAt = now();
+    target.updatedAt = timestamp;
+    target.completedAt = target.updatedAt;
     recordHistory(target, "completed");
-    recordAudit("doctor", `COMPLETE_${target.type.toUpperCase()}`, true);
+    recordAudit("doctor", `COMPLETE_${target.type.toUpperCase()}`, true, timestamp);
     return { ...target };
   }
 
@@ -306,15 +542,18 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (target.status !== "pending") {
       throw new Error("Request has already been reviewed.");
     }
-    const trimmedNote = typeof note === "string" ? note.trim() : "";
+    if (typeof note !== "string") throw new TypeError("Clinician note must be text");
+    const trimmedNote = note.trim();
     if (trimmedNote.length > MAX_TEXT_LENGTH) {
       throw new TypeError(`Clinician note must be ${MAX_TEXT_LENGTH} characters or fewer`);
     }
+    const timestamp = now();
     target.status = decision;
     target.clinicianNote = trimmedNote;
-    target.updatedAt = now();
+    target.updatedAt = timestamp;
+    target.reviewedAt = target.updatedAt;
     recordHistory(target, decision);
-    recordAudit("doctor", `${decision.toUpperCase()}_${target.type.toUpperCase()}`, true);
+    recordAudit("doctor", `${decision.toUpperCase()}_${target.type.toUpperCase()}`, true, timestamp);
     return { ...target };
   }
 
@@ -323,7 +562,13 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     completeRequest,
     clearSimulatedTriage,
     getDoctorView,
+    getProviderQueue,
+    getAppointmentQueue,
+    getAppointmentQueueSummary,
+    getRefillQueue,
+    getPharmacyQueueSummary,
     getRequestHistory,
+    getRequestHistorySummary,
     getPatientView,
     getResponderView,
     resolveRequest,
@@ -335,5 +580,5 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
   });
 }
 
-return Object.freeze({ createCarePortalStore });
+return Object.freeze({ createCarePortalStore, filterRequests, sortRequests, getQueueCounts, getRequestNextStep });
 }));

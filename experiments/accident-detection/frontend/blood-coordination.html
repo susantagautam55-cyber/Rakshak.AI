@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rakshak.AI — Blood coordination preview</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f1f5f9; color: #172033; margin: 0; }
+    main { max-width: 850px; margin: auto; padding: 24px; }
+    section { background: white; border: 1px solid #cbd5e1; border-radius: 12px; padding: 20px; margin: 16px 0; }
+    button, select { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid #94a3b8; margin: 4px; }
+    button { background: #075985; color: white; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .notice { background: #fef3c7; padding: 12px; border-radius: 8px; }
+    .status { font-weight: 600; color: #075985; }
+    a { color: #075985; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+<main>
+  <a href="./care-portal.html">Care portal</a> · <a href="./index.html">Simulation home</a>
+  <h1>Blood coordination</h1>
+  <p class="notice">Fictional demonstration only. No real slips, patient details, notifications or calls are accepted. This is not a live blood service.</p>
+  <label>Preview role
+    <select id="role">
+      <option value="patient">Patient / relative</option>
+      <option value="primary">Primary coordinator</option>
+      <option value="backup">Backup coordinator</option>
+    </select>
+  </label>
+  <section>
+    <h2>Duty roster simulation</h2>
+    <p>Availability changes apply to new requests only. Existing ownership is not transferred automatically.</p>
+    <label><input type="checkbox" id="primaryDuty" checked> Primary on duty</label>
+    <label><input type="checkbox" id="backupDuty" checked> Backup on duty</label>
+    <p id="rosterStatus" role="status"></p>
+  </section>
+  <section id="patient">
+    <h2>Patient request</h2>
+    <p>Simulate submitting a hospital request slip. No actual upload is available.</p>
+    <button id="submit">Submit fictional request</button>
+    <button id="cancel">Cancel request</button>
+    <p id="patientStatus" role="status"></p>
+  </section>
+  <section>
+    <h2>Organization overview</h2>
+    <p id="workload" role="status"></p>
+    <h3>Coordinator workload</h3>
+    <p id="staffWorkload" role="status"></p>
+    <p>Counts are a planning aid, not automatic assignment or a measure of clinical urgency.</p>
+    <p id="overview" role="status"></p>
+    <label>Queue filter <select id="queueFilter"><option value="all">All requests</option><option value="active">Active requests</option><option value="attention">Needs attention</option></select></label>
+    <label>Open request <select id="requestPicker"><option value="">Select a request</option></select></label>
+    <p>Requests needing attention appear first. Select one to work on it.</p>
+    <p>Simulated request status only. Acknowledgment does not confirm blood availability.</p>
+  </section>
+  <section id="staff" hidden>
+    <h2>Coordinator queue</h2>
+    <p id="staffStatus" role="status"></p>
+    <button id="ack">Acknowledge</button>
+    <p id="handoverStatus" role="status"></p>
+    <button id="acceptHandover">Accept handover</button>
+    <button id="expireHandover">Expire overdue handover</button>
+    <button id="cancelHandover">Cancel pending handover</button>
+    <button id="handover">Hand over to other on-duty coordinator</button>
+    <button id="ready">Mark arrangements ready</button>
+    <button id="close">Close request</button>
+  </section>
+  <section>
+    <h2>Simulation controls</h2>
+    <p>Advance the demo clock to exercise the proposed four-minute escalation. No actual messages are sent.</p>
+    <button id="advance">Advance 4 minutes</button>
+    <button id="escalate">Escalate to backup</button>
+    <button id="unattended">Flag unattended request</button>
+    <button id="fallback">Record manual fallback</button>
+    <button id="contacted">Record manual contact made</button>
+    <button id="unreachable">Record manual contact unsuccessful</button>
+    <button id="fail">Simulate delivery failure</button>
+    <button id="retry">Queue retry</button>
+    <button id="deliver">Simulate delivery</button>
+    <button id="reset">Reset preview</button>
+    <p id="attentionStatus" role="status"></p>
+    <p id="messageStatus" role="status"></p>
+    <p id="queueStatus" role="status"></p>
+    <h3>Request history</h3>
+    <ol id="history"></ol>
+  </section>
+</main>
+<script src="../../healthcare-ecosystem/message-contract.js"></script>
+<script src="../../healthcare-ecosystem/blood-request-preview.js"></script>
+<script src="../../healthcare-ecosystem/notification-plan.js"></script>
+<script src="../../healthcare-ecosystem/notification-tracking.js"></script>
+<script src="../../healthcare-ecosystem/notification-queue.js"></script>
+<script src="../../healthcare-ecosystem/staff-roster.js"></script>
+<script src="./js/blood-coordination.js"></script>
+</body>
+</html>

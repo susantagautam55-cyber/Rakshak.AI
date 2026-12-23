@@ -69,3 +69,44 @@ test("directory searches provider and fictional medicine names with combined fil
   assert.throws(() => listProviders({ query: 3 }), /Invalid query/);
   assert.throws(() => listProviders({ medicineStatus: "unknown" }), /Invalid medicine status/);
 });
+
+test("provider lookup returns isolated directory records", () => {
+  const { getProvider } = require("./provider-directory");
+  const provider = getProvider("demo-pharmacy-1");
+  assert.equal(provider.type, "pharmacy");
+  provider.services.push("changed");
+  assert.equal(getProvider("demo-pharmacy-1").services.includes("changed"), false);
+  assert.equal(getProvider("missing"), null);
+  assert.throws(() => getProvider(""), /Invalid provider ID/);
+});
+
+test("pharmacy summary reports fictional availability without sharing records", () => {
+  const { getPharmacySummary } = require("./provider-directory");
+  const summary = getPharmacySummary("demo-pharmacy-1");
+  assert.equal(summary.isSimulated, true);
+  assert.equal(summary.available, 1);
+  assert.equal(summary.unavailable, 1);
+  summary.medicines[0].status = "changed";
+  summary.provider.services.push("changed");
+  const next = getPharmacySummary("demo-pharmacy-1");
+  assert.equal(next.medicines[0].status, "available");
+  assert.equal(next.provider.services.includes("changed"), false);
+  assert.throws(() => getPharmacySummary("demo-hospital-1"), /Invalid pharmacy/);
+  assert.throws(() => getPharmacySummary("missing"), /Invalid pharmacy/);
+});
+
+test("provider directory rejects unknown filter keys rather than ignoring them", () => {
+  assert.throws(() => listProviders({ loction: "Demo Valley" }), /Unknown provider filter/);
+  assert.deepEqual(listProviders({ location: "Demo Valley", type: "hospital" }).map(provider => provider.id), ["demo-hospital-1"]);
+});
+
+test("provider directory rejects inherited filter values", () => {
+  const filters = Object.create({ type: "hospital" });
+  assert.throws(() => listProviders(filters), /Invalid provider filters/);
+});
+
+test("provider directory rejects symbol filter keys", () => {
+  const filters = { type: "hospital" };
+  filters[Symbol("unexpected")] = "ignored";
+  assert.throws(() => listProviders(filters), /Unknown provider filter/);
+});

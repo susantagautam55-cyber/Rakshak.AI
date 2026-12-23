@@ -27,10 +27,16 @@ The worker consumes raw.incoming and publishes decoded.events, incidents, dispat
 
 One local broker and one partition per topic are for development only. This is not a cluster or a high-availability deployment. Processing is at least once: a crash between publishing and offset commit can duplicate outputs. Consumers must deduplicate by event ID before any future integration. Invalid messages stop the worker for manual investigation; no dead-letter handling yet. No production authentication, offline device buffer, hospital integration, or real dispatch is implemented. Never connect this experiment to live emergency operations.
 
-Next: verify the broker and end-to-end replay, add idempotent stage consumers and failure tests, then design integration with the existing synthetic analyzer under the safety contract. Keep healthcare separate until the core is validated.
+The optional incident-history and review-queue consumers are separate from the worker. See [storage/README.md](storage/README.md) for setup, limitations and the review workflow. Neither consumer authorizes dispatch.
+
+Next: verify the complete synthetic flow, including restart, redelivery, partial publication and concurrent writes. Runtime verification is paused until the planned university review. Keep healthcare separate until the core is validated.
 
 ## Worker ledger
 
 The worker remembers up to 10,000 validated event IDs during its lifetime. Identical repeats are skipped; conflicting payloads with the same ID stop processing. A full ledger stops processing instead of silently evicting entries.
 
 This ledger is in memory only. Restarts, rebalances and failures during partial publication can still produce duplicates. It is not durable idempotency and must not be used for live dispatch. Persistent storage and replay tests remain necessary.
+
+## Phase 1 handoff
+
+See [the synthetic handoff](PHASE_1_HANDOFF.md) for the implementation inventory and deferred verification checklist.

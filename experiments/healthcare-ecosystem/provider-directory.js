@@ -8,7 +8,15 @@ const providers = [
   { id: "demo-pharmacy-1", isSimulated: true, type: "pharmacy", name: "Demo Community Pharmacy", location: "Demo Ridge", services: ["medicine information"] }
 ];
 
-function listProviders({ type, location, query, medicineStatus } = {}) {
+function listProviderLocations() {
+  return [...new Set(providers.map(provider => provider.location))].sort();
+}
+
+function listProviders(filters = {}) {
+  if (!filters || typeof filters !== "object" || Array.isArray(filters) || ![Object.prototype, null].includes(Object.getPrototypeOf(filters))) throw new TypeError("Invalid provider filters");
+  const allowedFilters = new Set(["type", "location", "query", "medicineStatus"]);
+  if (Reflect.ownKeys(filters).some(key => typeof key !== "string" || !allowedFilters.has(key))) throw new TypeError("Unknown provider filter");
+  const { type, location, query, medicineStatus } = filters;
   if (type !== undefined && !PROVIDER_TYPES.includes(type)) throw new Error("Invalid provider type");
   if (location !== undefined && (typeof location !== "string" || !location.trim())) throw new Error("Invalid location");
   if (query !== undefined && typeof query !== "string") throw new Error("Invalid query");
@@ -17,9 +25,12 @@ function listProviders({ type, location, query, medicineStatus } = {}) {
   return providers
     .filter(provider => {
       const medicines = medicineAvailability.filter(item => item.providerId === provider.id);
-      const searchable = [provider.name, provider.location, provider.type, ...provider.services, ...medicines.map(item => item.name)];
+      const matchingMedicines = medicineStatus
+        ? medicines.filter(item => item.status === medicineStatus)
+        : medicines;
+      const searchable = [provider.name, provider.location, provider.type, ...provider.services, ...matchingMedicines.map(item => item.name)];
       return (!type || provider.type === type) && (!location || provider.location === location) &&
-        (!medicineStatus || medicines.some(item => item.status === medicineStatus)) &&
+        (!medicineStatus || matchingMedicines.length > 0) &&
         (!search || searchable.some(value => value.toLowerCase().includes(search)));
     })
     .map(provider => ({ ...provider, services: [...provider.services] }));
@@ -30,6 +41,17 @@ const medicineAvailability = [
   { id: "demo-medicine-2", providerId: "demo-pharmacy-1", name: "Sample Medicine B", status: "unavailable", isSimulated: true }
 ];
 
+function getDirectorySummary(filters = {}) {
+  const matches = listProviders(filters);
+  const byType = Object.fromEntries(PROVIDER_TYPES.map(type => [type, 0]));
+  const byLocation = Object.create(null);
+  matches.forEach(provider => {
+    byType[provider.type] += 1;
+    byLocation[provider.location] = (byLocation[provider.location] || 0) + 1;
+  });
+  return { total: matches.length, byType, byLocation, isSimulated: true };
+}
+
 function listMedicineAvailability(providerId) {
   if (typeof providerId !== "string" || !providers.some(provider => provider.id === providerId && provider.type === "pharmacy")) {
     throw new Error("Invalid pharmacy");
@@ -37,7 +59,27 @@ function listMedicineAvailability(providerId) {
   return medicineAvailability.filter(item => item.providerId === providerId).map(item => ({ ...item }));
 }
 
-const api = Object.freeze({ PROVIDER_TYPES, listProviders, listMedicineAvailability });
+function getProvider(providerId) {
+  if (typeof providerId !== "string" || !providerId.trim()) throw new TypeError("Invalid provider ID");
+  const provider = providers.find(entry => entry.id === providerId);
+  if (!provider) return null;
+  return { ...provider, services: [...provider.services] };
+}
+
+function getPharmacySummary(providerId) {
+  const provider = getProvider(providerId);
+  if (!provider || provider.type !== "pharmacy") throw new Error("Invalid pharmacy");
+  const medicines = listMedicineAvailability(providerId);
+  return {
+    provider,
+    medicines,
+    available: medicines.filter(item => item.status === "available").length,
+    unavailable: medicines.filter(item => item.status === "unavailable").length,
+    isSimulated: true
+  };
+}
+
+const api = Object.freeze({ PROVIDER_TYPES, listProviders, listProviderLocations, getDirectorySummary, listMedicineAvailability, getProvider, getPharmacySummary });
 
 if (typeof module === "object" && module.exports) {
   module.exports = api;

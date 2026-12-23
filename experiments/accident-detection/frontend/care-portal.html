@@ -16,6 +16,7 @@
     .status-allowed { background: #064e3b; color: #a7f3d0; border: 1px solid #10b981; }
     .status-denied { background: #450a0a; color: #fecaca; border: 1px solid #ef4444; }
     label { display: block; margin-bottom: 8px; }
+    [hidden] { display: none !important; }
     input[type="text"], select { width: 100%; max-width: 420px; padding: 8px 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; margin-top: 4px; margin-bottom: 10px; box-sizing: border-box; }
     button[type="submit"], .btn-approve, .btn-decline, .btn-secondary { padding: 8px 14px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; }
     button[type="submit"] { background: #0284c7; color: #fff; }
@@ -30,6 +31,7 @@
     .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
     .badge-pending { background: #78350f; color: #fde68a; }
     .badge-approved { background: #064e3b; color: #a7f3d0; }
+    .badge-completed { background: #164e63; color: #a5f3fc; }
     .badge-cancelled { background: #334155; color: #cbd5e1; }
     .badge-declined { background: #450a0a; color: #fecaca; }
     .audit-item { font-family: ui-monospace, monospace; font-size: 0.84rem; padding: 6px 0; border-bottom: 1px solid #334155; }
@@ -41,24 +43,31 @@
   <div class="container">
     <p><a href="./profile.html">&larr; Back to Profile Access Preview</a></p>
     <h1>Rakshak.AI — Care Portal (3-Role POV)</h1>
+  <p><a href="./blood-coordination.html">Blood coordination preview</a></p>
     <div class="sim-banner">
       <strong>Simulated Preview Only (<code>is_simulated: true</code>):</strong> Fictional sample data held in memory for this page session. No database, no browser storage, no real patient records, and no live emergency dispatch.
     </div>
 
-    <div class="tabs" role="tablist">
-      <button id="tab-patient" class="tab-btn active" type="button" role="tab" aria-selected="true">Patient POV</button>
-      <button id="tab-doctor" class="tab-btn" type="button" role="tab" aria-selected="false">Doctor POV</button>
-      <button id="tab-responder" class="tab-btn" type="button" role="tab" aria-selected="false">Responder POV</button>
+    <div class="tabs" role="tablist" aria-label="Care portal roles">
+      <button id="tab-patient" aria-controls="panel-patient" tabindex="0" class="tab-btn active" type="button" role="tab" aria-selected="true">Patient POV</button>
+      <button id="tab-doctor" aria-controls="panel-doctor" tabindex="-1" class="tab-btn" type="button" role="tab" aria-selected="false">Doctor POV</button>
+      <button id="tab-responder" aria-controls="panel-responder" tabindex="-1" class="tab-btn" type="button" role="tab" aria-selected="false">Responder POV</button>
     </div>
 
-    <section id="panel-patient" class="card" role="tabpanel">
+    <section id="panel-patient" aria-labelledby="tab-patient" class="card" role="tabpanel">
       <h2>Patient POV — Consent &amp; Requests</h2>
       <label><input id="consent-doctor" type="checkbox"> Allow Doctor Clinical Summary Access</label>
       <label><input id="consent-responder" type="checkbox"> Allow Responder Emergency Card Access (Blood Group &amp; Allergies Only)</label>
 
       <h3>Simulated Triage Handoff Preview</h3>
+      <label>Simulated pattern
+        <select id="triage-pattern">
+          <option value="staged_impact_like_pattern">Staged impact-like pattern</option>
+          <option value="brief_impulse_with_continued_speed_pattern">Brief impulse with continued speed</option>
+        </select>
+      </label>
       <div class="action-row">
-        <button id="simulate-triage-btn" class="btn-secondary" type="button">Simulate Impact-Like Handoff</button>
+        <button id="simulate-triage-btn" class="btn-secondary" type="button">Simulate Handoff</button>
         <button id="clear-triage-btn" class="btn-secondary" type="button" disabled>Clear Simulated Handoff</button>
       </div>
       <p id="patient-triage-status" class="clinician-note">No active simulated triage handoff.</p>
@@ -72,6 +81,9 @@
           <option value="pharmacy">Pharmacy</option>
         </select>
       </label>
+      <label>Provider location
+        <select id="provider-location"><option value="">All locations</option></select>
+      </label>
       <label>Search providers
         <input id="provider-search" type="text" maxlength="100" placeholder="Name, location, service or fictional medicine">
       </label>
@@ -82,6 +94,8 @@
           <option value="unavailable">Unavailable</option>
         </select>
       </label>
+      <button id="provider-clear-filters" class="btn-secondary" type="button">Clear directory filters</button>
+      <p id="provider-result-count" class="clinician-note" aria-live="polite"></p>
       <ul id="provider-list" aria-live="polite"></ul>
 
       <h3>Submit Simulated Request</h3>
@@ -98,13 +112,27 @@
         <label>Details / Preferred Time or Area
           <input id="request-detail" type="text" maxlength="200" placeholder="e.g., Tomorrow 10:00 AM or North Zone" required>
         </label>
+        <label id="medicine-selection-label" hidden>Fictional medicine (optional)
+          <select id="medicine-selection"><option value="">No catalog item selected</option></select>
+        </label>
         <p id="provider-selection-status" class="clinician-note" aria-live="polite">Choose a fictional provider above or enter an item manually.</p>
+        <button id="clear-provider-selection" type="button" class="btn-secondary" disabled>Clear provider selection</button>
         <button type="submit">Submit Simulated Request</button>
       </form>
 
       <h3>My Requests</h3>
       <p id="patient-request-summary" class="clinician-note" aria-live="polite"></p>
       <details><summary>Request breakdown</summary><div id="patient-queue-breakdown" class="clinician-note"></div></details>
+      <label>Search request ID or item
+        <input id="patient-request-search" type="search" maxlength="200" placeholder="Request ID or item">
+      </label>
+      <label>Workload
+        <select id="patient-request-workload">
+          <option value="">All workloads</option>
+          <option value="open">Open requests</option>
+          <option value="closed">Closed requests</option>
+        </select>
+      </label>
       <label>Request Status
         <select id="patient-request-status">
           <option value="">All statuses</option>
@@ -122,19 +150,45 @@
           <option value="refill">Medicine refill</option>
         </select>
       </label>
+      <label>Request Provider
+        <select id="patient-request-provider">
+          <option value="">All providers</option>
+          <option value="manual">Manual entry</option>
+        </select>
+      </label>
+      <label>Refill catalog snapshot
+        <select id="patient-request-medicine">
+          <option value="">All requests</option>
+          <option value="available">Available at submission</option>
+          <option value="unavailable">Unavailable at submission</option>
+          <option value="notSelected">No catalog selection</option>
+        </select>
+      </label>
+      <label>Sort requests <select id="patient-request-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="recentlyUpdated">Recently updated</option></select></label>
+      <button id="patient-clear-filters" class="btn-secondary" type="button">Clear request filters</button>
       <ul id="patient-requests-list"></ul>
 
       <h3>Access Audit Log</h3>
       <ul id="audit-log-list"></ul>
     </section>
 
-    <section id="panel-doctor" class="card" role="tabpanel" hidden>
+    <section id="panel-doctor" aria-labelledby="tab-doctor" class="card" role="tabpanel" hidden>
       <h2>Doctor POV — Clinical Queue</h2>
       <div id="doctor-access-status" class="status-banner"></div>
       <div id="doctor-patient-summary" class="card"></div>
       <h3>Pending &amp; Resolved Requests</h3>
       <p id="doctor-request-summary" class="clinician-note" aria-live="polite"></p>
       <details><summary>Queue breakdown</summary><div id="doctor-queue-breakdown" class="clinician-note"></div></details>
+      <label>Search request ID or item
+        <input id="doctor-request-search" type="search" maxlength="200" placeholder="Request ID or item">
+      </label>
+      <label>Workload
+        <select id="doctor-request-workload">
+          <option value="">All workloads</option>
+          <option value="open">Open requests</option>
+          <option value="closed">Closed requests</option>
+        </select>
+      </label>
       <label>Request Status
         <select id="doctor-request-status">
           <option value="">All statuses</option>
@@ -158,10 +212,20 @@
           <option value="manual">Manual entry</option>
         </select>
       </label>
+      <label>Refill catalog snapshot
+        <select id="doctor-request-medicine">
+          <option value="">All requests</option>
+          <option value="available">Available at submission</option>
+          <option value="unavailable">Unavailable at submission</option>
+          <option value="notSelected">No catalog selection</option>
+        </select>
+      </label>
+      <label>Sort requests <select id="doctor-request-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="recentlyUpdated">Recently updated</option></select></label>
+      <button id="doctor-clear-filters" class="btn-secondary" type="button">Clear request filters</button>
       <ul id="doctor-requests-list"></ul>
     </section>
 
-    <section id="panel-responder" class="card" role="tabpanel" hidden>
+    <section id="panel-responder" aria-labelledby="tab-responder" class="card" role="tabpanel" hidden>
       <h2>Responder POV — Least-Privilege Emergency Card &amp; Triage Preview</h2>
       <div id="responder-access-status" class="status-banner"></div>
       <div id="responder-triage-box" class="card"></div>

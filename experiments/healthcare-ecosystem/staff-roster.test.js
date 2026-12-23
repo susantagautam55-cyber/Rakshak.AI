@@ -118,3 +118,16 @@ test("escalated requests count both pending coordinator alerts", () => {
   assert.deepEqual(summary.members.map(person => person.awaitingAcknowledgment), [1, 1]);
   assert.deepEqual(summarizeStaffWorkload(roster, [cancelBloodRequest(escalated)]).members.map(person => person.awaitingAcknowledgment), [0, 0]);
 });
+
+test("workload selection requires two distinct on-duty coordinators", () => {
+  const { selectWorkloadCoordinators } = require("./staff-roster");
+  const { createBloodRequest } = require("./blood-request-preview");
+  const roster = createStaffRoster("demo", [
+    { id: "a", role: "coordinator", availability: "on_duty" },
+    { id: "b", role: "coordinator", availability: "on_duty" },
+    { id: "c", role: "coordinator", availability: "on_duty" }
+  ]);
+  const request = createBloodRequest({ id: "request", coordinatorId: "a", backupId: "b", createdAt: "2026-01-01T09:00:00Z" });
+  assert.deepEqual(selectWorkloadCoordinators(roster, [request]), { coordinatorId: "b", backupId: "c" });
+  assert.throws(() => selectWorkloadCoordinators(setStaffAvailability(setStaffAvailability(roster, "a", "unavailable"), "b", "unavailable"), []));
+});

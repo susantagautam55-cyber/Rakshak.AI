@@ -1033,7 +1033,8 @@ test("queue filters cannot override the selected provider or request type", () =
   const store = createCarePortalStore();
   store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
   store.submitRequest({ type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" });
-  const queue = store.getAppointmentQueue("demo-hospital-1", { provider: "demo-pharmacy-1", type: "refill" });
+  assert.throws(() => store.getAppointmentQueue("demo-hospital-1", { provider: "demo-pharmacy-1", type: "refill" }), /Conflicting provider filter/);
+  const queue = store.getAppointmentQueue("demo-hospital-1");
   assert.equal(queue.counts.total, 1);
   assert.equal(queue.requests[0].providerId, "demo-hospital-1");
   assert.equal(queue.requests[0].type, "appointment");

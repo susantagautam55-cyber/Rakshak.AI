@@ -42,3 +42,39 @@ test("missing candidate payload does not acknowledge the input", async () => {
   }), /Missing candidate/);
   assert.equal(acknowledged, false);
 });
+
+test("redelivery after offset commit failure does not insert a second incident", async () => {
+  const history = [];
+  let pending = null;
+  let inserts = 0;
+  let releases = 0;
+  const pool = {
+    async connect() {
+      return {
+        async query(sql, args) {
+          if (sql === "BEGIN") pending = null;
+          else if (sql.startsWith("SELECT command")) return { rows: history.map(command => ({ command })) };
+          else if (sql.includes("INSERT INTO synthetic_incident_history")) pending = JSON.parse(args[8]);
+          else if (sql === "COMMIT" && pending) { history.push(pending); inserts++; pending = null; }
+          else if (sql === "ROLLBACK") pending = null;
+          return { rows: [] };
+        },
+        release() { releases++; }
+      };
+    }
+  };
+  const message = { offset: "7", value: Buffer.from(JSON.stringify(candidate)) };
+  await assert.rejects(consumeCandidate({
+    pool, message, partition: 0,
+    commitOffsets: async () => { throw new Error("offset commit failed"); }
+  }), /offset commit failed/);
+  let offsets;
+  const result = await consumeCandidate({
+    pool, message, partition: 0, commitOffsets: async value => { offsets = value; }
+  });
+  assert.equal(result.duplicate, true);
+  assert.equal(inserts, 1);
+  assert.equal(history.length, 1);
+  assert.equal(releases, 2);
+  assert.deepEqual(offsets, [{ topic: "incidents", partition: 0, offset: "8" }]);
+});

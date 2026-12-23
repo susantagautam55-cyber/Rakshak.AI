@@ -92,3 +92,11 @@ The preview uses a fictional organization roster with coordinator and supervisor
 The queue and roster are in memory and reset with the preview. No staff accounts, real notifications, persistent records or live provider integrations are enabled. Real organization membership, authorization, concurrent ownership, consent and delivery reconciliation require separate implementation and partner review.
 
 Regression cases for roster selection and notification cancellation have been added but not executed. Runtime testing remains paused for university review.
+
+## Multi-request organization queue
+
+The preview now retains multiple fictional requests in memory. The organization overview lists requests by attention priority, then creation time, with a stable ID tie-breaker. Staff can select a request to inspect its status and history. Closed and cancelled requests remain available in the preview selector; the queue helper can also return active requests only.
+
+Submitting another fictional request does not discard earlier requests. Reset clears the entire simulated queue and notification history. This is a single-browser demonstration, not a shared staff dashboard or persistent service.
+
+Regression cases cover ordering, independent updates and terminal-state filtering. They have not been executed; runtime testing remains paused for university review.

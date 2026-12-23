@@ -69,6 +69,8 @@ function render() {
     picker.appendChild(option);
   }
   picker.value = request ? request.id : "";
+  const workload = api.summarizeBloodQueue(requests, timestamp());
+  element("workload").textContent = "Total: " + workload.total + " · Active: " + workload.active + " · Attention needed: " + workload.attention + " · Awaiting acknowledgment: " + workload.submitted + " · Arrangements ready: " + workload.arrangements_ready + " · Closed: " + workload.closed + " · Cancelled: " + workload.cancelled;
   const overview = api.summarizeBloodRequest(request, timestamp());
   element("overview").textContent = "Request: " + overview.status + " · Owner: " + (overview.ownerId || "Unassigned") + " · Attention: " + overview.attention.replaceAll("_", " ");
   const summary = queue.getDeliverySummary(notifications);

@@ -33,22 +33,23 @@ The candidate mapping and failure-before-acknowledgement boundary have unit test
 
 ## Synthetic review queue
 
-Apply `002_review_queue.sql` to a disposable database to use the isolated
-`review-queue.js` adapter. It stores the original text and source position,
+Apply `002_review_queue.sql` and `003_review_queue_limits.sql` to a disposable database to use the isolated
+`review-queue.js` adapter. The second migration adds limits to an existing
+review schema; it fails rather than silently accepting existing rows that
+violate the new constraints. It stores original text and source position,
 deduplicates identical deliveries and rejects conflicting source contents.
 A single manual decision is recorded transactionally with the item status.
 The caller must supply a reviewer identity; this adapter does not authenticate
-or authorize reviewers. No consumer is wired to this queue, and approval does
-not replay events or authorize dispatch. Offset acknowledgement remains
-unchanged. Retention, operator access, replay and recovery procedures remain
+or authorize reviewers. The optional review consumer is a separate process,
+not part of the main worker. Approval does not replay events or authorize
+dispatch. Retention, operator access, replay and recovery procedures remain
 open design decisions. Use synthetic data only.
 
 The review queue integration test runs in the synthetic PostgreSQL workflow
-with a disposable database. It covers duplicate delivery, conflicting payloads
-and concurrent decisions. The adapter now enforces bounded source metadata,
-a 256 KiB UTF-8 payload limit, PostgreSQL BIGINT offset limits, and bounded
-reviewer/reason fields before opening a database transaction. The schema repeats
-these limits as database constraints.
+with a disposable database. It covers duplicate delivery, conflicting payloads,
+schema-level bounds and concurrent decisions. The adapter rejects malformed
+source metadata, payloads over 256 KiB, offsets outside PostgreSQL BIGINT range,
+and unbounded reviewer/reason fields before opening a transaction.
 
 ## Reading the review queue
 
@@ -63,9 +64,9 @@ login, permissions or replay. The reader test uses a disposable database.
 ## Synthetic review commands
 
 The review CLI is a small way to test the queue with synthetic data. It uses
-the same reader and decision adapter as the database tests. Apply the review
-schema first and set SYNTHETIC_DATABASE_URL to a disposable database. Install
-the optional pg driver as described above.
+the same reader and decision adapter as the database tests. Apply both review
+schema files first and set SYNTHETIC_DATABASE_URL to a disposable database.
+Install the optional pg driver as described above.
 
 From the emergency-core directory:
 
@@ -98,7 +99,7 @@ The existing candidate consumer remains unchanged.
 and places them in the review queue. It uses a separate consumer group
 from the existing incident consumer. It does not replace that consumer.
 
-Apply `002_review_queue.sql` to a disposable database first. Install the
+Apply both review schema files to a disposable database first. Install the
 optional pg and kafkajs drivers, set SYNTHETIC_DATABASE_URL and
 KAFKA_BROKERS, then run from the emergency-core directory:
 

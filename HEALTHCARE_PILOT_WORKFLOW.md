@@ -56,3 +56,11 @@ Before a pilot, partners must agree on duty rosters, handover, manual contact pr
 Ownership transfer requires a request from the current owner and acceptance by the intended on-duty recipient. The simulated handover expires after four minutes; expiry retains the original owner and requires manual review. A pending handover blocks completion.
 
 An unanswered request can be flagged for manual review four minutes after the backup alert is created. Manual contact outcomes can be recorded as contacted or unreachable; neither outcome is a coordinator acknowledgment. The preview uses a manually advanced clock and does not schedule alerts or calls. Partners must approve deadlines, escalation contacts, ownership rules and fallback procedures before any live use. Runtime verification remains pending university review.
+
+## Shared priority policy
+
+The message contract now defines routine, urgent and critical timing policies. Blood requests use the urgent policy: four minutes to request a backup alert and four more minutes before manual review. Appointment and staff updates use routine timing. Emergency candidates have a separate proposed critical policy; this does not authorize dispatch or change Emergency Core decisions.
+
+The policy helper calculates the next stage from supplied timestamps. It does not run a timer, send notifications, guarantee delivery or contact anyone. Timing values are prototype defaults requiring partner approval. The blood preview uses the shared policy for escalation rather than maintaining a second copy of those deadlines.
+
+Next: define the delivery adapter boundary and notification deduplication before connecting a real provider. Keep clinical details out of notification payloads and retain the existing manual contact route. Runtime verification remains paused until university review.

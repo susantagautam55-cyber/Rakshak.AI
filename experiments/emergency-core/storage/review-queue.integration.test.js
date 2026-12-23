@@ -35,18 +35,30 @@ test("review queue rejects malformed and oversized input before opening a transa
   await assert.rejects(getReview(pool, "99999999999999999999"), /Invalid id/);
 });
 
-test("synthetic review persistence and concurrent decisions", {
+test("synthetic review persistence, schema limits and concurrent decisions", {
   skip: !process.env.TEST_DATABASE_URL
 }, async () => {
   const { Pool } = require("pg");
   const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
   try {
     await pool.query(fs.readFileSync(path.join(__dirname, "002_review_queue.sql"), "utf8"));
+    await pool.query(fs.readFileSync(path.join(__dirname, "003_review_queue_limits.sql"), "utf8"));
     const input = { topic: "review-test", partition: 0, offset: "9007199254740993", payload: "{\"sample\":true}", classification: "conflict" };
     const results = await Promise.all([enqueueReview(pool, input), enqueueReview(pool, input)]);
     assert.equal(results.filter(x => x.duplicate).length, 1);
     assert.equal(results[0].id, results[1].id);
     await assert.rejects(enqueueReview(pool, { ...input, payload: "different" }), /Conflicting/);
+    await assert.rejects(pool.query(
+      "INSERT INTO synthetic_review_items (source_topic,source_partition,source_offset,payload,classification) VALUES ($1,0,'0',$2,'manual_review')",
+      ["invalid/topic", "{}"]
+    ), /check constraint/i);
+    await assert.rejects(pool.query(
+      "INSERT INTO synthetic_review_items (source_topic,source_partition,source_offset,payload,classification) VALUES ('incidents',0,'9223372036854775808','{}','manual_review')"
+    ), /check constraint/i);
+    await assert.rejects(pool.query(
+      "INSERT INTO synthetic_review_items (source_topic,source_partition,source_offset,payload,classification) VALUES ('incidents',0,'1',$1,'manual_review')",
+      ["x".repeat(MAX_PAYLOAD_BYTES + 1)]
+    ), /check constraint/i);
     const id = results[0].id;
     const decision = { id, reviewer: "synthetic-operator", decision: "approved", reason: "synthetic test" };
     const decisions = await Promise.allSettled([decideReview(pool, decision), decideReview(pool, decision)]);
@@ -57,5 +69,9 @@ test("synthetic review persistence and concurrent decisions", {
     assert.equal(row.rows[0].status, "approved");
     const history = await pool.query("SELECT count(*) AS n FROM synthetic_review_decisions WHERE item_id=$1", [id]);
     assert.equal(Number(history.rows[0].n), 1);
+    await assert.rejects(pool.query(
+      "INSERT INTO synthetic_review_decisions (item_id,reviewer,decision,reason) VALUES ($1,$2,'rejected','reason')",
+      [id, "x".repeat(121)]
+    ), /check constraint/i);
   } finally { await pool.end(); }
 });

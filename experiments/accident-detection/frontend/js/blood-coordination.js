@@ -53,6 +53,8 @@ function render() {
   const status = request ? request.status : "No request";
   const recipient = role === "primary" ? primary : backup;
   const message = request ? (role === "primary" ? request.message : request.backupMessage) : null;
+  const overview = api.summarizeBloodRequest(request, timestamp());
+  element("overview").textContent = "Request: " + overview.status + " · Owner: " + (overview.ownerId || "Unassigned") + " · Attention: " + overview.attention.replaceAll("_", " ");
   const summary = queue.getDeliverySummary(notifications);
   element("queueStatus").textContent = "Simulated notification queue: " + Object.entries(summary).map(([state, count]) => state + ": " + count).join(" · ");
   element("rosterStatus").textContent = rosterReady() ? "Two coordinators available for new requests." : "Insufficient on-duty staff. Use the existing manual process.";

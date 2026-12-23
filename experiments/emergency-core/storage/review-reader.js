@@ -1,5 +1,7 @@
 "use strict";
 
+const { validateReviewId } = require("./review-validation");
+
 async function listReviews(pool, { status = "pending", limit = 50 } = {}) {
   if (!["pending", "approved", "rejected"].includes(status)) throw new Error("Invalid status");
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error("Invalid limit");
@@ -11,7 +13,7 @@ async function listReviews(pool, { status = "pending", limit = 50 } = {}) {
 }
 
 async function getReview(pool, id) {
-  if (typeof id !== "string" || !/^[1-9][0-9]*$/.test(id)) throw new Error("Invalid id");
+  validateReviewId(id);
   const result = await pool.query(
     `SELECT i.id,i.source_topic,i.source_partition,i.source_offset,i.payload,
       i.classification,i.status,i.created_at,d.reviewer,d.decision,d.reason,d.decided_at

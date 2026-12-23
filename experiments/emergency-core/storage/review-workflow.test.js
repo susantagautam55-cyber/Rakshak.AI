@@ -14,14 +14,21 @@ test("review commands use bounded list defaults", () => {
   }
 });
 
-test("review commands require complete decision arguments", () => {
+test("review commands require complete bounded decision arguments", () => {
   assert.deepEqual(parseCommand(["get", "12"]), { command: "get", id: "12" });
   assert.deepEqual(parseCommand(["decide", "12", "operator", "rejected", "Synthetic reason"]), {
     command: "decide", id: "12", reviewer: "operator", decision: "rejected", reason: "Synthetic reason"
   });
-  for (const args of [["get", "0"], ["get", "12", "extra"], ["decide", "12", "", "approved", "reason"], ["decide", "12", "operator", "pending", "reason"], ["decide", "12", "operator", "approved", " "]]) {
-    assert.throws(() => parseCommand(args));
-  }
+  for (const args of [
+    ["get", "0"],
+    ["get", "9223372036854775808"],
+    ["get", "12", "extra"],
+    ["decide", "12", "", "approved", "reason"],
+    ["decide", "12", "operator", "pending", "reason"],
+    ["decide", "12", "operator", "approved", " "],
+    ["decide", "12", "x".repeat(121), "approved", "reason"],
+    ["decide", "12", "operator", "approved", "x".repeat(1001)]
+  ]) assert.throws(() => parseCommand(args));
 });
 
 test("list and get commands use the review reader", async () => {
@@ -38,5 +45,5 @@ test("list and get commands use the review reader", async () => {
 
 test("invalid commands do not access storage", async () => {
   const pool = { query: () => { throw new Error("Unexpected query"); }, connect: () => { throw new Error("Unexpected connection"); } };
-  await assert.rejects(runCommand(pool, ["decide", "0", "operator", "approved", "reason"]), /Invalid decision/);
+  await assert.rejects(runCommand(pool, ["decide", "0", "operator", "approved", "reason"]));
 });

@@ -69,6 +69,9 @@ function render() {
     picker.appendChild(option);
   }
   picker.value = request ? request.id : "";
+  const staffRoster = globalThis.RakshakStaffRoster.createStaffRoster("demo-red-cross", dutyRoster().map(person => ({ ...person, role: "coordinator" })));
+  const staffLoad = globalThis.RakshakStaffRoster.summarizeStaffWorkload(staffRoster, requests);
+  element("staffWorkload").textContent = staffLoad.members.map(person => person.id + ": " + person.assigned + " owned, " + person.awaitingAcknowledgment + " awaiting acknowledgment (" + person.availability.replaceAll("_", " ") + ")").join(" · ") + " · Unassigned: " + staffLoad.unassigned;
   const workload = api.summarizeBloodQueue(requests, timestamp());
   element("workload").textContent = "Total: " + workload.total + " · Active: " + workload.active + " · Attention needed: " + workload.attention + " · Awaiting acknowledgment: " + workload.submitted + " · Arrangements ready: " + workload.arrangements_ready + " · Closed: " + workload.closed + " · Cancelled: " + workload.cancelled;
   const overview = api.summarizeBloodRequest(request, timestamp());

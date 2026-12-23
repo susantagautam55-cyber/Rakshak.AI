@@ -1,6 +1,6 @@
 "use strict";
 
-const { createMessage, updateDelivery, updateResponse, retryDelivery } = typeof module === "object" && module.exports
+const { createMessage, updateDelivery, updateResponse, retryDelivery, getEscalationStage } = typeof module === "object" && module.exports
   ? require("./message-contract") : globalThis.RakshakMessageContract;
 
 const REQUEST_STATES = Object.freeze(["submitted", "acknowledged", "arrangements_ready", "closed", "cancelled"]);
@@ -35,8 +35,7 @@ function acknowledgeBloodRequest(request, recipientId, roster) {
 
 function escalateBloodRequest(request, now) {
   if (!request || request.status !== "submitted" || request.backupMessage) throw new Error("Request cannot be escalated");
-  const elapsed = Date.parse(now) - Date.parse(request.createdAt);
-  if (!Number.isFinite(elapsed) || elapsed < 240000) throw new Error("Escalation is not due");
+  if (getEscalationStage(request.message, now) !== "alert_backup") throw new Error("Escalation is not due");
   const backupMessage = createMessage({ id: request.id + ":backup", type: "blood.request", recipientId: request.backupId, createdAt: now });
   return { ...request, message: updateResponse(request.message, "escalated"), history: [...request.history, "Backup alerted"], backupMessage };
 }
@@ -120,9 +119,7 @@ function expireBloodHandover(request, now) {
 function markUnattendedBloodRequest(request, now) {
   if (!request || request.status !== "submitted" || !request.backupMessage) throw new Error("Backup escalation required");
   if (request.unattendedAt) throw new Error("Request already flagged");
-  const time = Date.parse(now);
-  const sentAt = Date.parse(request.backupMessage.createdAt);
-  if (typeof now !== "string" || !Number.isFinite(time) || !Number.isFinite(sentAt) || time - sentAt < 240000) throw new Error("Manual escalation is not due");
+  if (getEscalationStage(request.message, now, request.backupMessage.createdAt) !== "manual_review") throw new Error("Manual escalation is not due");
   return { ...request, unattendedAt: now, history: [...request.history, "Unattended after backup alert; manual review required"] };
 }
 

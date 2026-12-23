@@ -17,7 +17,7 @@ function planNotification(message, channel, consent) {
     recipientId: message.recipientId,
     channel,
     priority: policy.priority,
-    idempotencyKey: JSON.stringify([message.id, channel]),
+    idempotencyKey: JSON.stringify([message.id, message.recipientId, channel]),
     template: message.type,
     isSimulated: true
   };

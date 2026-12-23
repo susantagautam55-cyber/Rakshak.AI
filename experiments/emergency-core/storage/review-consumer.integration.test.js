@@ -28,6 +28,8 @@ test("isolated review consumer stores and acknowledges a synthetic candidate", {
   let output = "";
   try {
     await pool.query(fs.readFileSync(path.join(__dirname, "002_review_queue.sql"), "utf8"));
+    await pool.query(fs.readFileSync(path.join(__dirname, "003_review_queue_limits.sql"), "utf8"));
+    await pool.query(fs.readFileSync(path.join(__dirname, "004_review_queue_kafka_topic_names.sql"), "utf8"));
     await admin.connect();
     await admin.createTopics({ waitForLeaders: true, topics: [{ topic: "incidents", numPartitions: 1, replicationFactor: 1 }] });
     await producer.connect();

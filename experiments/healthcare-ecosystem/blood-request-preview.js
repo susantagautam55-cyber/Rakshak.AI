@@ -144,6 +144,20 @@ function summarizeBloodRequest(request, now) {
   return { status: request.status, ownerId: request.ownerId, attention };
 }
 
-const api = { summarizeBloodRequest, recordFallbackOutcome, markUnattendedBloodRequest, expireBloodHandover, acceptBloodHandover, cancelBloodHandover, handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
+function upsertBloodRequest(requests, request) {
+  if (!Array.isArray(requests) || !request || request.isSimulated !== true || typeof request.id !== "string") throw new TypeError("Simulated request collection required");
+  const index = requests.findIndex(item => item.id === request.id);
+  return index < 0 ? [...requests, request] : requests.map((item, i) => i === index ? request : item);
+}
+
+function listBloodQueue(requests, now, includeClosed = false) {
+  if (!Array.isArray(requests)) throw new TypeError("Request collection required");
+  const rank = { manual_review: 0, manual_review_due: 0, handover_expired: 1, backup_due: 2, manual_contact_pending: 3, none: 4 };
+  return requests.filter(request => includeClosed || !["closed", "cancelled"].includes(request.status))
+    .map(request => ({ id: request.id, createdAt: request.createdAt, ...summarizeBloodRequest(request, now) }))
+    .sort((a, b) => rank[a.attention] - rank[b.attention] || Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id));
+}
+
+const api = { upsertBloodRequest, listBloodQueue, summarizeBloodRequest, recordFallbackOutcome, markUnattendedBloodRequest, expireBloodHandover, acceptBloodHandover, cancelBloodHandover, handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
 if (typeof module === "object" && module.exports) module.exports = api;
 else globalThis.RakshakBloodPreview = api;

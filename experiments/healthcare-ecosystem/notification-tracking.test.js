@@ -50,3 +50,18 @@ test("retry rejects stale receipts and stops at three attempts", () => {
   }
   assert.throws(() => retryNotification(records, key));
 });
+
+test("registration rejects malformed or inconsistent plans", () => {
+  const plan = makePlan();
+  for (const change of [
+    { messageId: "" },
+    { recipientId: "other" },
+    { channel: "unknown" },
+    { template: "unknown" },
+    { priority: "routine" },
+    { idempotencyKey: "different" },
+    { isSimulated: false }
+  ]) {
+    assert.throws(() => registerPlan([], { ...plan, ...change }));
+  }
+});

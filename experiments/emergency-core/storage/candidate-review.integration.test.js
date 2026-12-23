@@ -44,7 +44,7 @@ test("candidate review survives acknowledgement failure and redelivery", {
     assert.equal(rows.rows[0].status, "pending");
     await assert.rejects(queueCandidate({
       pool, partition: 17,
-      message: { ...message, value: JSON.stringify({ ...candidate, id: "different" }) },
+      message: { ...message, value: Buffer.from(JSON.stringify({ ...candidate, id: "different" })) },
       async commitOffsets() { acknowledgements++; }
     }), /Conflicting/);
     assert.equal(acknowledgements, 1);

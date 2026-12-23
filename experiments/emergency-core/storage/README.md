@@ -33,7 +33,7 @@ The candidate mapping and failure-before-acknowledgement boundary have unit test
 
 ## Synthetic review queue
 
-Apply `002_review_queue.sql` and `003_review_queue_limits.sql` to a disposable database to use the isolated
+Apply `002_review_queue.sql`, `003_review_queue_limits.sql` and `004_review_queue_kafka_topic_names.sql` to a disposable database to use the isolated
 `review-queue.js` adapter. The second migration adds limits to an existing
 review schema; it fails rather than silently accepting existing rows that
 violate the new constraints. It stores original text and source position,
@@ -49,7 +49,7 @@ The review queue integration test runs in the synthetic PostgreSQL workflow
 with a disposable database. It covers duplicate delivery, conflicting payloads,
 schema-level bounds and concurrent decisions. The adapter rejects malformed
 source metadata, payloads over 256 KiB, offsets outside PostgreSQL BIGINT range,
-and unbounded reviewer/reason fields before opening a transaction.
+unbounded reviewer/reason fields, and Kafka-reserved topic names before opening a transaction.
 
 ## Reading the review queue
 
@@ -64,8 +64,9 @@ login, permissions or replay. The reader test uses a disposable database.
 ## Synthetic review commands
 
 The review CLI is a small way to test the queue with synthetic data. It uses
-the same reader and decision adapter as the database tests. Apply both review
-schema files first and set SYNTHETIC_DATABASE_URL to a disposable database.
+the same reader and decision adapter as the database tests. Apply
+`002_review_queue.sql` and all subsequent review migrations first, then set
+SYNTHETIC_DATABASE_URL to a disposable database.
 Install the optional pg driver as described above.
 
 From the emergency-core directory:
@@ -103,7 +104,7 @@ The existing candidate consumer remains unchanged.
 and places them in the review queue. It uses a separate consumer group
 from the existing incident consumer. It does not replace that consumer.
 
-Apply both review schema files to a disposable database first. Install the
+Apply the review schema and all review migrations to a disposable database first. Install the
 optional pg and kafkajs drivers, set SYNTHETIC_DATABASE_URL and
 KAFKA_BROKERS, then run from the emergency-core directory:
 

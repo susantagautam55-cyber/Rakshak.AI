@@ -8,7 +8,7 @@ async function recordIncident(pool, input) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [actual.incidentId]);
+    await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [command.incidentId]);
     const rows = await client.query(
       "SELECT command FROM synthetic_incident_history WHERE incident_id=$1 ORDER BY revision",
       [actual.incidentId]);

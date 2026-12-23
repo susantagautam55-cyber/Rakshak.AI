@@ -31,6 +31,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Test shared consumer shutdown
+        run: node --test experiments/emergency-core/storage/consumer-shutdown.test.js
       - name: Start disposable Kafka-compatible broker
         run: |
           docker run -d --name synthetic-broker -p 9092:9092 docker.redpanda.com/redpandadata/redpanda:v24.3.18 redpanda start --overprovisioned --smp 1 --memory 1G --reserve-memory 0M --node-id 0 --check=false --kafka-addr 0.0.0.0:9092 --advertise-kafka-addr localhost:9092

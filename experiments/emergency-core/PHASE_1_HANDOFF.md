@@ -21,12 +21,14 @@ individual components and their limitations.
 ## CI evidence and deferred research verification
 
 The Emergency Core source milestone was merged in PR #73. Follow-up PR #77
-added the synthetic lifecycle reliability acceptance plan, and PR #78 added
-the bounded read-only review viewer. The latest CI on PR #78 passed the
-backend simulation, synthetic Emergency Core, healthcare directory,
-PostgreSQL integration, and Kafka/PostgreSQL redelivery workflows. The
-redelivery workflow exercised the isolated review consumer and its restart
-path against disposable Kafka-compatible broker and PostgreSQL services.
+added the synthetic lifecycle reliability acceptance plan. PR #78 added the
+bounded read-only review viewer, PR #79 bounded review storage inputs, and
+PR #80 validated Kafka review-message inputs before decoding and parsing.
+The CI workflows for these changes passed, including backend simulation,
+synthetic Emergency Core, healthcare directory, PostgreSQL integration, and
+Kafka/PostgreSQL redelivery. The redelivery workflow exercised the isolated
+review consumer and its restart path against disposable Kafka-compatible
+broker and PostgreSQL services. This remains synthetic CI evidence only.
 
 These are automated synthetic checks, not faculty validation or evidence of
 real-world readiness. University-supervised research verification remains

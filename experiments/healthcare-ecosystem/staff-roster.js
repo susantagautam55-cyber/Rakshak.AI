@@ -1,0 +1,30 @@
+"use strict";
+
+const STAFF_ROLES = Object.freeze(["coordinator", "supervisor"]);
+
+function createStaffRoster(organizationId, staff) {
+  if (typeof organizationId !== "string" || !organizationId.trim() || !Array.isArray(staff)) throw new TypeError("Organization and staff required");
+  const ids = new Set();
+  const members = staff.map(person => {
+    if (!person || typeof person.id !== "string" || !person.id.trim() || ids.has(person.id)) throw new Error("Unique staff IDs required");
+    if (!STAFF_ROLES.includes(person.role) || !["on_duty", "unavailable"].includes(person.availability)) throw new Error("Invalid staff role or availability");
+    ids.add(person.id);
+    return { id: person.id, role: person.role, availability: person.availability };
+  });
+  return { organizationId, members, isSimulated: true };
+}
+
+function setStaffAvailability(roster, staffId, availability) {
+  if (!roster || roster.isSimulated !== true || !["on_duty", "unavailable"].includes(availability)) throw new Error("Invalid roster update");
+  if (!roster.members.some(person => person.id === staffId)) throw new Error("Unknown staff member");
+  return { ...roster, members: roster.members.map(person => person.id === staffId ? { ...person, availability } : { ...person }) };
+}
+
+function listDutyCoordinators(roster) {
+  if (!roster || roster.isSimulated !== true) throw new Error("Simulated roster required");
+  return roster.members.filter(person => person.role === "coordinator" && person.availability === "on_duty").map(person => ({ ...person }));
+}
+
+const api = { STAFF_ROLES, createStaffRoster, setStaffAvailability, listDutyCoordinators };
+if (typeof module === "object" && module.exports) module.exports = api;
+else globalThis.RakshakStaffRoster = api;

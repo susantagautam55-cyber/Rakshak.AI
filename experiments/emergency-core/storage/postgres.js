@@ -11,7 +11,7 @@ async function recordIncident(pool, input) {
     await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [command.incidentId]);
     const rows = await client.query(
       "SELECT command FROM synthetic_incident_history WHERE incident_id=$1 ORDER BY revision",
-      [actual.incidentId]);
+      [command.incidentId]);
     let state = null;
     for (const row of rows.rows) state = applyTransition(state, row.command);
     const next = applyTransition(state, command);

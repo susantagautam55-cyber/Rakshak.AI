@@ -29,7 +29,7 @@ One local broker and one partition per topic are for development only. This is n
 
 The optional incident-history and review-queue consumers are separate from the worker. See [storage/README.md](storage/README.md) for setup, limitations and the review workflow. Neither consumer authorizes dispatch.
 
-Next: verify the complete synthetic flow, including restart, redelivery, partial publication and concurrent writes. Runtime verification is paused until the planned university review. Keep healthcare separate until the core is validated.
+The Phase 1 synthetic CI workflows passed on the final PR head before merge. This does not establish real-world readiness. University-supervised research verification, including the remaining review tasks in the handoff, is deferred. Keep healthcare separate from live emergency operations.
 
 ## Worker ledger
 

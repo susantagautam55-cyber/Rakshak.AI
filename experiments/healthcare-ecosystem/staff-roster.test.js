@@ -39,3 +39,18 @@ test("organization overview distinguishes backup due and manual review", () => {
   assert.equal(summarizeBloodRequest(cancelBloodRequest(escalated), reviewTime).attention, "none");
   assert.throws(() => summarizeBloodRequest(request, "invalid"));
 });
+
+test("blood queue prioritizes overdue requests and preserves independent updates", () => {
+  const { createBloodRequest, upsertBloodRequest, listBloodQueue, cancelBloodRequest } = require("./blood-request-preview");
+  const start = "2026-01-01T09:00:00.000Z";
+  const later = "2026-01-01T09:04:00.000Z";
+  const first = createBloodRequest({ id: "first", coordinatorId: "a", backupId: "b", createdAt: start });
+  const second = createBloodRequest({ id: "second", coordinatorId: "a", backupId: "b", createdAt: later });
+  const original = upsertBloodRequest(upsertBloodRequest([], first), second);
+  assert.deepEqual(listBloodQueue(original, later).map(item => item.id), ["first", "second"]);
+  const updated = upsertBloodRequest(original, cancelBloodRequest(first));
+  assert.equal(original[0].status, "submitted");
+  assert.deepEqual(listBloodQueue(updated, later).map(item => item.id), ["second"]);
+  assert.equal(listBloodQueue(updated, later, true).length, 2);
+  assert.throws(() => upsertBloodRequest([], { id: "real" }));
+});

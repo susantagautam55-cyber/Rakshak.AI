@@ -82,3 +82,13 @@ The queue interface lists queued attempts and summarizes delivery states. It doe
 Before a real adapter is enabled, implement durable storage with atomic deduplication and claims, authenticated provider callbacks, receipt verification, consent rechecking, retention limits and outage recovery. Define provider-specific receipt semantics and a manual fallback with partners. Do not connect this preview to live Emergency Core dispatch.
 
 Regression cases for queue operations, duplicate receipts, stale attempts and retry limits are written but unexecuted. Runtime verification remains paused for university review.
+
+## Blood preview queue integration
+
+The blood coordination page now uses the shared simulated notification queue for primary and backup in-app alerts. The controls record simulated delivery receipts and retries in the queue and request history. Cancelling a request or acknowledging through the other recipient cancels outstanding simulated alerts. A delivered alert remains in the history; cancellation cannot retract a real notification already sent.
+
+The preview uses a fictional organization roster with coordinator and supervisor roles. Only on-duty coordinators are eligible for new assignments. Availability changes do not transfer ownership. The page disables completion actions for an off-duty owner; these browser controls are not authentication or authorization.
+
+The queue and roster are in memory and reset with the preview. No staff accounts, real notifications, persistent records or live provider integrations are enabled. Real organization membership, authorization, concurrent ownership, consent and delivery reconciliation require separate implementation and partner review.
+
+Regression cases for roster selection and notification cancellation have been added but not executed. Runtime testing remains paused for university review.

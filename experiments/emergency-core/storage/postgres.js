@@ -1,13 +1,10 @@
 "use strict";
-const { applyTransition } = require("../lifecycle");
+const { applyTransition, validateCommand } = require("../lifecycle");
 
 // Synthetic-only PostgreSQL adapter. Pool is injected (pg-compatible).
 // Serialize writers per incident, including the first event.
 async function recordIncident(pool, input) {
-  const initial = applyTransition(null, { ...input, to: "detected" });
-  const command = initial.history[0].command;
-  // Validate the actual command independently of its current state.
-  const actual = { ...command, to: input.to };
+  const command = validateCommand(input);
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -17,7 +14,7 @@ async function recordIncident(pool, input) {
       [actual.incidentId]);
     let state = null;
     for (const row of rows.rows) state = applyTransition(state, row.command);
-    const next = applyTransition(state, actual);
+    const next = applyTransition(state, command);
     if (next === state) {
       await client.query("COMMIT");
       return { duplicate: true, state };

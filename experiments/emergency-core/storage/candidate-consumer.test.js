@@ -54,7 +54,7 @@ test("redelivery after offset commit failure does not insert a second incident",
         async query(sql, args) {
           if (sql === "BEGIN") pending = null;
           else if (sql.startsWith("SELECT command")) return { rows: history.map(command => ({ command })) };
-          else if (sql.includes("INSERT INTO synthetic_incident_history")) pending = JSON.parse(args[8]);
+          else if (sql.includes("INSERT INTO synthetic_incident_history")) pending = JSON.parse(args[9]);
           else if (sql === "COMMIT" && pending) { history.push(pending); inserts++; pending = null; }
           else if (sql === "ROLLBACK") pending = null;
           return { rows: [] };

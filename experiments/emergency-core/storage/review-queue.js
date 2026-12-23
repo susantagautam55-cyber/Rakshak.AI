@@ -1,20 +1,20 @@
 "use strict";
 
-function nonempty(value, name) {
-  if (typeof value !== "string" || !value.trim()) throw new Error("Invalid " + name);
-  return value;
-}
+const {
+  validateReviewId,
+  validateSourcePosition,
+  validatePayload,
+  validateTopic,
+  validateClassification,
+  validateReviewer,
+  validateReason
+} = require("./review-validation");
 
 async function enqueueReview(pool, input) {
-  const topic = nonempty(input.topic, "topic");
-  const classification = nonempty(input.classification, "classification");
-  const payload = input.payload;
-  if (typeof payload !== "string") throw new Error("Invalid payload");
-  const { partition, offset } = input;
-  if (!Number.isSafeInteger(partition) || partition < 0 || partition > 2147483647 ||
-      typeof offset !== "string" || !/^(0|[1-9][0-9]*)$/.test(offset)) {
-    throw new Error("Invalid source position");
-  }
+  const topic = validateTopic(input.topic);
+  const classification = validateClassification(input.classification);
+  const payload = validatePayload(input.payload);
+  const { partition, offset } = validateSourcePosition(input.partition, input.offset);
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -43,10 +43,9 @@ async function enqueueReview(pool, input) {
 }
 
 async function decideReview(pool, input) {
-  const id = nonempty(input.id, "id");
-  if (!/^[1-9][0-9]*$/.test(id)) throw new Error("Invalid id");
-  const reviewer = nonempty(input.reviewer, "reviewer");
-  const reason = nonempty(input.reason, "reason");
+  const id = validateReviewId(input.id);
+  const reviewer = validateReviewer(input.reviewer);
+  const reason = validateReason(input.reason);
   const decision = input.decision;
   if (!["approved", "rejected"].includes(decision)) throw new Error("Invalid decision");
   const client = await pool.connect();

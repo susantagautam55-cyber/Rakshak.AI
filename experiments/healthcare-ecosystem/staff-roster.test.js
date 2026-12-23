@@ -103,3 +103,18 @@ test("workload follows accepted ownership and ignores completed requests", () =>
   assert.equal(summarizeStaffWorkload(roster, [request]).members[1].assigned, 1);
   assert.equal(summarizeStaffWorkload(roster, [cancelBloodRequest(request)]).members[1].assigned, 0);
 });
+
+test("escalated requests count both pending coordinator alerts", () => {
+  const { summarizeStaffWorkload } = require("./staff-roster");
+  const { createBloodRequest, escalateBloodRequest, cancelBloodRequest } = require("./blood-request-preview");
+  const roster = createStaffRoster("demo", [
+    { id: "a", role: "coordinator", availability: "on_duty" },
+    { id: "b", role: "coordinator", availability: "on_duty" }
+  ]);
+  const request = createBloodRequest({ id: "request", coordinatorId: "a", backupId: "b", createdAt: "2026-01-01T09:00:00Z" });
+  const escalated = escalateBloodRequest(request, "2026-01-01T09:04:00Z");
+  const summary = summarizeStaffWorkload(roster, [escalated]);
+  assert.equal(summary.unassigned, 1);
+  assert.deepEqual(summary.members.map(person => person.awaitingAcknowledgment), [1, 1]);
+  assert.deepEqual(summarizeStaffWorkload(roster, [cancelBloodRequest(escalated)]).members.map(person => person.awaitingAcknowledgment), [0, 0]);
+});

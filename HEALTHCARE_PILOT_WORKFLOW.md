@@ -100,3 +100,9 @@ The preview now retains multiple fictional requests in memory. The organization 
 Submitting another fictional request does not discard earlier requests. Reset clears the entire simulated queue and notification history. This is a single-browser demonstration, not a shared staff dashboard or persistent service.
 
 Regression cases cover ordering, independent updates and terminal-state filtering. They have not been executed; runtime testing remains paused for university review.
+
+## Coordinator workload preview
+
+The roster helper now summarizes active owned requests and submitted requests awaiting acknowledgment by their primary coordinator. It ranks on-duty coordinators by this combined workload, with staff ID as a stable tie-breaker. Supervisors and unavailable staff are excluded from the ranking.
+
+This is a planning aid, not automatic assignment. It does not account for clinical urgency, shift capacity or pending backup alerts. A supervisor should review assignments and agree on workload rules with the partner before any live use. Regression cases have been added but not run; runtime verification remains paused.

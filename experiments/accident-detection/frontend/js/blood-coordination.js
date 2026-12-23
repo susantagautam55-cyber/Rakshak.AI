@@ -51,11 +51,14 @@ function recordReceipt(message, state) {
 function render() {
   const role = element("role").value;
   const isPatient = role === "patient";
+  if (request) requests = api.upsertBloodRequest(requests, request);
+  const filter = element("queueFilter").value;
+  const entries = api.listBloodQueue(requests, timestamp(), filter === "all")
+    .filter(entry => filter !== "attention" || entry.attention !== "none");
+  if (request && !entries.some(entry => entry.id === request.id)) request = null;
   const status = request ? request.status : "No request";
   const recipient = role === "primary" ? primary : backup;
   const message = request ? (role === "primary" ? request.message : request.backupMessage) : null;
-  if (request) requests = api.upsertBloodRequest(requests, request);
-  const entries = api.listBloodQueue(requests, timestamp(), true);
   const picker = element("requestPicker");
   picker.replaceChildren();
   const placeholder = document.createElement("option");
@@ -128,12 +131,14 @@ element("requestPicker").addEventListener("change", () => {
   render();
 });
 element("role").addEventListener("change", render);
+element("queueFilter").addEventListener("change", render);
 element("primaryDuty").addEventListener("change", render);
 element("backupDuty").addEventListener("change", render);
 element("submit").addEventListener("click", () => {
   const assignment = api.selectDutyCoordinators(dutyRoster());
   request = api.createBloodRequest({ id: "demo-" + (++sequence), ...assignment, createdAt: timestamp() });
   queueAlert(request.message);
+  element("queueFilter").value = "all";
   render();
 });
 element("cancel").addEventListener("click", () => {
@@ -225,6 +230,7 @@ element("reset").addEventListener("click", () => {
   receiptSequence = 0;
   clock = Date.parse("2026-01-01T09:00:00Z");
   element("role").value = "patient";
+  element("queueFilter").value = "all";
   element("primaryDuty").checked = true;
   element("backupDuty").checked = true;
   render();

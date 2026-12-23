@@ -38,7 +38,9 @@ The buildable scope today is a non-production vehicle-motion simulation and eval
 
 The Kafka-backed synthetic Emergency Core is a separate architecture experiment, not a validated crash detector or live response service. Its deterministic lifecycle, PostgreSQL incident-history adapter and optional candidate consumer use synthetic events only. The consumer is separate from the Kafka worker. A separate optional review consumer and manual review queue are also implemented for simulation; review decisions do not trigger dispatch or replay. The restriction on persistent storage above applies to participant data in the vehicle-impact research experiment; the isolated synthetic storage experiment does not authorize collecting real data.
 
-Next: verify the synthetic consumers and complete flow under redelivery, restart, partial publication and concurrency. Runtime verification is paused until the planned university review. Keep role-specific interfaces and healthcare integrations on the longer-term roadmap; no live dispatch or patient data is authorized.
+Phase 1 source implementation was merged after synthetic CI passed. The automated checks cover synthetic integration paths; they do not replace faculty-supervised research verification. See the [Phase 1 handoff](experiments/emergency-core/PHASE_1_HANDOFF.md) and [review record](experiments/emergency-core/PHASE_1_REVIEW_RECORD.md).
+
+Next: agree the next milestone and its acceptance criteria before expanding scope. Keep the research review tasks for restart, redelivery, partial publication and concurrency open until approved review. Role-specific interfaces and healthcare integrations remain longer-term plans; no live dispatch or patient data is authorized.
 
 ## Long-term vision: connected care
 

@@ -42,6 +42,10 @@ function summarizeStaffWorkload(roster, requests) {
       unassigned++;
       const primary = byId.get(request.coordinatorId);
       if (primary) primary.awaitingAcknowledgment++;
+      if (request.backupMessage) {
+        const backup = byId.get(request.backupId);
+        if (backup && request.backupId !== request.coordinatorId) backup.awaitingAcknowledgment++;
+      }
     }
   }
   return { members, unassigned };

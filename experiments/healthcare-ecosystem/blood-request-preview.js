@@ -158,6 +158,19 @@ function listBloodQueue(requests, now, includeClosed = false) {
     .sort((a, b) => rank[a.attention] - rank[b.attention] || Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id));
 }
 
-const api = { upsertBloodRequest, listBloodQueue, summarizeBloodRequest, recordFallbackOutcome, markUnattendedBloodRequest, expireBloodHandover, acceptBloodHandover, cancelBloodHandover, handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
+function summarizeBloodQueue(requests, now) {
+  const entries = listBloodQueue(requests, now, true);
+  const counts = { total: entries.length, active: 0, submitted: 0, acknowledged: 0, arrangements_ready: 0, closed: 0, cancelled: 0, attention: 0 };
+  for (const entry of entries) {
+    counts[entry.status]++;
+    if (!["closed", "cancelled"].includes(entry.status)) {
+      counts.active++;
+      if (entry.attention !== "none") counts.attention++;
+    }
+  }
+  return counts;
+}
+
+const api = { summarizeBloodQueue, upsertBloodRequest, listBloodQueue, summarizeBloodRequest, recordFallbackOutcome, markUnattendedBloodRequest, expireBloodHandover, acceptBloodHandover, cancelBloodHandover, handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
 if (typeof module === "object" && module.exports) module.exports = api;
 else globalThis.RakshakBloodPreview = api;

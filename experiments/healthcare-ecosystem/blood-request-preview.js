@@ -76,6 +76,7 @@ function retryBloodDelivery(request, recipientId) {
 
 function recordManualFallback(request, reason) {
   if (!request || request.status !== "submitted") throw new Error("Request is not awaiting response");
+  if (request.fallbackReason) throw new Error("Fallback already requested");
   if (typeof reason !== "string" || !reason.trim()) throw new Error("Fallback reason required");
   return { ...request, fallbackReason: reason.trim(), history: [...request.history, "Manual fallback requested: " + reason.trim()] };
 }
@@ -125,6 +126,13 @@ function markUnattendedBloodRequest(request, now) {
   return { ...request, unattendedAt: now, history: [...request.history, "Unattended after backup alert; manual review required"] };
 }
 
-const api = { markUnattendedBloodRequest, expireBloodHandover, acceptBloodHandover, cancelBloodHandover, handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
+function recordFallbackOutcome(request, outcome, note) {
+  if (!request || request.status !== "submitted" || !request.fallbackReason || request.fallbackOutcome) throw new Error("No open manual fallback");
+  if (!["contacted", "unreachable"].includes(outcome)) throw new Error("Invalid contact outcome");
+  if (typeof note !== "string" || !note.trim()) throw new Error("Outcome note required");
+  return { ...request, fallbackOutcome: outcome, history: [...request.history, "Manual contact " + outcome + ": " + note.trim()] };
+}
+
+const api = { recordFallbackOutcome, markUnattendedBloodRequest, expireBloodHandover, acceptBloodHandover, cancelBloodHandover, handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
 if (typeof module === "object" && module.exports) module.exports = api;
 else globalThis.RakshakBloodPreview = api;

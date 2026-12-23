@@ -1,10 +1,16 @@
 "use strict";
 
-const { updateDelivery, retryDelivery } = typeof module === "object" && module.exports
+const { updateDelivery, retryDelivery, getMessagePolicy } = typeof module === "object" && module.exports
   ? require("./message-contract") : globalThis.RakshakMessageContract;
 
 function registerPlan(records, plan) {
   if (!Array.isArray(records) || !plan || plan.isSimulated !== true || typeof plan.idempotencyKey !== "string" || !plan.idempotencyKey) throw new TypeError("Simulated plan required");
+  for (const field of ["messageId", "recipientId", "channel", "template", "priority"]) {
+    if (typeof plan[field] !== "string" || !plan[field].trim()) throw new TypeError("Invalid notification plan");
+  }
+  if (!["in_app", "push", "sms", "voice"].includes(plan.channel)) throw new TypeError("Invalid notification channel");
+  if (plan.priority !== getMessagePolicy(plan.template).priority) throw new Error("Invalid notification priority");
+  if (plan.idempotencyKey !== JSON.stringify([plan.messageId, plan.recipientId, plan.channel])) throw new Error("Invalid notification key");
   const existing = records.find(record => record.plan.idempotencyKey === plan.idempotencyKey);
   if (existing) {
     if (existing.plan.messageId !== plan.messageId || existing.plan.recipientId !== plan.recipientId || existing.plan.channel !== plan.channel || existing.plan.template !== plan.template || existing.plan.priority !== plan.priority) throw new Error("Conflicting notification key");

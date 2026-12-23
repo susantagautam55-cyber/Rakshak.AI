@@ -152,6 +152,8 @@ function upsertBloodRequest(requests, request) {
 
 function listBloodQueue(requests, now, includeClosed = false) {
   if (!Array.isArray(requests)) throw new TypeError("Request collection required");
+  if (typeof includeClosed !== "boolean") throw new TypeError("Boolean includeClosed required");
+  if (typeof now !== "string" || !Number.isFinite(Date.parse(now))) throw new TypeError("Valid time required");
   const rank = { manual_review: 0, manual_review_due: 0, handover_expired: 1, backup_due: 2, manual_contact_pending: 3, none: 4 };
   return requests.filter(request => includeClosed || !["closed", "cancelled"].includes(request.status))
     .map(request => ({ id: request.id, createdAt: request.createdAt, ...summarizeBloodRequest(request, now) }))

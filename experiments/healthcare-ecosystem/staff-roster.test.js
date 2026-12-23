@@ -69,3 +69,18 @@ test("workload counts active and terminal requests separately", () => {
   assert.equal(counts.submitted, 1);
   assert.equal(summarizeBloodQueue([], start).total, 0);
 });
+
+test("workload ranking counts pending primary alerts and active owners", () => {
+  const { summarizeStaffWorkload, rankDutyCoordinators } = require("./staff-roster");
+  const { createBloodRequest, cancelBloodRequest } = require("./blood-request-preview");
+  const roster = createStaffRoster("demo", [
+    { id: "a", role: "coordinator", availability: "on_duty" },
+    { id: "b", role: "coordinator", availability: "on_duty" },
+    { id: "s", role: "supervisor", availability: "on_duty" }
+  ]);
+  const request = createBloodRequest({ id: "request", coordinatorId: "a", backupId: "b", createdAt: "2026-01-01T09:00:00Z" });
+  assert.deepEqual(rankDutyCoordinators(roster, [request]).map(person => person.id), ["b", "a"]);
+  assert.equal(summarizeStaffWorkload(roster, [request]).unassigned, 1);
+  assert.deepEqual(rankDutyCoordinators(roster, [cancelBloodRequest(request)]).map(person => person.id), ["a", "b"]);
+  assert.deepEqual(rankDutyCoordinators(setStaffAvailability(roster, "b", "unavailable"), [request]).map(person => person.id), ["a"]);
+});

@@ -41,10 +41,19 @@ test("PostgreSQL notification outbox persists history, retries and recoverable l
   try {
     const migration = fs.readFileSync(path.join(__dirname, "001_notification_outbox.sql"), "utf8");
     await pool.query(migration);
+    const eventMigration = fs.readFileSync(path.join(__dirname, "002_notification_events_outbox.sql"), "utf8");
+    await pool.query(eventMigration);
 
     const deliveredPlan = makePlan();
-    assert.deepEqual(await registerNotification(pool, deliveredPlan), { duplicate: false });
+    const registration = await registerNotification(pool, deliveredPlan);
+    assert.equal(registration.duplicate, false);
+    assert.equal(typeof registration.eventId, "string");
     assert.deepEqual(await registerNotification(pool, deliveredPlan), { duplicate: true });
+    const eventCount = await pool.query(
+      "SELECT count(*) AS n FROM healthcare.notification_events_outbox WHERE idempotency_key = $1",
+      [deliveredPlan.idempotencyKey]
+    );
+    assert.equal(Number(eventCount.rows[0].n), 1);
 
     const conflictingPlan = planNotification(createMessage({
       id: deliveredPlan.messageId,
@@ -54,6 +63,15 @@ test("PostgreSQL notification outbox persists history, retries and recoverable l
     }), "push", { push: true });
     assert.equal(conflictingPlan.idempotencyKey, deliveredPlan.idempotencyKey);
     await assert.rejects(registerNotification(pool, conflictingPlan), /conflicting notification key/i);
+
+    const rollbackPlan = makePlan();
+    await pool.query("CREATE OR REPLACE FUNCTION healthcare.reject_notification_event_insert() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''synthetic event outbox failure''; END;'");
+    await pool.query("CREATE TRIGGER reject_notification_event_insert BEFORE INSERT ON healthcare.notification_events_outbox FOR EACH ROW EXECUTE FUNCTION healthcare.reject_notification_event_insert()");
+    await assert.rejects(registerNotification(pool, rollbackPlan), /synthetic event outbox failure/);
+    const rolledBack = await pool.query("SELECT count(*) AS n FROM healthcare.notification_outbox WHERE idempotency_key = $1", [rollbackPlan.idempotencyKey]);
+    assert.equal(Number(rolledBack.rows[0].n), 0);
+    await pool.query("DROP TRIGGER reject_notification_event_insert ON healthcare.notification_events_outbox");
+    await pool.query("DROP FUNCTION healthcare.reject_notification_event_insert()");
 
     const sent = { id: "receipt-sent-" + randomUUID(), state: "sent", at: at(1000), attempt: 1 };
     const delivered = { id: "receipt-delivered-" + randomUUID(), state: "delivered", at: at(2000), attempt: 1 };
@@ -136,7 +154,10 @@ test("PostgreSQL notification outbox persists history, retries and recoverable l
       oldestQueuedAt: null
     });
   } finally {
+    await pool.query("DROP TRIGGER IF EXISTS reject_notification_event_insert ON healthcare.notification_events_outbox").catch(() => {});
+    await pool.query("DROP FUNCTION IF EXISTS healthcare.reject_notification_event_insert()").catch(() => {});
     if (ids.length) {
+      await pool.query("DELETE FROM healthcare.notification_events_outbox WHERE idempotency_key = ANY($1::text[])", [ids]);
       await pool.query("DELETE FROM healthcare.notification_receipts WHERE idempotency_key = ANY($1::text[])", [ids]);
       await pool.query("DELETE FROM healthcare.notification_outbox WHERE idempotency_key = ANY($1::text[])", [ids]);
     }

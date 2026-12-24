@@ -273,3 +273,17 @@ The PostgreSQL integration test uses a disposable PostgreSQL 16 service in GitHu
 The adapter also exposes a read-only outbox summary for queued, sent, delivered, failed and cancelled records, the number currently claimable, and the oldest queued timestamp. These counters are intended as a future observability input; no Grafana dashboard or production alert is configured.
 
 This persistence experiment does not replace the planned Kafka event backbone. It contains no Kafka producer or consumer. Future healthcare event publication must happen only after the corresponding PostgreSQL transaction commits, with idempotent consumers and no route from healthcare events into emergency dispatch.
+
+
+## Healthcare event publication through Kafka
+
+New notification registration writes two records in the same PostgreSQL transaction: the notification plan and a synthetic event in `notification_events_outbox`. If either insert fails, neither record commits. Re-registering the same idempotency key does not create a second event.
+
+The event publisher claims one event with a short database lease and a unique per-claim token, commits that claim, and then publishes to the dedicated `healthcare.notifications` topic. It marks the event published only after Kafka acknowledges the send. If the broker accepts a message but the acknowledgement is lost, the event remains pending and can be sent again after its lease expires. Delivery is therefore at least once, not exactly once; downstream consumers must deduplicate by the stable event ID and reject conflicting content.
+
+The event envelope contains a schema version, stable event ID, event type, timestamp, simulation marker, and limited notification routing metadata. It does not include patient notes, clinical details, uploaded documents, or blood-slip contents. The topic is separate from Emergency Core topics. This publisher does not create incidents, issue dispatch commands, or call notification providers.
+
+The disposable PostgreSQL and Kafka integration test checks transactional event creation, idempotent registration, acknowledgement-loss redelivery, stable event identity, publication-state recovery, and protection against a stale publisher completing a newer lease even when both attempts use the same worker ID. This remains a synthetic integration experiment, not a live notification service or approval for patient data.
+
+
+The matching consumer adapter validates the exact event envelope and rejects unknown fields, invalid UTF-8, oversized payloads, unsupported topics, mismatched Kafka keys, and invalid routing metadata. It stores accepted events in a separate inbox keyed by stable event ID and commits the Kafka offset only after the database transaction succeeds. A repeated event with identical content is acknowledged without creating another inbox row; a conflicting payload for the same event ID is rejected without advancing the offset. The consumer is an isolated persistence adapter only—it does not trigger notification delivery, clinical decisions, incident creation, or dispatch.

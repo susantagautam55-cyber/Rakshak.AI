@@ -15,7 +15,7 @@ function hasExactKeys(value, expected) {
 
 function decodeEvent({ topic, partition, message }) {
   if (topic !== "healthcare.notifications") throw new TypeError("Unexpected healthcare event topic");
-  if (!Number.isSafeInteger(partition) || partition < 0) throw new TypeError("Invalid Kafka partition");
+  if (!Number.isSafeInteger(partition) || partition < 0 || partition > 2147483647) throw new TypeError("Invalid Kafka partition");
   if (!message || !Buffer.isBuffer(message.value) || !Buffer.isBuffer(message.key)) {
     throw new TypeError("Kafka message key and value buffers required");
   }

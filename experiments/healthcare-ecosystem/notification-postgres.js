@@ -1,5 +1,6 @@
 "use strict";
 
+const { createHash } = require("node:crypto");
 const {
   registerPlan,
   applyReceipt,
@@ -72,7 +73,30 @@ async function registerNotification(pool, plan) {
        RETURNING idempotency_key`,
       [plan.idempotencyKey, plan.messageId, plan.recipientId, plan.channel, plan.priority, plan.template]
     );
-    if (inserted.rowCount) return { duplicate: false };
+    if (inserted.rowCount) {
+      const eventId = createHash("sha256").update(plan.idempotencyKey).digest("hex");
+      const payload = {
+        schemaVersion: 1,
+        eventId,
+        eventType: "healthcare.notification.queued",
+        occurredAt: new Date().toISOString(),
+        isSimulated: true,
+        data: {
+          messageId: plan.messageId,
+          recipientId: plan.recipientId,
+          channel: plan.channel,
+          priority: plan.priority,
+          template: plan.template
+        }
+      };
+      await client.query(
+        `INSERT INTO healthcare.notification_events_outbox
+          (event_id, idempotency_key, event_type, topic, payload, is_simulated)
+         VALUES ($1, $2, $3, $4, $5::jsonb, true)`,
+        [eventId, plan.idempotencyKey, payload.eventType, "healthcare.notifications", JSON.stringify(payload)]
+      );
+      return { duplicate: false, eventId };
+    }
 
     const existing = await client.query(
       "SELECT * FROM healthcare.notification_outbox WHERE idempotency_key = $1 FOR UPDATE",

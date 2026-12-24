@@ -40,3 +40,25 @@ result, and follow-up owner. Keep the original evidence with the review.
 This record does not authorize live deployment, patient data, emergency
 dispatch or external integrations. Use only disposable services and
 synthetic fixtures during any approved review.
+
+## Evidence entry template
+
+Copy this section for each approved synthetic review run. Leave fields blank
+until the session takes place. A CI result may be linked as automated evidence
+only; it does not replace an independent faculty-supervised run.
+
+- Review item and run identifier:
+- Exact commit SHA:
+- Date and reviewer:
+- Approved scope and fixture version:
+- Environment and service versions:
+- Commands and configuration (omit secrets):
+- Expected result:
+- Observed result:
+- Evidence location or CI run link:
+- Status (not run, passed, failed or blocked):
+- Limitations and follow-up owner:
+
+For repeated runs, retain each result separately and note any differences.
+Do not include real patient data, credentials or live service endpoints in
+this record. Keep research decisions separate from automated check results.

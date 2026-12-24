@@ -34,9 +34,6 @@ function sequence(runs) {
     }
   }
 
-  const order = (a, b) => a.fromRun < b.fromRun ? -1 : a.fromRun > b.fromRun ? 1 :
-    a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-  transitions.sort(order);
   const counts = { regression: 0, recovery: 0, other: 0 };
   for (const transition of transitions) counts[transition.category]++;
 

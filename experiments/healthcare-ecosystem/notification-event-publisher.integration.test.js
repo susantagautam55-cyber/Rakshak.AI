@@ -35,6 +35,7 @@ test("healthcare notification events publish through a recoverable Kafka outbox"
   let consumerConnected = false;
   let producerConnected = false;
   let adminConnected = false;
+  let messageTimer;
 
   try {
     await pool.query(fs.readFileSync(path.join(__dirname, "001_notification_outbox.sql"), "utf8"));
@@ -83,7 +84,7 @@ test("healthcare notification events publish through a recoverable Kafka outbox"
       rejectMessages = reject;
     });
     const matchingMessages = [];
-    const timer = setTimeout(() => rejectMessages(new Error("Timed out waiting for Kafka redelivery")), 45000);
+    messageTimer = setTimeout(() => rejectMessages(new Error("Timed out waiting for Kafka redelivery")), 45000);
     consumer.run({
       autoCommit: false,
       eachMessage: async ({ message: kafkaMessage }) => {
@@ -124,7 +125,8 @@ test("healthcare notification events publish through a recoverable Kafka outbox"
     });
 
     const messages = await received;
-    clearTimeout(timer);
+    clearTimeout(messageTimer);
+    messageTimer = null;
     assert.equal(messages.length, 2);
     assert.deepEqual(messages[0], messages[1]);
     assert.equal(messages[0].isSimulated, true);
@@ -138,6 +140,7 @@ test("healthcare notification events publish through a recoverable Kafka outbox"
     assert.equal(completed.rows[0].lease_owner, null);
     assert.equal(completed.rows[0].lease_expires_at, null);
   } finally {
+    if (messageTimer) clearTimeout(messageTimer);
     if (consumerConnected) await consumer.disconnect();
     if (producerConnected) await producer.disconnect();
     if (adminConnected) await admin.disconnect();

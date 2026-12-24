@@ -123,3 +123,19 @@ integration workflow tests storage, offset acknowledgement, consumer restart,
 and decided-item redelivery against disposable services. These checks do not
 cover every broker/database outage or independently controlled failure point.
 Treat each CI workflow as evidence only for the commands and services it runs.
+
+## Consumer reliability follow-up
+
+The subsequent synthetic storage work adds bounded message validation to the
+candidate, review and durable raw consumers, and shared idempotent shutdown.
+The raw consumer commits its input offset only after the ledger and outbox
+transaction succeeds. The outbox can publish duplicates after a crash; see
+[delivery semantics](storage/README.md#synthetic-outbox-delivery-semantics).
+
+[Consumer recovery boundaries](storage/CONSUMER-RECOVERY.md) describe the
+current stop-on-error behavior and proposed operator recovery. Bounded retries,
+durable quarantine, authorization and automatic replay are not implemented.
+
+The passing disposable CI workflows for these changes are not a substitute
+for the deferred independent failure injection and faculty review above.
+The review record must remain unverified until that work is actually run.

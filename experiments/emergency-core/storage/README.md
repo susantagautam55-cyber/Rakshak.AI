@@ -112,3 +112,11 @@ node storage/review-cli.js get 1 > review-detail.json
 ```
 
 Use an existing ID for the detail export. The list contains summary fields; the detail export includes the payload and any recorded decision. The viewer reads the selected file locally and does not connect to the database or Kafka. It cannot change decisions. It rejects invalid or duplicate records, limits exports to 2 MB and 1,000 reviews, and displays data as text. Use synthetic data only. Do not publish exported files or use this viewer for real patient information.
+
+## Synthetic outbox delivery semantics
+
+The outbox publisher selects a pending row in a database transaction, sends it to Kafka with all-replica acknowledgements requested, then marks the row published and commits. A later stage for the same event remains pending until earlier stages have been marked published. Other events may progress independently.
+
+Delivery is at least once, not exactly once. If Kafka accepts a message but the acknowledgement is lost, or the process stops before the database commit, the row can be sent again. A database rollback cannot undo a Kafka send. The event ID remains the message key across retries; consumers must handle duplicates and reject conflicting content for the same event ID. A key alone does not deduplicate messages.
+
+The disposable broker/database integration test covers acknowledgement loss, a publisher process killed after sending, retry of pending rows, and duplicate candidate consumption without a second incident-history entry. These checks do not establish exactly-once delivery or prove recovery from every outage. The test is synthetic only; operational recovery and independent failure injection remain deferred.

@@ -8,8 +8,8 @@ CREATE TABLE IF NOT EXISTS healthcare.notification_events_outbox (
   topic text NOT NULL CHECK (topic = 'healthcare.notifications'),
   payload jsonb NOT NULL
     CHECK (COALESCE(payload->>'isSimulated' = 'true', false))
-    CHECK (payload->>'eventId' = event_id)
-    CHECK (payload->>'eventType' = event_type),
+    CHECK (COALESCE(payload->>'eventId' = event_id, false))
+    CHECK (COALESCE(payload->>'eventType' = event_type, false)),
   is_simulated boolean NOT NULL DEFAULT true CHECK (is_simulated = true),
   publish_attempts integer NOT NULL DEFAULT 0 CHECK (publish_attempts >= 0),
   created_at timestamptz NOT NULL DEFAULT now(),

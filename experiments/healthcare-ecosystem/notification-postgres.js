@@ -93,7 +93,8 @@ async function registerNotification(pool, plan) {
 async function recordNotificationReceipt(pool, key, receipt) {
   return inTransaction(pool, async client => {
     const record = await lockNotification(client, key);
-    const result = applyReceipt([record], key, receipt);
+    const normalizedReceipt = { ...receipt, at: new Date(receipt.at).toISOString() };
+    const result = applyReceipt([record], key, normalizedReceipt);
     if (result.duplicate) return { duplicate: true };
 
     await client.query(
@@ -154,8 +155,8 @@ async function claimPendingNotifications(pool, workerId, limit = 20, leaseMs = 3
        WHERE delivery_state = 'queued'
          AND (lease_expires_at IS NULL OR lease_expires_at <= now())
        ORDER BY created_at, idempotency_key
-       FOR UPDATE SKIP LOCKED
        LIMIT $1
+       FOR UPDATE SKIP LOCKED
      )
      UPDATE healthcare.notification_outbox AS item
      SET lease_owner = $2,

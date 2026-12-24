@@ -217,7 +217,7 @@ test("healthcare notification events publish through a recoverable Kafka outbox"
     );
     assert.equal(Number(concurrentInbox.rows[0].n), 1);
 
-    const completed = await pool.query(`SELECT published_at, lease_owner, lease_token, lease_expires_at FROM healthcare.notification_events_outbox WHERE event_id = $1`,
+    const completed = await pool.query(
       "SELECT published_at, lease_owner, lease_token, lease_expires_at FROM healthcare.notification_events_outbox WHERE event_id = $1",
       [registered.eventId]
     );

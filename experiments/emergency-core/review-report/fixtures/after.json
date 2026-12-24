@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "synthetic": true,
+  "id": "synthetic-after",
+  "items": [
+    {
+      "id": "worker restart",
+      "status": "passed",
+      "observed": "Synthetic example only"
+    },
+    {
+      "id": "consumer restart",
+      "status": "blocked",
+      "blocker": "Disposable broker unavailable"
+    },
+    {
+      "id": "concurrent writes",
+      "status": "not run"
+    }
+  ]
+}

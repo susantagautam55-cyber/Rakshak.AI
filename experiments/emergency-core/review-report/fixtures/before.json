@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "synthetic": true,
+  "id": "synthetic-before",
+  "items": [
+    {
+      "id": "worker restart",
+      "status": "not run"
+    },
+    {
+      "id": "consumer restart",
+      "status": "blocked",
+      "blocker": "Disposable broker unavailable"
+    },
+    {
+      "id": "partial publication",
+      "status": "failed",
+      "expected": "Repeatable output",
+      "observed": "Unexpected duplicate"
+    }
+  ]
+}

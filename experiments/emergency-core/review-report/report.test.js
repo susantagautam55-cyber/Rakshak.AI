@@ -44,3 +44,34 @@ test('CLI reports errors with a nonzero exit code', () => {
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /Usage:/);
 });
+
+test('comparison preserves changes to evidence even when status stays the same', () => {
+  const first = { version: 1, synthetic: true, id: 'first', items: [
+    { id: 'restart', status: 'blocked', blocker: 'Broker unavailable' }
+  ] };
+  const second = { version: 1, synthetic: true, id: 'second', items: [
+    { id: 'restart', status: 'blocked', blocker: 'Database unavailable' }
+  ] };
+  const result = compare(first, second);
+  assert.match(result, /restart: changed/);
+  assert.match(result, /Broker unavailable/);
+  assert.match(result, /Database unavailable/);
+});
+
+test('empty runs have zero counts and do not imply a pass', () => {
+  const report = summarize({ version: 1, synthetic: true, id: 'empty', items: [] });
+  assert.match(report, /passed=0/);
+  assert.match(report, /not run=0/);
+});
+
+test('CLI compares files without modifying them', () => {
+  const fs = require('node:fs');
+  const cli = path.join(__dirname, 'cli.js');
+  const first = path.join(__dirname, 'fixtures/before.json');
+  const second = path.join(__dirname, 'fixtures/after.json');
+  const original = [fs.readFileSync(first, 'utf8'), fs.readFileSync(second, 'utf8')];
+  const result = spawnSync(process.execPath, [cli, 'compare', first, second], { encoding: 'utf8' });
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /worker restart: changed/);
+  assert.deepEqual([fs.readFileSync(first, 'utf8'), fs.readFileSync(second, 'utf8')], original);
+});

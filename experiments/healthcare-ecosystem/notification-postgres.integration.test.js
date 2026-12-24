@@ -65,7 +65,7 @@ test("PostgreSQL notification outbox persists history, retries and recoverable l
     await assert.rejects(registerNotification(pool, conflictingPlan), /conflicting notification key/i);
 
     const rollbackPlan = makePlan();
-    await pool.query("CREATE OR REPLACE FUNCTION healthcare.reject_notification_event_insert() RETURNS trigger LANGUAGE plpgsql AS $ BEGIN RAISE EXCEPTION 'synthetic event outbox failure'; END; $");
+    await pool.query("CREATE OR REPLACE FUNCTION healthcare.reject_notification_event_insert() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''synthetic event outbox failure''; END;'");
     await pool.query("CREATE TRIGGER reject_notification_event_insert BEFORE INSERT ON healthcare.notification_events_outbox FOR EACH ROW EXECUTE FUNCTION healthcare.reject_notification_event_insert()");
     await assert.rejects(registerNotification(pool, rollbackPlan), /synthetic event outbox failure/);
     const rolledBack = await pool.query("SELECT count(*) AS n FROM healthcare.notification_outbox WHERE idempotency_key = $1", [rollbackPlan.idempotencyKey]);

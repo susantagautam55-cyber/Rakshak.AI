@@ -1,0 +1,30 @@
+# Synthetic review reporting
+
+This local, read-only utility summarizes manually prepared synthetic review
+records. It does not connect to Kafka, PostgreSQL or external services. It
+does not read the existing viewer export format; that format is different.
+The examples are fictional, not completed review evidence.
+
+From the emergency-core directory:
+
+```sh
+node review-report/cli.js summary review-report/fixtures/before.json
+node review-report/cli.js compare review-report/fixtures/before.json review-report/fixtures/after.json
+node --test review-report/report.test.js
+```
+
+A version 1 record has `version: 1`, `synthetic: true`, a unique run `id`,
+and an `items` array. Each item has a unique `id` and a status of
+`not run`, `passed`, `failed` or `blocked`. Optional text fields are
+`expected`, `observed` and `blocker`. See the fixtures for examples.
+The CLI accepts files up to 2 MB and up to 1,000 items per run. Invalid
+records return a nonzero exit code. Input files are never modified.
+
+Comparison reports added, removed, changed and unchanged items. Missing
+items are not treated as passed. The utility does not verify the truth of
+a recorded outcome or establish reviewer approval. Keep the official
+review record and source evidence separately.
+
+Use synthetic data only. Do not enter patient information, credentials or
+live endpoints. Independent faculty review remains deferred. This tool
+does not authorize deployment, notification or dispatch.

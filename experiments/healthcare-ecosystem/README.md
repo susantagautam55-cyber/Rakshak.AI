@@ -258,3 +258,14 @@ assignment. Regression cases are written but have not been executed.
 The workload selector is a separate helper. The current blood preview uses its two fixed coordinator roles, not the workload selector. The helper does not establish clinical priority or staffing capacity. All preview state is local to the browser.
 
 Phase 1 is a source-level simulation milestone. Regression cases are written, but runtime verification remains deferred. Do not treat this handoff as a passing test report or approval for a live pilot.
+
+
+## Durable notification outbox experiment
+
+The PostgreSQL notification outbox is a separate synthetic-only persistence experiment. Apply `001_notification_outbox.sql` to a disposable PostgreSQL database before using `notification-postgres.js`.
+
+The adapter persists notification plans and provider-receipt history in one transaction, enforces idempotency keys, records retry attempts, and supports cancellation. Pending work can be claimed with a short lease. Claims use row locking with `SKIP LOCKED`, so concurrent workers do not receive the same unexpired lease. Expired leases become claimable after a worker stops, allowing a later process to recover queued work.
+
+A claim is only a database reservation. This module does not send push notifications, SMS, voice calls, or in-app messages. It does not connect to a provider, schedule an emergency response, or authorize dispatch. All rows are constrained to synthetic records. The stored fields are routing identifiers and delivery metadata, not patient records or clinical content.
+
+The PostgreSQL integration test uses a disposable PostgreSQL 16 service in GitHub Actions. It checks idempotent registration, conflicting keys, receipt history, duplicate receipt handling, retry limits, stale-attempt rejection, concurrent claims, expired-lease recovery and cancellation. A passing synthetic test does not establish live delivery reliability or readiness for patient data.

@@ -1,0 +1,149 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const test = require("node:test");
+const fs = require("node:fs");
+const path = require("node:path");
+const { randomUUID } = require("node:crypto");
+const { createMessage } = require("./message-contract");
+const { planNotification } = require("./notification-plan");
+const { registerNotification } = require("./notification-postgres");
+const { publishNext } = require("./notification-event-publisher");
+
+test("healthcare notification events publish through a recoverable Kafka outbox", {
+  skip: !process.env.TEST_DATABASE_URL || !process.env.TEST_KAFKA_BROKERS,
+  timeout: 120000
+}, async () => {
+  const { Pool } = require("pg");
+  const { Kafka } = require("kafkajs");
+  const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+  const kafka = new Kafka({
+    clientId: "synthetic-healthcare-event-test",
+    brokers: process.env.TEST_KAFKA_BROKERS.split(",")
+  });
+  const admin = kafka.admin();
+  const producer = kafka.producer();
+  const consumer = kafka.consumer({ groupId: "synthetic-healthcare-" + randomUUID() });
+  const messageId = "healthcare-event-" + randomUUID();
+  const message = createMessage({
+    id: messageId,
+    type: "blood.request",
+    recipientId: "synthetic-coordinator",
+    createdAt: "2026-12-24T00:00:00.000Z"
+  });
+  const plan = planNotification(message, "push", { push: true });
+  let consumerConnected = false;
+  let producerConnected = false;
+  let adminConnected = false;
+
+  try {
+    await pool.query(fs.readFileSync(path.join(__dirname, "001_notification_outbox.sql"), "utf8"));
+    await pool.query(fs.readFileSync(path.join(__dirname, "002_notification_events_outbox.sql"), "utf8"));
+    await pool.query("DELETE FROM healthcare.notification_events_outbox WHERE idempotency_key = $1", [plan.idempotencyKey]);
+    await pool.query("DELETE FROM healthcare.notification_receipts WHERE idempotency_key = $1", [plan.idempotencyKey]);
+    await pool.query("DELETE FROM healthcare.notification_outbox WHERE idempotency_key = $1", [plan.idempotencyKey]);
+
+    const registered = await registerNotification(pool, plan);
+    assert.equal(registered.duplicate, false);
+    assert.equal(typeof registered.eventId, "string");
+    assert.deepEqual(await registerNotification(pool, plan), { duplicate: true });
+
+    const stored = await pool.query(
+      "SELECT event_id, event_type, topic, payload, is_simulated FROM healthcare.notification_events_outbox WHERE idempotency_key = $1",
+      [plan.idempotencyKey]
+    );
+    assert.equal(stored.rowCount, 1);
+    assert.equal(stored.rows[0].event_id, registered.eventId);
+    assert.equal(stored.rows[0].event_type, "healthcare.notification.queued");
+    assert.equal(stored.rows[0].topic, "healthcare.notifications");
+    assert.equal(stored.rows[0].is_simulated, true);
+    assert.deepEqual(Object.keys(stored.rows[0].payload).sort(), [
+      "data", "eventId", "eventType", "isSimulated", "occurredAt", "schemaVersion"
+    ]);
+    assert.deepEqual(Object.keys(stored.rows[0].payload.data).sort(), [
+      "channel", "messageId", "priority", "recipientId", "template"
+    ]);
+
+    await admin.connect();
+    adminConnected = true;
+    await admin.createTopics({
+      waitForLeaders: true,
+      topics: [{ topic: "healthcare.notifications", numPartitions: 1, replicationFactor: 1 }]
+    });
+    await producer.connect();
+    producerConnected = true;
+    await consumer.connect();
+    consumerConnected = true;
+    await consumer.subscribe({ topic: "healthcare.notifications", fromBeginning: true });
+
+    let resolveMessages;
+    let rejectMessages;
+    const received = new Promise((resolve, reject) => {
+      resolveMessages = resolve;
+      rejectMessages = reject;
+    });
+    const matchingMessages = [];
+    const timer = setTimeout(() => rejectMessages(new Error("Timed out waiting for Kafka redelivery")), 45000);
+    consumer.run({
+      autoCommit: false,
+      eachMessage: async ({ message: kafkaMessage }) => {
+        if (kafkaMessage.key?.toString() !== registered.eventId) return;
+        matchingMessages.push(JSON.parse(kafkaMessage.value.toString("utf8")));
+        if (matchingMessages.length === 2) resolveMessages(matchingMessages);
+      }
+    }).catch(rejectMessages);
+
+    const acknowledgementLost = {
+      send: async request => {
+        await producer.send(request);
+        throw new Error("Simulated Kafka acknowledgement loss");
+      }
+    };
+    await assert.rejects(
+      publishNext(pool, acknowledgementLost, "healthcare-worker-a", 30000),
+      /acknowledgement loss/
+    );
+    const pending = await pool.query(
+      "SELECT published_at, lease_owner, publish_attempts FROM healthcare.notification_events_outbox WHERE event_id = $1",
+      [registered.eventId]
+    );
+    assert.equal(pending.rows[0].published_at, null);
+    assert.equal(pending.rows[0].lease_owner, "healthcare-worker-a");
+    assert.equal(Number(pending.rows[0].publish_attempts), 1);
+
+    await pool.query(
+      "UPDATE healthcare.notification_events_outbox SET lease_expires_at = now() - interval '1 second' WHERE event_id = $1",
+      [registered.eventId]
+    );
+    const published = await publishNext(pool, producer, "healthcare-worker-b", 30000);
+    assert.deepEqual(published, {
+      eventId: registered.eventId,
+      eventType: "healthcare.notification.queued",
+      topic: "healthcare.notifications",
+      publishAttempt: 2
+    });
+
+    const messages = await received;
+    clearTimeout(timer);
+    assert.equal(messages.length, 2);
+    assert.deepEqual(messages[0], messages[1]);
+    assert.equal(messages[0].isSimulated, true);
+    assert.equal(messages[0].eventId, registered.eventId);
+
+    const completed = await pool.query(
+      "SELECT published_at, lease_owner, lease_expires_at FROM healthcare.notification_events_outbox WHERE event_id = $1",
+      [registered.eventId]
+    );
+    assert.ok(completed.rows[0].published_at);
+    assert.equal(completed.rows[0].lease_owner, null);
+    assert.equal(completed.rows[0].lease_expires_at, null);
+  } finally {
+    if (consumerConnected) await consumer.disconnect();
+    if (producerConnected) await producer.disconnect();
+    if (adminConnected) await admin.disconnect();
+    await pool.query("DELETE FROM healthcare.notification_events_outbox WHERE idempotency_key = $1", [plan.idempotencyKey]).catch(() => {});
+    await pool.query("DELETE FROM healthcare.notification_receipts WHERE idempotency_key = $1", [plan.idempotencyKey]).catch(() => {});
+    await pool.query("DELETE FROM healthcare.notification_outbox WHERE idempotency_key = $1", [plan.idempotencyKey]).catch(() => {});
+    await pool.end();
+  }
+});

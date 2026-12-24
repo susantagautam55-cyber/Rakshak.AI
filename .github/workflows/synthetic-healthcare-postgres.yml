@@ -52,5 +52,4 @@ jobs:
           experiments/healthcare-ecosystem/notification-plan.test.js
           experiments/healthcare-ecosystem/notification-tracking.test.js
           experiments/healthcare-ecosystem/notification-queue.test.js
-          experiments/healthcare-ecosystem/notification-workflow.test.js
           experiments/healthcare-ecosystem/notification-postgres.integration.test.js

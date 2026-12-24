@@ -13,7 +13,8 @@ const {
   retryNotificationInStore,
   cancelNotificationInStore,
   claimPendingNotifications,
-  getNotificationHistory
+  getNotificationHistory,
+  getNotificationOutboxSummary
 } = require("./notification-postgres");
 
 test("PostgreSQL notification outbox persists history, retries and recoverable leases", {
@@ -124,6 +125,16 @@ test("PostgreSQL notification outbox persists history, retries and recoverable l
     await assert.rejects(claimPendingNotifications(pool, "", 10, 30000), /worker id required/i);
     await assert.rejects(claimPendingNotifications(pool, "worker", 101, 30000), /claim limit/i);
     await assert.rejects(claimPendingNotifications(pool, "worker", 10, 999), /lease/i);
+
+    assert.deepEqual(await getNotificationOutboxSummary(pool), {
+      queued: 0,
+      sent: 1,
+      delivered: 1,
+      failed: 1,
+      cancelled: 1,
+      claimable: 0,
+      oldestQueuedAt: null
+    });
   } finally {
     if (ids.length) {
       await pool.query("DELETE FROM healthcare.notification_receipts WHERE idempotency_key = ANY($1::text[])", [ids]);

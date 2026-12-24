@@ -139,3 +139,9 @@ durable quarantine, authorization and automatic replay are not implemented.
 The passing disposable CI workflows for these changes are not a substitute
 for the deferred independent failure injection and faculty review above.
 The review record must remain unverified until that work is actually run.
+
+## Evidence worksheet
+
+Use the [synthetic evidence template](SYNTHETIC_EVIDENCE_TEMPLATE.md) to
+record run identity, observed results and comparisons when review resumes.
+The worksheet is not a completed verification record.

@@ -51,7 +51,7 @@ test("PostgreSQL notification outbox persists history, retries and recoverable l
       recipientId: deliveredPlan.recipientId,
       createdAt: "2026-12-24T00:00:00.000Z"
     }), "push", { push: true });
-    assert.throws(() => assert.equal(conflictingPlan.idempotencyKey, deliveredPlan.idempotencyKey));
+    assert.equal(conflictingPlan.idempotencyKey, deliveredPlan.idempotencyKey);
     await assert.rejects(registerNotification(pool, conflictingPlan), /conflicting notification key/i);
 
     const sent = { id: "receipt-sent-" + randomUUID(), state: "sent", at: at(1000), attempt: 1 };

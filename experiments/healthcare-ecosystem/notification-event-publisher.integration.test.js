@@ -38,6 +38,7 @@ test("healthcare notification events publish through a recoverable Kafka outbox"
   let adminConnected = false;
   let messageTimer;
   let registeredEventId;
+  let racePlan;
 
   try {
     await pool.query(fs.readFileSync(path.join(__dirname, "001_notification_outbox.sql"), "utf8"));
@@ -116,11 +117,12 @@ test("healthcare notification events publish through a recoverable Kafka outbox"
       /acknowledgement loss/
     );
     const pending = await pool.query(
-      "SELECT published_at, lease_owner, publish_attempts FROM healthcare.notification_events_outbox WHERE event_id = $1",
+      "SELECT published_at, lease_owner, lease_token, publish_attempts FROM healthcare.notification_events_outbox WHERE event_id = $1",
       [registered.eventId]
     );
     assert.equal(pending.rows[0].published_at, null);
     assert.equal(pending.rows[0].lease_owner, "healthcare-worker-a");
+    assert.equal(typeof pending.rows[0].lease_token, "string");
     assert.equal(Number(pending.rows[0].publish_attempts), 1);
 
     await pool.query(
@@ -178,12 +180,51 @@ test("healthcare notification events publish through a recoverable Kafka outbox"
     }), /unexpected healthcare event fields/i);
 
     const completed = await pool.query(
-      "SELECT published_at, lease_owner, lease_expires_at FROM healthcare.notification_events_outbox WHERE event_id = $1",
+      "SELECT published_at, lease_owner, lease_token, lease_expires_at FROM healthcare.notification_events_outbox WHERE event_id = $1",
       [registered.eventId]
     );
     assert.ok(completed.rows[0].published_at);
     assert.equal(completed.rows[0].lease_owner, null);
+    assert.equal(completed.rows[0].lease_token, null);
     assert.equal(completed.rows[0].lease_expires_at, null);
+    racePlan = planNotification(createMessage({
+      id: "healthcare-lease-race-" + randomUUID(),
+      type: "blood.request",
+      recipientId: "synthetic-coordinator",
+      createdAt: "2026-12-24T00:00:00.000Z"
+    }), "push", { push: true });
+    await registerNotification(pool, racePlan);
+    let startStaleSend;
+    let finishStaleSend;
+    const staleSendStarted = new Promise(resolve => { startStaleSend = resolve; });
+    const staleSendGate = new Promise(resolve => { finishStaleSend = resolve; });
+    const stalePublisher = publishNext(pool, {
+      send: async () => {
+        startStaleSend();
+        await staleSendGate;
+      }
+    }, "same-worker-id", 30000);
+    await staleSendStarted;
+    const staleLease = await pool.query(
+      "SELECT lease_token FROM healthcare.notification_events_outbox WHERE idempotency_key = $1",
+      [racePlan.idempotencyKey]
+    );
+    await pool.query(
+      "UPDATE healthcare.notification_events_outbox SET lease_expires_at = now() - interval '1 second' WHERE idempotency_key = $1",
+      [racePlan.idempotencyKey]
+    );
+    const replacement = await publishNext(pool, producer, "same-worker-id", 30000);
+    assert.equal(replacement.eventId, staleLease.rows[0].lease_token ? replacement.eventId : null);
+    finishStaleSend();
+    await assert.rejects(stalePublisher, /event lease lost/i);
+    const replacementState = await pool.query(
+      "SELECT published_at, lease_owner, lease_token, publish_attempts FROM healthcare.notification_events_outbox WHERE idempotency_key = $1",
+      [racePlan.idempotencyKey]
+    );
+    assert.ok(replacementState.rows[0].published_at);
+    assert.equal(replacementState.rows[0].lease_owner, null);
+    assert.equal(replacementState.rows[0].lease_token, null);
+    assert.equal(Number(replacementState.rows[0].publish_attempts), 2);
   } finally {
     if (messageTimer) clearTimeout(messageTimer);
     if (consumerConnected) await consumer.disconnect();
@@ -193,6 +234,10 @@ test("healthcare notification events publish through a recoverable Kafka outbox"
     await pool.query("DELETE FROM healthcare.notification_events_outbox WHERE idempotency_key = $1", [plan.idempotencyKey]).catch(() => {});
     await pool.query("DELETE FROM healthcare.notification_receipts WHERE idempotency_key = $1", [plan.idempotencyKey]).catch(() => {});
     await pool.query("DELETE FROM healthcare.notification_outbox WHERE idempotency_key = $1", [plan.idempotencyKey]).catch(() => {});
+    if (racePlan) {
+      await pool.query("DELETE FROM healthcare.notification_events_outbox WHERE idempotency_key = $1", [racePlan.idempotencyKey]).catch(() => {});
+      await pool.query("DELETE FROM healthcare.notification_outbox WHERE idempotency_key = $1", [racePlan.idempotencyKey]).catch(() => {});
+    }
     await pool.end();
   }
 });

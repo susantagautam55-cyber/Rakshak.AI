@@ -21,9 +21,10 @@ test('reports adjacent regressions, recoveries and other changes', () => {
       { id: 'd', status: 'not run' }
     ])
   ]);
-  assert.deepEqual(result.counts, { regression: 1, recovery: 3, other: 0 });
+  assert.deepEqual(result.counts, { regression: 1, recovery: 2, other: 1 });
   assert.equal(result.transitions.length, 4);
   assert.equal(result.transitions.find(item => item.id === 'a').category, 'regression');
+  assert.equal(result.transitions.find(item => item.id === 'd').category, 'other');
 });
 
 test('does not infer transitions when an item is absent from either adjacent run', () => {

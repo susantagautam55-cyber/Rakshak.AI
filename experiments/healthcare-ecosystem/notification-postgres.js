@@ -182,7 +182,34 @@ async function claimPendingNotifications(pool, workerId, limit = 20, leaseMs = 3
   }));
 }
 
-async function getNotificationHistory(pool, key) {
+async function getNotificationOutboxSummary(pool) {
+  const result = await pool.query(
+    `SELECT
+       count(*) FILTER (WHERE delivery_state = 'queued') AS queued,
+       count(*) FILTER (WHERE delivery_state = 'sent') AS sent,
+       count(*) FILTER (WHERE delivery_state = 'delivered') AS delivered,
+       count(*) FILTER (WHERE delivery_state = 'failed') AS failed,
+       count(*) FILTER (WHERE delivery_state = 'cancelled') AS cancelled,
+       count(*) FILTER (
+         WHERE delivery_state = 'queued'
+           AND (lease_expires_at IS NULL OR lease_expires_at <= now())
+       ) AS claimable,
+       min(created_at) FILTER (WHERE delivery_state = 'queued') AS oldest_queued_at
+     FROM healthcare.notification_outbox`
+  );
+  const row = result.rows[0];
+  return {
+    queued: Number(row.queued),
+    sent: Number(row.sent),
+    delivered: Number(row.delivered),
+    failed: Number(row.failed),
+    cancelled: Number(row.cancelled),
+    claimable: Number(row.claimable),
+    oldestQueuedAt: row.oldest_queued_at ? new Date(row.oldest_queued_at).toISOString() : null
+  };
+}
+
+async function getNotificationHistory(pool) {
   const record = await pool.query(
     "SELECT * FROM healthcare.notification_outbox WHERE idempotency_key = $1",
     [key]
@@ -201,5 +228,6 @@ module.exports = {
   retryNotificationInStore,
   cancelNotificationInStore,
   claimPendingNotifications,
-  getNotificationHistory
+  getNotificationHistory,
+  getNotificationOutboxSummary
 };

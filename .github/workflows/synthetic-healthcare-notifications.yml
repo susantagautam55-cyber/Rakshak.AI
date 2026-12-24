@@ -1,0 +1,29 @@
+name: Synthetic healthcare notifications
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  notifications:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Test notification planning, delivery and escalation
+        run: >-
+          node --test
+          experiments/healthcare-ecosystem/notification-plan.test.js
+          experiments/healthcare-ecosystem/notification-tracking.test.js
+          experiments/healthcare-ecosystem/notification-queue.test.js
+          experiments/healthcare-ecosystem/notification-workflow.test.js

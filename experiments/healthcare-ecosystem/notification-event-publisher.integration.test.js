@@ -206,15 +206,21 @@ test("healthcare notification events publish through a recoverable Kafka outbox"
     }, "same-worker-id", 30000);
     await staleSendStarted;
     const staleLease = await pool.query(
-      "SELECT lease_token FROM healthcare.notification_events_outbox WHERE idempotency_key = $1",
+      "SELECT event_id, lease_token FROM healthcare.notification_events_outbox WHERE idempotency_key = $1",
       [racePlan.idempotencyKey]
     );
     await pool.query(
       "UPDATE healthcare.notification_events_outbox SET lease_expires_at = now() - interval '1 second' WHERE idempotency_key = $1",
       [racePlan.idempotencyKey]
     );
+    assert.equal(typeof staleLease.rows[0].lease_token, "string");
     const replacement = await publishNext(pool, producer, "same-worker-id", 30000);
-    assert.equal(replacement.eventId, staleLease.rows[0].lease_token ? replacement.eventId : null);
+    assert.deepEqual(replacement, {
+      eventId: staleLease.rows[0].event_id,
+      eventType: "healthcare.notification.queued",
+      topic: "healthcare.notifications",
+      publishAttempt: 2
+    });
     finishStaleSend();
     await assert.rejects(stalePublisher, /event lease lost/i);
     const replacementState = await pool.query(

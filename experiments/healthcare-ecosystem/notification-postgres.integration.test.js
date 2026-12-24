@@ -126,6 +126,7 @@ test("PostgreSQL notification outbox persists history, retries and recoverable l
     await assert.rejects(claimPendingNotifications(pool, "worker", 10, 999), /lease/i);
   } finally {
     if (ids.length) {
+      await pool.query("DELETE FROM healthcare.notification_receipts WHERE idempotency_key = ANY($1::text[])", [ids]);
       await pool.query("DELETE FROM healthcare.notification_outbox WHERE idempotency_key = ANY($1::text[])", [ids]);
     }
     await pool.end();

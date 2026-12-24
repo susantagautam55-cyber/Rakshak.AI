@@ -209,7 +209,7 @@ async function getNotificationOutboxSummary(pool) {
   };
 }
 
-async function getNotificationHistory(pool) {
+async function getNotificationHistory(pool, key) {
   const record = await pool.query(
     "SELECT * FROM healthcare.notification_outbox WHERE idempotency_key = $1",
     [key]

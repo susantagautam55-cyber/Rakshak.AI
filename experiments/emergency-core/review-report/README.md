@@ -10,7 +10,10 @@ From the emergency-core directory:
 ```sh
 node review-report/cli.js summary review-report/fixtures/before.json
 node review-report/cli.js compare review-report/fixtures/before.json review-report/fixtures/after.json
+node review-report/sequence-cli.js review-report/fixtures/before.json review-report/fixtures/after.json
 node --test review-report/report.test.js
+node --test review-report/sequence.test.js
+node --test review-report/sequence-cli.test.js
 ```
 
 A version 1 record has `version: 1`, `synthetic: true`, a unique run `id`,
@@ -21,9 +24,15 @@ The CLI accepts files up to 2 MB and up to 1,000 items per run. Invalid
 records return a nonzero exit code. Input files are never modified.
 
 Comparison reports added, removed, changed and unchanged items. Missing
-items are not treated as passed. The utility does not verify the truth of
-a recorded outcome or establish reviewer approval. Keep the official
-review record and source evidence separately.
+items are not treated as passed. The sequence report compares items only
+between adjacent files, using the supplied file order. It labels transitions
+from passed to failed or blocked as regressions, and transitions from failed,
+blocked or not run to passed as recoveries. Missing items do not create
+transitions. See [SEQUENCE.md](SEQUENCE.md) for the full rules.
+
+The utility does not verify the truth of a recorded outcome or establish
+reviewer approval. Keep the official review record and source evidence
+separately.
 
 Use synthetic data only. Do not enter patient information, credentials or
 live endpoints. Independent faculty review remains deferred. This tool

@@ -9,6 +9,7 @@ const { createMessage } = require("./message-contract");
 const { planNotification } = require("./notification-plan");
 const { registerNotification } = require("./notification-postgres");
 const { publishNext } = require("./notification-event-publisher");
+const { consumeNotificationEvent } = require("./notification-event-consumer");
 
 test("healthcare notification events publish through a recoverable Kafka outbox", {
   skip: !process.env.TEST_DATABASE_URL || !process.env.TEST_KAFKA_BROKERS,
@@ -36,10 +37,12 @@ test("healthcare notification events publish through a recoverable Kafka outbox"
   let producerConnected = false;
   let adminConnected = false;
   let messageTimer;
+  let registeredEventId;
 
   try {
     await pool.query(fs.readFileSync(path.join(__dirname, "001_notification_outbox.sql"), "utf8"));
     await pool.query(fs.readFileSync(path.join(__dirname, "002_notification_events_outbox.sql"), "utf8"));
+    await pool.query(fs.readFileSync(path.join(__dirname, "003_notification_event_inbox.sql"), "utf8"));
     await pool.query("DELETE FROM healthcare.notification_events_outbox WHERE idempotency_key = $1", [plan.idempotencyKey]);
     await pool.query("DELETE FROM healthcare.notification_receipts WHERE idempotency_key = $1", [plan.idempotencyKey]);
     await pool.query("DELETE FROM healthcare.notification_outbox WHERE idempotency_key = $1", [plan.idempotencyKey]);
@@ -47,6 +50,7 @@ test("healthcare notification events publish through a recoverable Kafka outbox"
     const registered = await registerNotification(pool, plan);
     assert.equal(registered.duplicate, false);
     assert.equal(typeof registered.eventId, "string");
+    registeredEventId = registered.eventId;
     assert.deepEqual(await registerNotification(pool, plan), { duplicate: true });
 
     const stored = await pool.query(
@@ -87,9 +91,16 @@ test("healthcare notification events publish through a recoverable Kafka outbox"
     messageTimer = setTimeout(() => rejectMessages(new Error("Timed out waiting for Kafka redelivery")), 45000);
     consumer.run({
       autoCommit: false,
-      eachMessage: async ({ message: kafkaMessage }) => {
+      eachMessage: async ({ topic, partition, message: kafkaMessage }) => {
         if (kafkaMessage.key?.toString() !== registered.eventId) return;
-        matchingMessages.push(JSON.parse(kafkaMessage.value.toString("utf8")));
+        const result = await consumeNotificationEvent({
+          pool,
+          topic,
+          partition,
+          message: kafkaMessage,
+          commitOffsets: offsets => consumer.commitOffsets(offsets)
+        });
+        matchingMessages.push({ result, payload: JSON.parse(kafkaMessage.value.toString("utf8")) });
         if (matchingMessages.length === 2) resolveMessages(matchingMessages);
       }
     }).catch(rejectMessages);
@@ -128,9 +139,43 @@ test("healthcare notification events publish through a recoverable Kafka outbox"
     clearTimeout(messageTimer);
     messageTimer = null;
     assert.equal(messages.length, 2);
-    assert.deepEqual(messages[0], messages[1]);
-    assert.equal(messages[0].isSimulated, true);
-    assert.equal(messages[0].eventId, registered.eventId);
+    assert.equal(messages[0].result.duplicate, false);
+    assert.equal(messages[1].result.duplicate, true);
+    assert.deepEqual(messages[0].payload, messages[1].payload);
+    assert.equal(messages[0].payload.isSimulated, true);
+    assert.equal(messages[0].payload.eventId, registered.eventId);
+
+    const inbox = await pool.query("SELECT count(*) AS n FROM healthcare.notification_event_inbox WHERE event_id = $1", [registered.eventId]);
+    assert.equal(Number(inbox.rows[0].n), 1);
+
+    const replayMessage = { key: Buffer.from(registered.eventId), value: Buffer.from(JSON.stringify(messages[0].payload)), offset: "25" };
+    await assert.rejects(consumeNotificationEvent({
+      pool, topic: "healthcare.notifications", partition: 0, message: replayMessage,
+      commitOffsets: async () => { throw new Error("Simulated offset commit failure"); }
+    }), /offset commit failure/);
+    const retriedOffsets = [];
+    const replay = await consumeNotificationEvent({
+      pool, topic: "healthcare.notifications", partition: 0, message: replayMessage,
+      commitOffsets: async offsets => retriedOffsets.push(offsets)
+    });
+    assert.deepEqual(replay, { duplicate: true, eventId: registered.eventId });
+    assert.deepEqual(retriedOffsets, [[{ topic: "healthcare.notifications", partition: 0, offset: "26" }]]);
+
+    const conflictingPayload = { ...messages[0].payload, occurredAt: "2026-12-25T00:00:00.000Z" };
+    let conflictAcknowledged = false;
+    await assert.rejects(consumeNotificationEvent({
+      pool, topic: "healthcare.notifications", partition: 0,
+      message: { key: Buffer.from(registered.eventId), value: Buffer.from(JSON.stringify(conflictingPayload)), offset: "26" },
+      commitOffsets: async () => { conflictAcknowledged = true; }
+    }), /conflicting healthcare event ID/i);
+    assert.equal(conflictAcknowledged, false);
+
+    const unexpectedPayload = { ...messages[0].payload, data: { ...messages[0].payload.data, patientNotes: "must not be accepted" } };
+    await assert.rejects(consumeNotificationEvent({
+      pool, topic: "healthcare.notifications", partition: 0,
+      message: { key: Buffer.from(registered.eventId), value: Buffer.from(JSON.stringify(unexpectedPayload)), offset: "27" },
+      commitOffsets: async () => { throw new Error("Invalid event was acknowledged"); }
+    }), /unexpected healthcare event fields/i);
 
     const completed = await pool.query(
       "SELECT published_at, lease_owner, lease_expires_at FROM healthcare.notification_events_outbox WHERE event_id = $1",
@@ -144,6 +189,7 @@ test("healthcare notification events publish through a recoverable Kafka outbox"
     if (consumerConnected) await consumer.disconnect();
     if (producerConnected) await producer.disconnect();
     if (adminConnected) await admin.disconnect();
+    if (registeredEventId) await pool.query("DELETE FROM healthcare.notification_event_inbox WHERE event_id = $1", [registeredEventId]).catch(() => {});
     await pool.query("DELETE FROM healthcare.notification_events_outbox WHERE idempotency_key = $1", [plan.idempotencyKey]).catch(() => {});
     await pool.query("DELETE FROM healthcare.notification_receipts WHERE idempotency_key = $1", [plan.idempotencyKey]).catch(() => {});
     await pool.query("DELETE FROM healthcare.notification_outbox WHERE idempotency_key = $1", [plan.idempotencyKey]).catch(() => {});

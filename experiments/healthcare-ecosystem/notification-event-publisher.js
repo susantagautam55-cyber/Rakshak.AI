@@ -1,5 +1,7 @@
 "use strict";
 
+const { randomUUID } = require("node:crypto");
+
 async function publishNext(pool, producer, workerId, leaseMs = 30000) {
   if (!producer || typeof producer.send !== "function") throw new TypeError("Kafka producer required");
   if (typeof workerId !== "string" || !workerId.trim()) throw new TypeError("Worker ID required");
@@ -7,6 +9,7 @@ async function publishNext(pool, producer, workerId, leaseMs = 30000) {
     throw new RangeError("Lease must be between 1000 and 300000 milliseconds");
   }
 
+  const leaseToken = randomUUID();
   const claimed = await pool.query(
     `WITH candidate AS (
        SELECT event_id
@@ -19,13 +22,14 @@ async function publishNext(pool, producer, workerId, leaseMs = 30000) {
      )
      UPDATE healthcare.notification_events_outbox AS item
      SET lease_owner = $1,
-         lease_expires_at = now() + ($2::bigint * interval '1 millisecond'),
+         lease_token = $2,
+         lease_expires_at = now() + ($3::bigint * interval '1 millisecond'),
          publish_attempts = publish_attempts + 1
      FROM candidate
      WHERE item.event_id = candidate.event_id
      RETURNING item.event_id, item.event_type, item.topic, item.payload,
                item.publish_attempts, item.lease_expires_at`,
-    [workerId, leaseMs]
+    [workerId, leaseToken, leaseMs]
   );
   if (!claimed.rowCount) return null;
 
@@ -41,10 +45,10 @@ async function publishNext(pool, producer, workerId, leaseMs = 30000) {
 
   const completed = await pool.query(
     `UPDATE healthcare.notification_events_outbox
-     SET published_at = now(), lease_owner = NULL, lease_expires_at = NULL
-     WHERE event_id = $1 AND lease_owner = $2
+     SET published_at = now(), lease_owner = NULL, lease_token = NULL, lease_expires_at = NULL
+     WHERE event_id = $1 AND lease_token = $2
        AND published_at IS NULL AND lease_expires_at > now()`,
-    [event.event_id, workerId]
+    [event.event_id, leaseToken]
   );
   if (completed.rowCount !== 1) throw new Error("Event lease lost after Kafka acknowledgement");
 

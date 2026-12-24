@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const fs = require("node:fs");
 const path = require("node:path");
-const { randomUUID } = require("node:crypto");
+const { createHash, randomUUID } = require("node:crypto");
 const { createMessage } = require("./message-contract");
 const { planNotification } = require("./notification-plan");
 const { registerNotification } = require("./notification-postgres");
@@ -39,6 +39,7 @@ test("healthcare notification events publish through a recoverable Kafka outbox"
   let messageTimer;
   let registeredEventId;
   let racePlan;
+  let concurrentEventId;
 
   try {
     await pool.query(fs.readFileSync(path.join(__dirname, "001_notification_outbox.sql"), "utf8"));
@@ -179,7 +180,44 @@ test("healthcare notification events publish through a recoverable Kafka outbox"
       commitOffsets: async () => { throw new Error("Invalid event was acknowledged"); }
     }), /unexpected healthcare event fields/i);
 
-    const completed = await pool.query(
+    concurrentEventId = createHash("sha256").update("synthetic-concurrent-healthcare-event").digest("hex");
+    const concurrentPayload = {
+      schemaVersion: 1,
+      eventId: concurrentEventId,
+      eventType: "healthcare.notification.queued",
+      occurredAt: "2026-12-24T00:00:00.000Z",
+      isSimulated: true,
+      data: {
+        messageId: "synthetic-concurrent-message",
+        recipientId: "synthetic-coordinator",
+        channel: "push",
+        priority: "urgent",
+        template: "blood.request"
+      }
+    };
+    const concurrentOffsets = [];
+    const concurrentResults = await Promise.all(["50", "51"].map(offset =>
+      consumeNotificationEvent({
+        pool,
+        topic: "healthcare.notifications",
+        partition: 1,
+        message: {
+          key: Buffer.from(concurrentEventId),
+          value: Buffer.from(JSON.stringify(concurrentPayload)),
+          offset
+        },
+        commitOffsets: async offsets => concurrentOffsets.push(offsets)
+      })
+    ));
+    assert.deepEqual(concurrentResults.map(result => result.duplicate).sort(), [false, true]);
+    assert.equal(concurrentOffsets.length, 2);
+    const concurrentInbox = await pool.query(
+      "SELECT count(*) AS n FROM healthcare.notification_event_inbox WHERE event_id = $1",
+      [concurrentEventId]
+    );
+    assert.equal(Number(concurrentInbox.rows[0].n), 1);
+
+    const completed = await pool.query(`SELECT published_at, lease_owner, lease_token, lease_expires_at FROM healthcare.notification_events_outbox WHERE event_id = $1`,
       "SELECT published_at, lease_owner, lease_token, lease_expires_at FROM healthcare.notification_events_outbox WHERE event_id = $1",
       [registered.eventId]
     );
@@ -237,6 +275,7 @@ test("healthcare notification events publish through a recoverable Kafka outbox"
     if (producerConnected) await producer.disconnect();
     if (adminConnected) await admin.disconnect();
     if (registeredEventId) await pool.query("DELETE FROM healthcare.notification_event_inbox WHERE event_id = $1", [registeredEventId]).catch(() => {});
+    if (concurrentEventId) await pool.query("DELETE FROM healthcare.notification_event_inbox WHERE event_id = $1", [concurrentEventId]).catch(() => {});
     await pool.query("DELETE FROM healthcare.notification_events_outbox WHERE idempotency_key = $1", [plan.idempotencyKey]).catch(() => {});
     await pool.query("DELETE FROM healthcare.notification_receipts WHERE idempotency_key = $1", [plan.idempotencyKey]).catch(() => {});
     await pool.query("DELETE FROM healthcare.notification_outbox WHERE idempotency_key = $1", [plan.idempotencyKey]).catch(() => {});

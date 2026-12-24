@@ -31,9 +31,10 @@ For a disposable local environment only, install the optional driver with `npm i
 
 The candidate mapping and failure-before-acknowledgement boundary have unit tests. The consumer requires Kafka Buffer values, rejects payloads over 256 KiB and invalid UTF-8, and validates partition and offset bounds before decoding or storage access. The optional broker/database integration test simulates a lost acknowledgement after a database commit and checks redelivery after consumer restart. Run it only with disposable services; see `.github/workflows/synthetic-kafka-postgres.yml`. No external actions are performed.
 
+The durable raw consumer applies the same Kafka boundary checks: Buffer-only values, a 256 KiB payload limit, strict UTF-8 decoding, and validated partition/offset values before JSON parsing or database access. It requires an offset acknowledgement handler and commits the Kafka offset only after the event ledger and outbox transaction succeeds. Unit tests cover malformed metadata, invalid payloads and database failure without acknowledgement. The broker integration test remains responsible for end-to-end persistence and redelivery.
+
 All three optional Kafka consumer processes now share an idempotent shutdown helper. Concurrent signal/error cleanup requests wait for the same cleanup operation, and closing the database pool is attempted even if broker disconnect fails. Startup checks prevent the process from subscribing or starting its message loop after a shutdown signal has been received. Unit tests cover concurrent calls and cleanup failures.
 
-Both optional consumer processes now share an idempotent shutdown helper. Concurrent signal/error cleanup requests wait for the same cleanup operation, and closing the database pool is attempted even if broker disconnect fails. Startup checks prevent the process from subscribing or starting its message loop after a shutdown signal has been received. Unit tests cover concurrent calls and cleanup failures.
 
 ## Synthetic review queue
 

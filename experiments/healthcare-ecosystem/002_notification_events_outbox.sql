@@ -15,9 +15,11 @@ CREATE TABLE IF NOT EXISTS healthcare.notification_events_outbox (
   created_at timestamptz NOT NULL DEFAULT now(),
   published_at timestamptz,
   lease_owner text,
+  lease_token text,
   lease_expires_at timestamptz,
   CHECK ((lease_owner IS NULL) = (lease_expires_at IS NULL)),
-  CHECK (published_at IS NULL OR (lease_owner IS NULL AND lease_expires_at IS NULL))
+  CHECK ((lease_owner IS NULL) = (lease_token IS NULL)),
+  CHECK (published_at IS NULL OR (lease_owner IS NULL AND lease_token IS NULL AND lease_expires_at IS NULL))
 );
 
 CREATE INDEX IF NOT EXISTS notification_events_outbox_pending_idx

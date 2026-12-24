@@ -28,3 +28,17 @@ observations across runs, not unique issues or the latest state. Use the
 comparison utility to examine changes between two runs. This module does not
 read files, contact services, verify evidence, or authorize deployment.
 Use fictional data only. Independent review remains deferred.
+
+## Command line
+
+From the emergency-core directory:
+
+```sh
+node review-report/rollup-cli.js review-report/fixtures/before.json review-report/fixtures/after.json
+node --test review-report/rollup-cli.test.js
+```
+
+The command reads at most 100 files, each at most 2 MB. It prints a
+summary and attention list without changing inputs. Invalid inputs return
+a nonzero exit code. A successful command means the records were parsed,
+not that the review passed.

@@ -269,3 +269,7 @@ The adapter persists notification plans and provider-receipt history in one tran
 A claim is only a database reservation. This module does not send push notifications, SMS, voice calls, or in-app messages. It does not connect to a provider, schedule an emergency response, or authorize dispatch. All rows are constrained to synthetic records. The stored fields are routing identifiers and delivery metadata, not patient records or clinical content.
 
 The PostgreSQL integration test uses a disposable PostgreSQL 16 service in GitHub Actions. It checks idempotent registration, conflicting keys, receipt history, duplicate receipt handling, retry limits, stale-attempt rejection, concurrent claims, expired-lease recovery and cancellation. A passing synthetic test does not establish live delivery reliability or readiness for patient data.
+
+The adapter also exposes a read-only outbox summary for queued, sent, delivered, failed and cancelled records, the number currently claimable, and the oldest queued timestamp. These counters are intended as a future observability input; no Grafana dashboard or production alert is configured.
+
+This persistence experiment does not replace the planned Kafka event backbone. It contains no Kafka producer or consumer. Future healthcare event publication must happen only after the corresponding PostgreSQL transaction commits, with idempotent consumers and no route from healthcare events into emergency dispatch.

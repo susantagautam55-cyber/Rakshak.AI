@@ -83,6 +83,10 @@
     <p id="attentionStatus" role="status"></p>
     <p id="messageStatus" role="status"></p>
     <p id="queueStatus" role="status"></p>
+    <h3>Simulated notification details</h3>
+    <label>Delivery state <select id="notificationState"><option value="all">All</option><option value="queued">Queued</option><option value="sent">Sent</option><option value="delivered">Delivered</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option></select></label>
+    <p id="notificationCount" role="status"></p>
+    <ul id="notificationList"></ul>
     <h3>Request history</h3>
     <ol id="history"></ol>
   </section>
@@ -93,6 +97,7 @@
 <script src="../../healthcare-ecosystem/notification-tracking.js"></script>
 <script src="../../healthcare-ecosystem/notification-queue.js"></script>
 <script src="../../healthcare-ecosystem/staff-roster.js"></script>
+<script src="../../healthcare-ecosystem/preview-notification-view.js"></script>
 <script src="./js/blood-coordination.js"></script>
 </body>
 </html>

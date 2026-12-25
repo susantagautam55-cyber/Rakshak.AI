@@ -354,3 +354,7 @@ The browser client builds read-only queue and detail requests for the proposed p
 ## Preview router (batch 118)
 
 The preview router registers read-only notification list and detail handlers on an injected router, using an injected PostgreSQL query pool. Mounting it at /preview/coordinator matches the browser client's default paths. This factory does not start a server or connect the browser UI. It is for synthetic local experiments only; the existing preview remains independent.
+
+## Optional backend mount (batch 119)
+
+The backend exports an Express app. A local test harness can call app.locals.mountSyntheticCoordinatorPreview(pool) before starting the app. This mounts the synthetic read-only routes at /preview/coordinator. The pool must be supplied by the harness; the normal server does not open a database or enable these routes automatically. The browser client still needs a same-origin host and UI integration. Do not use real patient data in this experiment.

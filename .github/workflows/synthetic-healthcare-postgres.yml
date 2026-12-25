@@ -63,6 +63,7 @@ jobs:
           experiments/healthcare-ecosystem/notification-tracking.test.js
           experiments/healthcare-ecosystem/notification-queue.test.js
           experiments/healthcare-ecosystem/notification-event-consumer.test.js
+          experiments/healthcare-ecosystem/notification-lifecycle-events.test.js
           experiments/healthcare-ecosystem/notification-postgres.integration.test.js
 
       - name: Test healthcare Kafka event publication and recovery

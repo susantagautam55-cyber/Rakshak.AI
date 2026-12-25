@@ -6,6 +6,7 @@ on:
       - 'experiments/healthcare-ecosystem/coordinator-read-adapter*'
       - 'experiments/healthcare-ecosystem/coordinator-read-handlers*'
       - 'experiments/healthcare-ecosystem/coordinator-browser-client*'
+      - 'experiments/healthcare-ecosystem/coordinator-preview-router*'
       - '.github/workflows/healthcare-coordinator-read-service.yml'
 jobs:
   read-service:
@@ -15,4 +16,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test experiments/healthcare-ecosystem/coordinator-read-service.test.js experiments/healthcare-ecosystem/coordinator-read-adapter.test.js experiments/healthcare-ecosystem/coordinator-read-handlers.test.js experiments/healthcare-ecosystem/coordinator-browser-client.test.js
+      - run: node --test experiments/healthcare-ecosystem/coordinator-read-service.test.js experiments/healthcare-ecosystem/coordinator-read-adapter.test.js experiments/healthcare-ecosystem/coordinator-read-handlers.test.js experiments/healthcare-ecosystem/coordinator-browser-client.test.js experiments/healthcare-ecosystem/coordinator-preview-router.test.js

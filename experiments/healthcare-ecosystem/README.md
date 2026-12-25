@@ -338,3 +338,7 @@ The existing blood coordination preview now lists its in-memory simulated notifi
 ## Coordinator read service (batch 113)
 
 `coordinator-read-service.js` exposes the existing synthetic PostgreSQL queue and detail reads through an injected query pool. It does not expose an HTTP endpoint or connect the browser preview to the database. Queue cursors remain non-snapshot. Unit tests cover delegation and invalid input before queries.
+
+## Coordinator read adapter (batch 115)
+
+The read adapter wraps the coordinator read service for a future integration. Queue pages retain the existing cursor and filter contract. Detail results explicitly distinguish a missing notification from a found one; database failures still propagate. It is not an HTTP endpoint and does not connect the browser, send notifications, or use real patient data.

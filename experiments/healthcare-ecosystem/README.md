@@ -334,3 +334,7 @@ This is a backend experiment, not a connected dashboard or live notification ser
 ## Preview notification details (batch 112)
 
 The existing blood coordination preview now lists its in-memory simulated notifications and filters them by delivery state. This view is not connected to the PostgreSQL coordinator queue or Kafka. Reset clears the preview; no real notifications are sent. The backend queue remains a separate experiment.
+
+## Coordinator read service (batch 113)
+
+`coordinator-read-service.js` exposes the existing synthetic PostgreSQL queue and detail reads through an injected query pool. It does not expose an HTTP endpoint or connect the browser preview to the database. Queue cursors remain non-snapshot. Unit tests cover delegation and invalid input before queries.

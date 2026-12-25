@@ -55,6 +55,15 @@
     <p>Requests needing attention appear first. Select one to work on it.</p>
     <p>Simulated request status only. Acknowledgment does not confirm blood availability.</p>
   </section>
+  <section>
+    <h2>Backend notification preview</h2>
+    <p>Optional synthetic, read-only queue. Requires the local preview backend on the same origin. This is separate from the in-page simulation.</p>
+    <button id="loadBackendQueue" type="button">Load backend queue</button>
+    <button id="nextBackendQueue" type="button" disabled>Next page</button>
+    <p id="backendQueueStatus" role="status"></p>
+    <ul id="backendQueueList"></ul>
+    <p id="backendQueueDetail" role="status"></p>
+  </section>
   <section id="staff" hidden>
     <h2>Coordinator queue</h2>
     <p id="staffStatus" role="status"></p>
@@ -98,6 +107,8 @@
 <script src="../../healthcare-ecosystem/notification-queue.js"></script>
 <script src="../../healthcare-ecosystem/staff-roster.js"></script>
 <script src="../../healthcare-ecosystem/preview-notification-view.js"></script>
+<script src="../../healthcare-ecosystem/coordinator-browser-client.js"></script>
+<script src="./js/coordinator-backend-panel.js"></script>
 <script src="./js/blood-coordination.js"></script>
 </body>
 </html>

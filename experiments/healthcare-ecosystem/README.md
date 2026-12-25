@@ -287,3 +287,10 @@ The disposable PostgreSQL and Kafka integration test checks transactional event 
 
 
 The matching consumer adapter validates the exact event envelope and rejects unknown fields, invalid UTF-8, oversized payloads, unsupported topics, mismatched Kafka keys, and invalid routing metadata. It stores accepted events in a separate inbox keyed by stable event ID and commits the Kafka offset only after the database transaction succeeds. A repeated event with identical content is acknowledged without creating another inbox row; a conflicting payload for the same event ID is rejected without advancing the offset. The consumer is an isolated persistence adapter only—it does not trigger notification delivery, clinical decisions, incident creation, or dispatch.
+
+
+### Synthetic lifecycle event planning
+
+The lifecycle planner applies the existing receipt, retry and cancellation rules to a simulated notification record. It returns a stable event identity and routing-only metadata for sent, delivered, failed, retried and cancelled transitions. Duplicate receipts and repeated cancellation do not produce another event.
+
+This is a pure planning helper. It does not yet write lifecycle events to PostgreSQL, publish them to Kafka, or change the existing queued-event consumer contract. The next integration must commit each state change and its event together, and support ordered lifecycle events without changing the meaning of existing queued events. Coordinator acknowledgement and escalation are separate future work.

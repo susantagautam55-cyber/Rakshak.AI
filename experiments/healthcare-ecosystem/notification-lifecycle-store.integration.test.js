@@ -24,7 +24,7 @@ test("lifecycle changes and journal entries commit together", {
   const key = plan.idempotencyKey;
   const at = "2026-12-24T00:00:01.000Z";
   try {
-    for (const file of ["001_notification_outbox.sql", "002_notification_events_outbox.sql", "004_notification_lifecycle_journal.sql"]) {
+    for (const file of ["001_notification_outbox.sql", "002_notification_events_outbox.sql", "004_notification_lifecycle_journal.sql", "005_notification_lifecycle_publish.sql"]) {
       await pool.query(fs.readFileSync(path.join(__dirname, file), "utf8"));
     }
     await registerNotification(pool, plan);
@@ -43,6 +43,16 @@ test("lifecycle changes and journal entries commit together", {
       "healthcare.notification.cancelled", "healthcare.notification.failed", "healthcare.notification.retried"
     ]);
     assert.equal((await getNotificationHistory(pool, key)).deliveryState, "cancelled");
+    const { publishLifecycleNext } = require("./notification-lifecycle-publisher");
+    const sent = [];
+    const producer = { async send(message) { sent.push(message); } };
+    for (let i = 0; i < 3; i++) assert.ok(await publishLifecycleNext(pool, producer));
+    assert.equal(sent.length, 3);
+    assert.ok(sent.every(message => message.topic === "healthcare.notification.lifecycle"));
+    const published = await pool.query(
+      "SELECT count(*) AS n FROM healthcare.notification_lifecycle_journal WHERE idempotency_key = $1 AND published_at IS NOT NULL", [key]
+    );
+    assert.equal(Number(published.rows[0].n), 3);
   } finally {
     await pool.query("DELETE FROM healthcare.notification_lifecycle_journal WHERE idempotency_key = $1", [key]).catch(() => {});
     await pool.query("DELETE FROM healthcare.notification_events_outbox WHERE idempotency_key = $1", [key]);

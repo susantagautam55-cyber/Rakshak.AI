@@ -247,6 +247,8 @@ async function getNotificationHistory(pool, key) {
 }
 
 module.exports = {
+  inTransaction,
+  lockNotification,
   registerNotification,
   recordNotificationReceipt,
   retryNotificationInStore,

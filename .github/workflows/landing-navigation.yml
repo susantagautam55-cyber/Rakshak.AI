@@ -1,0 +1,17 @@
+name: Landing preview navigation
+on:
+  pull_request:
+    paths:
+      - 'experiments/accident-detection/frontend/index.html'
+      - 'experiments/accident-detection/frontend/care-portal.html'
+      - 'experiments/accident-detection/frontend/landing-navigation.test.js'
+      - '.github/workflows/landing-navigation.yml'
+jobs:
+  navigation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test experiments/accident-detection/frontend/landing-navigation.test.js

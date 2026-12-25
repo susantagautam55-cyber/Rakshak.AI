@@ -326,3 +326,7 @@ Unit tests cover validation and transaction ordering. A real Kafka-to-PostgreSQL
 The synthetic PostgreSQL read model in `coordinator-notification-view.js` returns the current delivery state, channel, priority, attempt count and recent lifecycle journal entries for one notification key. History is bounded to 1–100 entries (50 by default); the response reports how many older entries were omitted. Unknown keys return null.
 
 This is a backend experiment, not a connected dashboard or live notification service. Journal history describes notification lifecycle changes only; it does not establish coordinator acknowledgement, escalation, or actual contact. The existing blood coordination preview remains separate and in memory.
+
+## Coordinator notification queue (batch 111)
+
+`coordinator-notification-queue.js` lists synthetic outbox records in idempotency-key order, with an optional delivery-state filter and a page size of 1–100. Pass the returned nextCursor as after for the next page; null means no further page was observed. The cursor is not a snapshot: concurrent changes can affect later pages. This is a read-only notification queue, not a list of blood requests or coordinator acknowledgments. No live delivery or UI connection is enabled.

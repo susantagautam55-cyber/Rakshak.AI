@@ -308,3 +308,9 @@ The caller must supply the backup creation time when checking the backup timeout
 The lifecycle store locks the notification row and records receipt, retry or cancellation changes together with a journal event in one PostgreSQL transaction. Apply migrations 001 through 004 in order. Receipt replay and repeated cancellation do not add journal entries. Retries require the expected attempt number; stale requests are rejected rather than starting another attempt.
 
 The journal is not yet published to Kafka. The existing queued-event publisher and consumer only handle queued events. Lifecycle publication and consumption need a separate compatible contract before integration. These are synthetic experiments, not live provider delivery.
+
+### Lifecycle publisher (batch 107)
+
+Migration 005 adds publication leases to the synthetic lifecycle journal. The publisher sends one event at a time to `healthcare.notification.lifecycle` with a stable event ID and waits for broker acknowledgement before marking it published. Failed sends remain available after the lease expires. A crash after acknowledgement can cause duplicate publication, so consumers must deduplicate by event ID.
+
+The lifecycle topic is separate from the queued notification topic. A lifecycle consumer and real-broker integration test are still needed. The unit tests use a fake producer; the PostgreSQL integration test checks journal publication using that same fake. This is not live notification delivery.

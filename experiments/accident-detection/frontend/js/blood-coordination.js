@@ -81,6 +81,14 @@ function render() {
   element("overview").textContent = "Request: " + overview.status + " · Owner: " + (overview.ownerId || "Unassigned") + " · Attention: " + overview.attention.replaceAll("_", " ");
   const summary = queue.getDeliverySummary(notifications);
   element("queueStatus").textContent = "Simulated notification queue: " + Object.entries(summary).map(([state, count]) => state + ": " + count).join(" · ");
+  const notificationRows = globalThis.RakshakPreviewNotificationView.listPreviewNotifications(notifications, { state: element("notificationState").value });
+  element("notificationCount").textContent = notificationRows.length + " matching simulated notifications";
+  element("notificationList").replaceChildren();
+  for (const row of notificationRows) {
+    const item = document.createElement("li");
+    item.textContent = row.messageId + " · " + row.recipientId + " · " + row.channel + " · " + row.priority + " · " + row.deliveryState + " · Attempt " + row.attempt;
+    element("notificationList").appendChild(item);
+  }
   element("rosterStatus").textContent = rosterReady() ? "Two coordinators available for new requests." : "Insufficient on-duty staff. Use the existing manual process.";
   element("patient").hidden = !isPatient;
   element("staff").hidden = isPatient;
@@ -132,6 +140,7 @@ element("requestPicker").addEventListener("change", () => {
 });
 element("role").addEventListener("change", render);
 element("queueFilter").addEventListener("change", render);
+element("notificationState").addEventListener("change", render);
 element("primaryDuty").addEventListener("change", render);
 element("backupDuty").addEventListener("change", render);
 element("submit").addEventListener("click", () => {
@@ -231,6 +240,7 @@ element("reset").addEventListener("click", () => {
   clock = Date.parse("2026-01-01T09:00:00Z");
   element("role").value = "patient";
   element("queueFilter").value = "all";
+  element("notificationState").value = "all";
   element("primaryDuty").checked = true;
   element("backupDuty").checked = true;
   render();

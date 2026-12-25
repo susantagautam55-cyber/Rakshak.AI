@@ -358,3 +358,7 @@ The preview router registers read-only notification list and detail handlers on 
 ## Optional backend mount (batch 119)
 
 The backend exports an Express app. A local test harness can call app.locals.mountSyntheticCoordinatorPreview(pool) before starting the app. This mounts the synthetic read-only routes at /preview/coordinator. The pool must be supplied by the harness; the normal server does not open a database or enable these routes automatically. The browser client still needs a same-origin host and UI integration. Do not use real patient data in this experiment.
+
+## Backend queue panel (batch 120)
+
+The existing blood coordination page includes a separate, manually loaded, read-only backend queue panel. It uses the coordinator browser client and supports next-page navigation and notification detail. It does not change the in-page simulation or send notifications. The preview backend must be mounted with a synthetic query pool and served on the same origin as the page. The normal static preview alone cannot supply this API. The panel reports unavailable when the backend is not present. The frontend panel tests run with the backend simulation test command.

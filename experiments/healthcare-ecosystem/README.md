@@ -342,3 +342,7 @@ The existing blood coordination preview now lists its in-memory simulated notifi
 ## Coordinator read adapter (batch 115)
 
 The read adapter wraps the coordinator read service for a future integration. Queue pages retain the existing cursor and filter contract. Detail results explicitly distinguish a missing notification from a found one; database failures still propagate. It is not an HTTP endpoint and does not connect the browser, send notifications, or use real patient data.
+
+## Coordinator read handlers (batch 116)
+
+The transport handlers translate queue and detail requests into adapter calls. They accept bounded page/history limits and return a missing-record result for unknown keys. Read failures pass to the caller. These handlers are not mounted on a server; the browser still uses its independent in-memory preview. No live notification service is enabled.

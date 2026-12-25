@@ -314,3 +314,9 @@ The journal is not yet published to Kafka. The existing queued-event publisher a
 Migration 005 adds publication leases to the synthetic lifecycle journal. The publisher sends one event at a time to `healthcare.notification.lifecycle` with a stable event ID and waits for broker acknowledgement before marking it published. Failed sends remain available after the lease expires. A crash after acknowledgement can cause duplicate publication, so consumers must deduplicate by event ID.
 
 The lifecycle topic is separate from the queued notification topic. A lifecycle consumer and real-broker integration test are still needed. The unit tests use a fake producer; the PostgreSQL integration test checks journal publication using that same fake. This is not live notification delivery.
+
+### Lifecycle inbox (batch 108)
+
+Migration 006 creates a separate lifecycle inbox. The consumer validates the simulated event contract, stores each event once, and commits the Kafka offset only after the database transaction succeeds. Replays with identical payloads are accepted; conflicting payloads are rejected.
+
+Unit tests cover validation and transaction ordering. A real Kafka-to-PostgreSQL lifecycle integration test is still pending. This inbox records events only; it does not send notifications or update coordinator decisions.

@@ -294,3 +294,10 @@ The matching consumer adapter validates the exact event envelope and rejects unk
 The lifecycle planner applies the existing receipt, retry and cancellation rules to a simulated notification record. It returns a stable event identity and routing-only metadata for sent, delivered, failed, retried and cancelled transitions. Duplicate receipts and repeated cancellation do not produce another event.
 
 This is a pure planning helper. It does not yet write lifecycle events to PostgreSQL, publish them to Kafka, or change the existing queued-event consumer contract. The next integration must commit each state change and its event together, and support ordered lifecycle events without changing the meaning of existing queued events. Coordinator acknowledgement and escalation are separate future work.
+
+
+### Synthetic coordinator response planning
+
+The coordinator response planner evaluates acknowledgement and escalation using the existing message policy. For urgent blood requests it proposes a backup alert after four minutes without acknowledgement, and manual review after the backup timeout. Acknowledgement stops escalation.
+
+The caller must supply the backup creation time when checking the backup timeout. This helper only proposes actions: it does not persist acknowledgements, send alerts, authorize coordinators, or dispatch anything. Repeated checks may propose manual review again; durable action deduplication and transactional storage are still required.

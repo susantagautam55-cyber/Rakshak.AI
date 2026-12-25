@@ -76,3 +76,10 @@ jobs:
           TEST_KAFKA_BROKERS: localhost:9092
           NODE_PATH: ${{ runner.temp }}/healthcare-drivers/node_modules
         run: node --test experiments/healthcare-ecosystem/notification-event-publisher.integration.test.js
+
+      - name: Test lifecycle Kafka publication and redelivery
+        env:
+          TEST_DATABASE_URL: postgres://test:test@localhost:5432/synthetic_test
+          TEST_KAFKA_BROKERS: localhost:9092
+          NODE_PATH: ${{ runner.temp }}/healthcare-drivers/node_modules
+        run: node --test experiments/healthcare-ecosystem/notification-lifecycle-broker.integration.test.js

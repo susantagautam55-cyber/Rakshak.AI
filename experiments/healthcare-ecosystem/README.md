@@ -301,3 +301,10 @@ This is a pure planning helper. It does not yet write lifecycle events to Postgr
 The coordinator response planner evaluates acknowledgement and escalation using the existing message policy. For urgent blood requests it proposes a backup alert after four minutes without acknowledgement, and manual review after the backup timeout. Acknowledgement stops escalation.
 
 The caller must supply the backup creation time when checking the backup timeout. This helper only proposes actions: it does not persist acknowledgements, send alerts, authorize coordinators, or dispatch anything. Repeated checks may propose manual review again; durable action deduplication and transactional storage are still required.
+
+
+### Synthetic lifecycle journal (batch 106)
+
+The lifecycle store locks the notification row and records receipt, retry or cancellation changes together with a journal event in one PostgreSQL transaction. Apply migrations 001 through 004 in order. Receipt replay and repeated cancellation do not add journal entries. Retries require the expected attempt number; stale requests are rejected rather than starting another attempt.
+
+The journal is not yet published to Kafka. The existing queued-event publisher and consumer only handle queued events. Lifecycle publication and consumption need a separate compatible contract before integration. These are synthetic experiments, not live provider delivery.

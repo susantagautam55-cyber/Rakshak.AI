@@ -33,6 +33,12 @@ const GEMINI_GENERATION_CONFIG = {
   },
 };
 const app = express();
+
+app.locals.mountSyntheticCoordinatorPreview = (pool) => {
+  const { createCoordinatorPreviewRouter } = require("../../healthcare-ecosystem/coordinator-preview-router");
+  const router = createCoordinatorPreviewRouter(express.Router(), pool);
+  app.use("/preview/coordinator", router);
+};
 const logger = createLogger();
 const CORS_ALLOWED_ORIGINS = process.env.CORS_ALLOWED_ORIGINS === undefined
   ? DEFAULT_CORS_ALLOWED_ORIGINS

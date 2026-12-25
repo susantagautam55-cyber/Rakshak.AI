@@ -320,3 +320,9 @@ The lifecycle topic is separate from the queued notification topic. A lifecycle 
 Migration 006 creates a separate lifecycle inbox. The consumer validates the simulated event contract, stores each event once, and commits the Kafka offset only after the database transaction succeeds. Replays with identical payloads are accepted; conflicting payloads are rejected.
 
 Unit tests cover validation and transaction ordering. A real Kafka-to-PostgreSQL lifecycle integration test is still pending. This inbox records events only; it does not send notifications or update coordinator decisions.
+
+## Coordinator notification read model
+
+The synthetic PostgreSQL read model in `coordinator-notification-view.js` returns the current delivery state, channel, priority, attempt count and recent lifecycle journal entries for one notification key. History is bounded to 1–100 entries (50 by default); the response reports how many older entries were omitted. Unknown keys return null.
+
+This is a backend experiment, not a connected dashboard or live notification service. Journal history describes notification lifecycle changes only; it does not establish coordinator acknowledgement, escalation, or actual contact. The existing blood coordination preview remains separate and in memory.

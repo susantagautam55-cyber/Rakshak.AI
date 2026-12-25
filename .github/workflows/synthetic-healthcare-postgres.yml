@@ -69,6 +69,7 @@ jobs:
           experiments/healthcare-ecosystem/notification-lifecycle-store.integration.test.js
           experiments/healthcare-ecosystem/notification-lifecycle-publisher.test.js
           experiments/healthcare-ecosystem/notification-lifecycle-consumer.test.js
+          experiments/healthcare-ecosystem/coordinator-notification-view.integration.test.js
 
       - name: Test healthcare Kafka event publication and recovery
         env:

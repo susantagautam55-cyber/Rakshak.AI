@@ -350,3 +350,7 @@ The transport handlers translate queue and detail requests into adapter calls. T
 ## Coordinator browser client (batch 117)
 
 The browser client builds read-only queue and detail requests for the proposed preview routes. A fetch function is injected so the client can be tested without a running server. It distinguishes missing details from read failures and expects simulated responses. The routes are not mounted and the existing blood preview is not yet using this client.
+
+## Preview router (batch 118)
+
+The preview router registers read-only notification list and detail handlers on an injected router, using an injected PostgreSQL query pool. Mounting it at /preview/coordinator matches the browser client's default paths. This factory does not start a server or connect the browser UI. It is for synthetic local experiments only; the existing preview remains independent.

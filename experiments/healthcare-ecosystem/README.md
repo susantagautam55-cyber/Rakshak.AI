@@ -330,3 +330,7 @@ This is a backend experiment, not a connected dashboard or live notification ser
 ## Coordinator notification queue (batch 111)
 
 `coordinator-notification-queue.js` lists synthetic outbox records in idempotency-key order, with an optional delivery-state filter and a page size of 1–100. Pass the returned nextCursor as after for the next page; null means no further page was observed. The cursor is not a snapshot: concurrent changes can affect later pages. This is a read-only notification queue, not a list of blood requests or coordinator acknowledgments. No live delivery or UI connection is enabled.
+
+## Preview notification details (batch 112)
+
+The existing blood coordination preview now lists its in-memory simulated notifications and filters them by delivery state. This view is not connected to the PostgreSQL coordinator queue or Kafka. Reset clears the preview; no real notifications are sent. The backend queue remains a separate experiment.

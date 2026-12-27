@@ -18,6 +18,24 @@ test("blood escalation uses the urgent policy", () => {
   assert.throws(() => getEscalationStage(m, "invalid"));
 });
 
+test("channel consent must be an explicit own boolean value", () => {
+  const m = message();
+  const inherited = Object.create({ push: true });
+  assert.throws(() => planNotification(m, "push", inherited), /Plain channel consent/);
+  assert.throws(() => planNotification(m, "push", { push: "true" }), /explicit booleans/);
+  assert.throws(() => planNotification(m, "push", { push: true, unknown: false }), /Unknown consent channel/);
+
+  const symbolic = { push: true };
+  symbolic[Symbol("extra")] = true;
+  assert.throws(() => planNotification(m, "push", symbolic), /Unknown consent channel/);
+
+  const accessor = {};
+  Object.defineProperty(accessor, "push", { enumerable: true, get: () => true });
+  assert.throws(() => planNotification(m, "push", accessor), /explicit booleans/);
+  assert.throws(() => planNotification(m, "push", { push: false }), /Channel consent required/);
+  assert.equal(planNotification(m, "push", { push: true }).channel, "push");
+});
+
 test("notification plans require channel consent and do not contain clinical details", () => {
   const m = message();
   assert.throws(() => planNotification(m, "voice", {}));

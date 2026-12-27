@@ -82,6 +82,28 @@ function assertBloodRequest(request) {
   if (request.fallbackOutcome !== undefined && !["contacted", "unreachable"].includes(request.fallbackOutcome)) {
     throw new TypeError("Invalid manual fallback outcome");
   }
+  if (request.handoverReviewRequired !== undefined && typeof request.handoverReviewRequired !== "boolean") {
+    throw new TypeError("Invalid handover review state");
+  }
+  if (request.handoverExpiredAt !== undefined && request.handoverExpiredAt !== null && !validTimestamp(request.handoverExpiredAt)) {
+    throw new TypeError("Invalid handover expiry time");
+  }
+  if (request.handoverReviewRequired === true && (!request.ownerId || !validTimestamp(request.handoverExpiredAt))) {
+    throw new TypeError("Handover review requires an owner and expiry time");
+  }
+  const reviewFields = [request.handoverReviewedAt, request.handoverReviewedBy, request.handoverReviewNote];
+  const reviewFieldCount = reviewFields.filter(value => value !== undefined && value !== null).length;
+  if (reviewFieldCount !== 0 && reviewFieldCount !== 3) throw new TypeError("Incomplete handover review");
+  if (reviewFieldCount === 3 && (
+    !validTimestamp(request.handoverReviewedAt) ||
+    typeof request.handoverReviewedBy !== "string" || !request.handoverReviewedBy.trim() ||
+    typeof request.handoverReviewNote !== "string" || !request.handoverReviewNote.trim() ||
+    request.handoverReviewNote.length > MAX_NOTE_LENGTH ||
+    !validTimestamp(request.handoverExpiredAt) ||
+    Date.parse(request.handoverReviewedAt) < Date.parse(request.handoverExpiredAt)
+  )) {
+    throw new TypeError("Invalid handover review");
+  }
   return request;
 }
 
@@ -114,6 +136,8 @@ function createBloodRequest(input = {}) {
   return {
     id, coordinatorId, backupId, createdAt, status: "submitted",
     message, backupMessage: null, ownerId: null, fallbackReason: null,
+    handoverReviewRequired: false, handoverExpiredAt: null,
+    handoverReviewedAt: null, handoverReviewedBy: null, handoverReviewNote: null,
     history: ["Request submitted"], isSimulated: true
   };
 }
@@ -166,6 +190,7 @@ function markArrangementsReady(request, recipientId) {
   assertBloodRequest(request);
   if (request.ownerId !== recipientId) throw new Error("Only the owner can update this request");
   if (request.pendingHandover) throw new Error("Resolve pending handover first");
+  if (request.handoverReviewRequired) throw new Error("Review the expired handover first");
   if (request.status !== "acknowledged") throw new Error("Request must be acknowledged first");
   return { ...request, status: "arrangements_ready", history: [...request.history, "Arrangements marked ready"] };
 }
@@ -174,6 +199,7 @@ function closeBloodRequest(request, recipientId) {
   assertBloodRequest(request);
   if (request.ownerId !== recipientId) throw new Error("Only the owner can close this request");
   if (request.pendingHandover) throw new Error("Resolve pending handover first");
+  if (request.handoverReviewRequired) throw new Error("Review the expired handover first");
   if (request.status !== "arrangements_ready") throw new Error("Arrangements must be recorded first");
   return { ...request, status: "closed", history: [...request.history, "Request closed"] };
 }
@@ -206,6 +232,7 @@ function retryBloodDelivery(request, recipientId) {
   if (request.status !== "submitted") throw new Error("Request is not awaiting response");
   const key = recipientId === request.coordinatorId ? "message" : recipientId === request.backupId ? "backupMessage" : null;
   if (!key || !request[key]) throw new Error("Unknown notification recipient");
+  if (!isCoordinatorOnDuty(roster, recipientId)) throw new Error("Retry requires the assigned on-duty coordinator");
   return {
     ...request,
     [key]: retryDelivery(request[key]),
@@ -231,6 +258,7 @@ function handoverBloodRequest(request, fromId, toId, roster, reason, now) {
   assertBloodRequest(request);
   if (!["acknowledged", "arrangements_ready"].includes(request.status)) throw new Error("Request cannot be handed over");
   if (!fromId || request.ownerId !== fromId) throw new Error("Only the owner can hand over");
+  if (request.handoverReviewRequired) throw new Error("Review the expired handover first");
   if (typeof reason !== "string" || !reason.trim() || reason.trim().length > MAX_NOTE_LENGTH) {
     throw new Error("Handover reason must contain 1 to 200 characters");
   }
@@ -291,7 +319,36 @@ function expireBloodHandover(request, now) {
   return {
     ...request,
     pendingHandover: null,
+    handoverReviewRequired: true,
+    handoverExpiredAt: now,
+    handoverReviewedAt: null,
+    handoverReviewedBy: null,
+    handoverReviewNote: null,
     history: [...request.history, "Handover expired; owner retained. Manual review required."]
+  };
+}
+
+function resolveBloodHandoverReview(request, recipientId, roster, note, now) {
+  assertBloodRequest(request);
+  if (!request.handoverReviewRequired || !["acknowledged", "arrangements_ready"].includes(request.status)) {
+    throw new Error("No active handover review");
+  }
+  if (request.ownerId !== recipientId || !isCoordinatorOnDuty(roster, recipientId)) {
+    throw new Error("Only the on-duty request owner can review the expired handover");
+  }
+  if (typeof note !== "string" || !note.trim() || note.trim().length > MAX_NOTE_LENGTH) {
+    throw new Error("Review note must contain 1 to 200 characters");
+  }
+  if (!validTimestamp(now) || Date.parse(now) < Date.parse(request.handoverExpiredAt)) {
+    throw new Error("Valid review time after handover expiry required");
+  }
+  return {
+    ...request,
+    handoverReviewRequired: false,
+    handoverReviewedAt: now,
+    handoverReviewedBy: recipientId,
+    handoverReviewNote: note.trim(),
+    history: [...request.history, "Expired handover reviewed by " + recipientId + ": " + note.trim()]
   };
 }
 
@@ -331,7 +388,8 @@ function summarizeBloodRequest(request, now) {
   if (!validTimestamp(now)) throw new TypeError("Valid time required");
   const terminal = ["closed", "cancelled"].includes(request.status);
   let attention = "none";
-  if (!terminal && request.pendingHandover && Date.parse(now) >= Date.parse(request.pendingHandover.expiresAt)) {
+  if (!terminal && (request.handoverReviewRequired ||
+      (request.pendingHandover && Date.parse(now) >= Date.parse(request.pendingHandover.expiresAt)))) {
     attention = "handover_expired";
   } else if (!terminal && request.status === "submitted" &&
       (request.unattendedAt || request.fallbackOutcome === "unreachable")) {
@@ -386,7 +444,7 @@ function summarizeBloodQueue(requests, now) {
 
 const api = {
   summarizeBloodQueue, upsertBloodRequest, listBloodQueue, summarizeBloodRequest,
-  recordFallbackOutcome, markUnattendedBloodRequest, expireBloodHandover,
+  recordFallbackOutcome, markUnattendedBloodRequest, resolveBloodHandoverReview, expireBloodHandover,
   acceptBloodHandover, cancelBloodHandover, handoverBloodRequest,
   selectDutyCoordinators, selectRequestMessage, recordManualFallback,
   retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest,

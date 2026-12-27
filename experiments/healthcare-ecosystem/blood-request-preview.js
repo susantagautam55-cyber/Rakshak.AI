@@ -227,7 +227,7 @@ function recordBloodDelivery(request, recipientId, next) {
   };
 }
 
-function retryBloodDelivery(request, recipientId) {
+function retryBloodDelivery(request, recipientId, roster) {
   assertBloodRequest(request);
   if (request.status !== "submitted") throw new Error("Request is not awaiting response");
   const key = recipientId === request.coordinatorId ? "message" : recipientId === request.backupId ? "backupMessage" : null;

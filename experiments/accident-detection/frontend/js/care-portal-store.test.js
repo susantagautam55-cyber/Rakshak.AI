@@ -55,7 +55,7 @@ test("patient-only request and consent actions reject other roles", () => {
   assert.equal(store.getPatientView().requests.find(item => item.id === request.id).status, "pending");
   assert.equal(store.getPatientView().consent.doctorAccess, false);
   assert.equal(store.getPatientView().triageEvent, null);
-  assert.equal(store.getPatientView().auditLog.filter(entry => entry.outcome === "DENIED").length, 6);
+  assert.equal(store.getPatientView().auditLog.filter(entry => entry.outcome === "DENIED").length, 7);
 
   store.updateRequestDetails(request.id, "Evening", "patient");
   store.cancelRequest(request.id, "patient");

@@ -6,18 +6,44 @@ the empty in-memory shape in `care-hub-store.js`. Any future persistence
 requires roadmap approval, partner review, privacy and security design, and
 recorded retention and access rules.
 
-## Architectural rule
+## Persistence principle
 
-Use one shared PostgreSQL database with separate schemas and tables, not a
-separate database for each point of view. Each POV is a role-scoped view or
-query over shared records with explicit masking and consent checks. This
-keeps fictional identifiers consistent across patient, doctor, hospital,
-pharmacy, blood coordination and responder views while avoiding duplicate
-clinical-style records.
+Do not assume that one database must serve every Rakshak feature. Each
+feature should have a clear owner, data contract, access boundary, retention
+rule and persistence adapter. Choose a storage system from the data and
+operational requirements of that feature, not from the point-of-view page.
 
-Emergency Core remains isolated in its own schema. Healthcare records must
-never trigger emergency dispatch, change a review decision or expose live
-location or ambulance assignment data.
+A point of view is an interface, not automatically a separate database.
+Patient, doctor and hospital views may use the same care-request service
+because they work on the same request lifecycle, but each view still receives
+only the fields allowed by its role and the current consent. Separate a
+feature's store when its security boundary, operational owner, availability
+needs, retention rules or data shape justify it. Reuse an engine only when
+those requirements fit.
+
+PostgreSQL is a candidate for workflows that need relational constraints and
+transactions, such as care requests, consent changes, lifecycle events and a
+transactional notification outbox. This is a candidate, not an approved
+deployment choice. A separate service or database can be considered for
+blood coordination or other domains when partner ownership, isolation or
+operational requirements call for it.
+
+Files such as a future hospital slip should not be stored as ordinary database
+rows or placed in notification payloads. If a real upload is ever approved,
+evaluate private encrypted object storage, short-lived access, malware checks,
+metadata minimization, retention and deletion as a separate design. No upload
+or file storage is implemented now.
+
+A static provider directory or notice board does not need a database merely
+because other modules may use one. Start with static, version-controlled
+fixtures while the content is fictional. Consider a store only when an
+authorized operator needs to maintain the content and the access, audit and
+retention rules have been reviewed.
+
+Emergency Core remains a separate domain and decision boundary. Reusing
+infrastructure does not mean sharing patient records, tables, permissions or
+dispatch authority. Healthcare records must never trigger emergency dispatch,
+change a review decision or expose live location or ambulance assignment data.
 
 ## Feature mapping
 
@@ -50,20 +76,21 @@ location or ambulance assignment data.
 
 ## Before any database implementation
 
-- Confirm the milestone is approved in the roadmap and with faculty review.
-- Define synthetic identifier rules and reject real patient or staff data.
-- Define role permissions, consent checks and masking for every POV view.
-- Define retention, deletion, backup and incident response procedures.
-- Keep notification payloads free of clinical details and keep delivery
-  separate from acknowledgment.
-- Keep Emergency Core in its separate schema and preserve its decision
-  boundary.
-- Provide migration, adapter and rollback plans before replacing the empty
-  in-memory store.
+- Confirm the milestone is allowed by the roadmap and obtain the required faculty, partner and institutional review.
+- Define the owner, data contract and persistence boundary for each feature.
+- Define synthetic identifier rules and reject real patient or staff data until a separately approved use case exists.
+- Define role permissions, consent checks and field masking for every API and view; a hidden UI control is not an access boundary.
+- Define retention, deletion, backup, outage recovery and incident response procedures for each store.
+- Keep notification payloads free of clinical details and keep delivery separate from acknowledgment.
+- Keep Emergency Core's data and decision boundary separate from healthcare workflows.
+- Provide migration, adapter, backup and rollback plans before replacing an in-memory preview.
+- Do not store uploaded files, medical history or real patient records as part of this design-only milestone.
 
 ## Current implementation
 
-`care-hub-store.js` exposes empty collections matching the domains above. The
-POV hub and dedicated Hospital and Pharmacy pages render empty states only.
-No database driver, connection string, account system or browser storage is
-used.
+`care-hub-store.js` exposes a versioned, synthetic-only empty state for the
+blank POV hub. It validates the state shape and declared collection types;
+it does not validate individual future records, authenticate users or enforce
+server-side access. The POV hub and dedicated Hospital and Pharmacy pages
+render empty states only. No database driver, connection string, account
+system, upload or browser storage is used.

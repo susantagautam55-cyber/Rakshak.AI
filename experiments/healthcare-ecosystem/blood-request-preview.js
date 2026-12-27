@@ -94,6 +94,10 @@ function assertBloodRequest(request) {
   const reviewFields = [request.handoverReviewedAt, request.handoverReviewedBy, request.handoverReviewNote];
   const reviewFieldCount = reviewFields.filter(value => value !== undefined && value !== null).length;
   if (reviewFieldCount !== 0 && reviewFieldCount !== 3) throw new TypeError("Incomplete handover review");
+  if (request.handoverReviewRequired === true && reviewFieldCount !== 0) throw new TypeError("Handover review is already recorded");
+  if (request.handoverExpiredAt && request.handoverReviewRequired !== true && reviewFieldCount !== 3) {
+    throw new TypeError("Expired handover must be reviewed before clearing its state");
+  }
   if (reviewFieldCount === 3 && (
     !validTimestamp(request.handoverReviewedAt) ||
     typeof request.handoverReviewedBy !== "string" || !request.handoverReviewedBy.trim() ||

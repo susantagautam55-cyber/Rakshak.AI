@@ -286,3 +286,27 @@ The [healthcare POV hub](../accident-detection/frontend/healthcare-hub.html) is 
 ## Future database mapping
 
 A design-only mapping from each feature and POV to future PostgreSQL tables, access boundaries and data-minimization gates is in [DATABASE_MAPPING.md](DATABASE_MAPPING.md). It does not add a database, accounts or persistent records to the project.
+
+
+## Blood workflow stabilization
+
+The synthetic blood-request preview now has a dedicated regression suite in
+`blood-request-preview.test.js`. It covers coordinator-only assignment,
+role-specific alert selection, delivered-alert acknowledgment, the four-minute
+backup and manual-review thresholds, notification retry limits, manual
+fallback, ownership handover, cancellation, closure and queue ordering.
+
+The browser preview uses the alert belonging to the selected coordinator role.
+The patient view has no coordinator notification controls. Queue boundaries
+reject malformed or non-simulated request records, and the state transitions
+require an on-duty coordinator for acknowledgment and handover acceptance.
+
+Run the healthcare unit and regression tests with:
+
+```sh
+node --test experiments/healthcare-ecosystem/*.test.js
+```
+
+These tests validate only the in-memory synthetic workflow. They do not test
+real staff availability, phone delivery, patient-slip handling, blood
+availability, clinical urgency, or readiness for a live service.

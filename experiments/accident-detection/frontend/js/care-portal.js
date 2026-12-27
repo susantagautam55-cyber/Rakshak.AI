@@ -3,6 +3,7 @@
 (function initCarePortal() {
   const store = window.RakshakCarePortalStore.createCarePortalStore();
   let activeRole = "patient";
+  let lastAccessedRole = "patient";
   let selectedProviderId = null;
   const requestDrafts = new Map();
   const reviewDrafts = new Map();
@@ -381,9 +382,9 @@
         save.addEventListener("click", () => {
           try {
             if (req.type === "appointment") {
-              store.updateAppointmentTime(req.id, field.value);
+              store.updateAppointmentTime(req.id, field.value, activeRole);
             } else {
-              store.updateRequestDetails(req.id, field.value);
+              store.updateRequestDetails(req.id, field.value, activeRole);
             }
             requestDrafts.delete(req.id);
             renderPatientPanel();
@@ -423,7 +424,7 @@
         cancel.textContent = "Cancel request";
         cancel.addEventListener("click", () => {
           if (!window.confirm("Cancel this simulated request? This cannot be undone.")) return;
-          store.cancelRequest(req.id);
+          store.cancelRequest(req.id, activeRole);
           requestDrafts.delete(req.id);
           renderPatientPanel();
         });
@@ -597,7 +598,8 @@
         approveBtn.className = "btn-approve";
         approveBtn.textContent = "Approve";
         approveBtn.addEventListener("click", () => {
-          store.resolveRequest(req.id, "approved", noteInput.value);
+          if (activeRole !== "doctor") return;
+          store.resolveRequest(req.id, "approved", noteInput.value, activeRole);
           reviewDrafts.delete(req.id);
           requestDrafts.delete(req.id);
           renderActiveRole();
@@ -608,7 +610,8 @@
         declineBtn.className = "btn-decline";
         declineBtn.textContent = "Decline";
         declineBtn.addEventListener("click", () => {
-          store.resolveRequest(req.id, "declined", noteInput.value);
+          if (activeRole !== "doctor") return;
+          store.resolveRequest(req.id, "declined", noteInput.value, activeRole);
           reviewDrafts.delete(req.id);
           requestDrafts.delete(req.id);
           renderActiveRole();
@@ -645,7 +648,8 @@
         complete.className = "btn-secondary";
         complete.textContent = "Mark simulation completed";
         complete.addEventListener("click", () => {
-          store.completeRequest(req.id, followUpInput.value);
+          if (activeRole !== "doctor") return;
+          store.completeRequest(req.id, followUpInput.value, activeRole);
           followUpDrafts.delete(req.id);
           renderActiveRole();
         });
@@ -707,6 +711,13 @@
   }
 
   function renderActiveRole() {
+    if (activeRole !== lastAccessedRole) {
+      if (activeRole === "doctor" || activeRole === "responder") {
+        store.recordAccessAttempt(activeRole);
+      }
+      lastAccessedRole = activeRole;
+    }
+
     Object.keys(panels).forEach((role) => {
       const isSelected = role === activeRole;
       panels[role].hidden = !isSelected;
@@ -756,7 +767,7 @@
   });
 
   consentDoctor.addEventListener("change", () => {
-    store.setConsent({ doctorAccess: consentDoctor.checked });
+    store.setConsent({ doctorAccess: consentDoctor.checked }, activeRole);
     if (!consentDoctor.checked) {
       reviewDrafts.clear();
       followUpDrafts.clear();
@@ -765,17 +776,17 @@
   });
 
   consentResponder.addEventListener("change", () => {
-    store.setConsent({ responderAccess: consentResponder.checked });
+    store.setConsent({ responderAccess: consentResponder.checked }, activeRole);
     renderPatientPanel();
   });
 
   simulateTriageBtn.addEventListener("click", () => {
-    store.triggerSimulatedTriage(triagePattern.value);
+    store.triggerSimulatedTriage(triagePattern.value, activeRole);
     renderPatientPanel();
   });
 
   clearTriageBtn.addEventListener("click", () => {
-    store.clearSimulatedTriage();
+    store.clearSimulatedTriage(activeRole);
     renderPatientPanel();
   });
 
@@ -793,7 +804,7 @@
         detail,
         providerId: selectedProviderId,
         medicineId: medicineSelection.value || null,
-      });
+      }, activeRole);
     } catch (error) {
       providerSelectionStatus.textContent = error.message;
       return;

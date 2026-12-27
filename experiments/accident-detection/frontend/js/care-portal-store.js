@@ -89,13 +89,14 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       emergencyContact: "Sample Contact (+000-000-0100)",
     },
     consent: {
-      doctorAccess: true,
+      doctorAccess: false,
       responderAccess: false,
     },
     triageEvent: null,
     requests: [
       {
         id: "req-1",
+        patientId: "patient-sample-01",
         type: "refill",
         item: "Sample prescription A",
         providerId: null,
@@ -163,13 +164,14 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     }
   }
 
-  function setConsent(updates) {
+  function setConsent(updates, actorRole) {
     if (!updates || typeof updates !== "object" || Array.isArray(updates) || ![Object.prototype, null].includes(Object.getPrototypeOf(updates))) throw new TypeError("Invalid consent updates");
     for (const key of Reflect.ownKeys(updates)) {
       if (!["doctorAccess", "responderAccess"].includes(key) || typeof updates[key] !== "boolean") {
         throw new TypeError("Invalid consent updates");
       }
     }
+    requirePatientPermission(actorRole, "SET_CONSENT");
     const changes = ["doctorAccess", "responderAccess"].filter(
       key => typeof updates?.[key] === "boolean" && updates[key] !== state.consent[key]
     );
@@ -183,7 +185,46 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { ...state.consent };
   }
 
-  function triggerSimulatedTriage(pattern = "staged_impact_like_pattern") {
+  function recordAccessAttempt(role) {
+    if (role !== "doctor" && role !== "responder") {
+      throw new TypeError("Invalid access role");
+    }
+    const allowed = role === "doctor"
+      ? state.consent.doctorAccess === true
+      : state.consent.responderAccess === true;
+    const action = role === "doctor" ? "VIEW_PATIENT_SUMMARY" : "VIEW_EMERGENCY_CARD";
+    recordAudit(role, action, allowed);
+    return allowed;
+  }
+
+  function requireDoctorPermission(role, action) {
+    if (!["patient", "doctor", "responder"].includes(role)) {
+      throw new TypeError("Valid actor role required");
+    }
+    if (role !== "doctor" || state.consent.doctorAccess !== true) {
+      recordAudit(role, action + "_DENIED", false);
+      throw new Error("Doctor role and patient consent are required.");
+    }
+  }
+
+  function requirePatientPermission(role, action) {
+    if (!["patient", "doctor", "responder"].includes(role)) {
+      throw new TypeError("Valid actor role required");
+    }
+    if (role !== "patient") {
+      recordAudit(role, action + "_DENIED", false);
+      throw new Error("Patient role is required for this action.");
+    }
+  }
+
+  function assertPatientOwnsRequest(request) {
+    if (request.patientId !== state.patient.id) {
+      recordAudit("patient", "REQUEST_OWNERSHIP_DENIED", false);
+      throw new Error("Request does not belong to this patient.");
+    }
+  }
+
+  function triggerSimulatedTriage(pattern = "staged_impact_like_pattern", actorRole) {
     const allowedPatterns = new Set([
       "staged_impact_like_pattern",
       "brief_impulse_with_continued_speed_pattern",
@@ -191,6 +232,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (!allowedPatterns.has(pattern)) {
       throw new TypeError("Unsupported simulated triage pattern");
     }
+    requirePatientPermission(actorRole, "TRIGGER_SIMULATED_TRIAGE");
     const timestamp = now();
     state.triageEvent = {
       is_simulated: true,
@@ -203,14 +245,16 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { ...state.triageEvent };
   }
 
-  function clearSimulatedTriage() {
+  function clearSimulatedTriage(actorRole) {
+    requirePatientPermission(actorRole, "CLEAR_SIMULATED_TRIAGE");
     if (!state.triageEvent) return;
     const timestamp = now();
     state.triageEvent = null;
     recordAudit("patient", "CLEAR_SIMULATED_TRIAGE", true, timestamp);
   }
 
-  function submitRequest({ type, item, detail, providerId = null, medicineId = null }) {
+  function submitRequest({ type, item, detail, providerId = null, medicineId = null }, actorRole) {
+    requirePatientPermission(actorRole, "SUBMIT_REQUEST");
     if (type !== "refill" && type !== "appointment") {
       throw new TypeError("Request type must be refill or appointment");
     }
@@ -244,6 +288,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     const timestamp = now();
     const request = {
       id: `req-${state.nextRequestNumber++}`,
+      patientId: state.patient.id,
       type,
       item: trimmedItem,
       providerId: provider ? provider.id : null,
@@ -337,7 +382,6 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
 
   function getDoctorView() {
     const allowed = state.consent.doctorAccess === true;
-    recordAudit("doctor", "VIEW_PATIENT_SUMMARY", allowed);
     return {
       is_simulated: true,
       accessAllowed: allowed,
@@ -359,15 +403,20 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     };
   }
 
-  function getProviderQueue(providerId, filters = {}) {
+  function getProviderQueue(providerId, filters = {}, actorRole) {
     if (typeof providerId !== "string" || !providerId) throw new TypeError("Provider ID is required");
     if (providerId !== "manual" && !directory.getProvider(providerId)) throw new TypeError("Unknown provider");
     filterRequests([], filters);
     if (filters.provider !== undefined && filters.provider !== "" && filters.provider !== providerId) {
       throw new TypeError("Conflicting provider filter");
     }
+    if (!["patient", "doctor", "responder"].includes(actorRole)) {
+      throw new TypeError("Valid actor role required");
+    }
+    const accessAllowed = actorRole === "doctor" && state.consent.doctorAccess === true;
+    recordAudit(actorRole, accessAllowed ? "VIEW_PROVIDER_QUEUE" : "VIEW_PROVIDER_QUEUE_DENIED", accessAllowed);
+    if (!accessAllowed) return { accessAllowed: false, requests: [], counts: null };
     const view = getDoctorView();
-    if (!view.accessAllowed) return { accessAllowed: false, requests: [], counts: null };
     const requests = filterRequests(view.requests, { ...filters, provider: providerId });
     const counts = getQueueCounts(requests);
     const workloadByType = {};
@@ -392,7 +441,6 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
 
   function getResponderView() {
     const allowed = state.consent.responderAccess === true;
-    recordAudit("responder", "VIEW_EMERGENCY_CARD", allowed);
     return {
       is_simulated: true,
       automatedDispatch: false,
@@ -410,11 +458,13 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     };
   }
 
-  function updateRequestDetails(requestId, detail) {
+  function updateRequestDetails(requestId, detail, actorRole) {
+    requirePatientPermission(actorRole, "UPDATE_REQUEST");
     const target = state.requests.find((req) => req.id === requestId);
     if (!target) {
       throw new TypeError(`Unknown request: ${requestId}`);
     }
+    assertPatientOwnsRequest(target);
     if (target.status !== "pending") {
       throw new Error("Only pending requests can be updated.");
     }
@@ -430,14 +480,14 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { ...target };
   }
 
-  function getAppointmentQueueSummary(providerId, filters = {}) {
-    const queue = getAppointmentQueue(providerId, filters);
+  function getAppointmentQueueSummary(providerId, filters = {}, actorRole) {
+    const queue = getAppointmentQueue(providerId, filters, actorRole);
     if (!queue.accessAllowed) return { accessAllowed: false, summary: null };
     return { accessAllowed: true, summary: { counts: queue.counts, workload: queue.workload } };
   }
 
-  function getPharmacyQueueSummary(providerId, filters = {}) {
-    const queue = getRefillQueue(providerId, filters);
+  function getPharmacyQueueSummary(providerId, filters = {}, actorRole) {
+    const queue = getRefillQueue(providerId, filters, actorRole);
     if (!queue.accessAllowed) return { accessAllowed: false, summary: null };
     const availability = { available: 0, unavailable: 0, notSelected: 0 };
     queue.requests.forEach(request => {
@@ -446,22 +496,22 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { accessAllowed: true, summary: { counts: queue.counts, workload: queue.workload, availability } };
   }
 
-  function getRefillQueue(providerId, filters = {}) {
+  function getRefillQueue(providerId, filters = {}, actorRole) {
     if (!filters || typeof filters !== "object" || Array.isArray(filters)) throw new TypeError("Invalid request filters");
     if (providerId !== "manual") {
       const provider = directory.getProvider(providerId);
       if (!provider || provider.type !== "pharmacy") throw new TypeError("Pharmacy provider required");
     }
-    return getProviderQueue(providerId, { ...filters, type: "refill" });
+    return getProviderQueue(providerId, { ...filters, type: "refill" }, actorRole);
   }
 
-  function getAppointmentQueue(providerId, filters = {}) {
+  function getAppointmentQueue(providerId, filters = {}, actorRole) {
     if (!filters || typeof filters !== "object" || Array.isArray(filters)) throw new TypeError("Invalid request filters");
     if (providerId !== "manual") {
       const provider = directory.getProvider(providerId);
       if (!provider || provider.type === "pharmacy") throw new TypeError("Appointment provider required");
     }
-    return getProviderQueue(providerId, { ...filters, type: "appointment" });
+    return getProviderQueue(providerId, { ...filters, type: "appointment" }, actorRole);
   }
 
   function getAppointmentSummary(requests) {
@@ -483,18 +533,22 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { counts, byProvider, workload };
   }
 
-  function updateAppointmentTime(requestId, detail) {
+  function updateAppointmentTime(requestId, detail, actorRole) {
+    requirePatientPermission(actorRole, "UPDATE_APPOINTMENT");
     const target = state.requests.find((req) => req.id === requestId);
     if (!target) throw new TypeError(`Unknown request: ${requestId}`);
+    assertPatientOwnsRequest(target);
     if (target.type !== "appointment" || target.status !== "pending") throw new Error("Only pending appointments can be updated.");
-    return updateRequestDetails(requestId, detail);
+    return updateRequestDetails(requestId, detail, actorRole);
   }
 
-  function cancelRequest(requestId) {
+  function cancelRequest(requestId, actorRole) {
+    requirePatientPermission(actorRole, "CANCEL_REQUEST");
     const target = state.requests.find((req) => req.id === requestId);
     if (!target) {
       throw new TypeError(`Unknown request: ${requestId}`);
     }
+    assertPatientOwnsRequest(target);
     if (target.status !== "pending") {
       throw new Error("Only pending requests can be cancelled.");
     }
@@ -506,11 +560,8 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { ...target };
   }
 
-  function completeRequest(requestId, note = "") {
-    if (state.consent.doctorAccess !== true) {
-      recordAudit("doctor", "COMPLETE_REQUEST_DENIED", false);
-      throw new Error("Doctor access consent is disabled.");
-    }
+  function completeRequest(requestId, note = "", actorRole) {
+    requireDoctorPermission(actorRole, "COMPLETE_REQUEST");
     const target = state.requests.find((req) => req.id === requestId);
     if (!target) throw new TypeError(`Unknown request: ${requestId}`);
     if (target.status !== "approved") throw new Error("Only approved requests can be completed.");
@@ -527,14 +578,11 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { ...target };
   }
 
-  function resolveRequest(requestId, decision, note = "") {
+  function resolveRequest(requestId, decision, note = "", actorRole) {
     if (decision !== "approved" && decision !== "declined") {
       throw new TypeError("Decision must be approved or declined");
     }
-    if (state.consent.doctorAccess !== true) {
-      recordAudit("doctor", `RESOLVE_${decision.toUpperCase()}_DENIED`, false);
-      throw new Error("Doctor access consent is disabled.");
-    }
+    requireDoctorPermission(actorRole, "RESOLVE_" + decision.toUpperCase());
     const target = state.requests.find((req) => req.id === requestId);
     if (!target) {
       throw new TypeError(`Unknown request: ${requestId}`);
@@ -571,6 +619,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     getRequestHistorySummary,
     getPatientView,
     getResponderView,
+    recordAccessAttempt,
     resolveRequest,
     setConsent,
     submitRequest,

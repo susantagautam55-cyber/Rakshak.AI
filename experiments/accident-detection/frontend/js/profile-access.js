@@ -25,7 +25,7 @@ function getAuthorizedProfileView(
   role,
   emergencyConsentGranted,
   record = SAMPLE_RECORD,
-  clinicianConsentGranted = true,
+  clinicianConsentGranted = false,
 ) {
   if (!VALID_ROLES.has(role)) {
     throw new TypeError(`Unsupported role: ${role}`);

@@ -8,3 +8,7 @@ updates:
     directory: /experiments/accident-detection/backend
     schedule:
       interval: weekly
+  - package-ecosystem: npm
+    directory: /experiments/health-ecosystem/backend
+    schedule:
+      interval: weekly

@@ -274,3 +274,7 @@ assignment. Regression cases run in the automated test suite.
 The workload selector is a separate helper. The current blood preview uses its two fixed coordinator roles, not the workload selector. The helper does not establish clinical priority or staffing capacity. All preview state is local to the browser.
 
 Phase 1 is a source-level simulation milestone. Automated regression tests run locally and in CI, but live runtime verification remains deferred. Do not treat this handoff as approval for a live pilot.
+
+## Delivery adapter design
+
+A design-only boundary for future notification delivery adapters, consent rechecking, durable deduplication, receipt handling and manual fallback is documented in [NOTIFICATION_ADAPTER_DESIGN.md](NOTIFICATION_ADAPTER_DESIGN.md). It is not implemented and does not authorize live messaging.

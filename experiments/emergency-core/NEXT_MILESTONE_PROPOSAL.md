@@ -1,23 +1,28 @@
-# Next milestone proposal: synthetic review reporting
+# Milestone record: synthetic review reporting
 
-Status: proposed, not approved. This is a source-only planning document.
-Phase 1 research verification remains deferred to faculty review.
+Status: source utilities implemented and covered by synthetic checks.
+Faculty-supervised research verification remains deferred to the university
+review. This is a source-level record, not a verification report.
 
 ## Purpose
 
 Make results from an approved synthetic review easier to compare across runs.
-The proposed work is a local, read-only reporting utility for existing synthetic
-review evidence. It should not change the incident lifecycle or consume live
-events. Confirm this scope with the project owner before implementation.
+The delivered work is a local, read-only reporting utility for existing
+synthetic review evidence. It does not change the incident lifecycle or
+consume live events.
 
-## Proposed deliverables
+## Delivered utilities
 
-- Define a versioned input format for manually recorded review results.
-- Produce a deterministic summary of run identifiers, outcomes and blockers.
-- Compare two records by review item, showing missing items and changed outcomes.
-- Provide a plain-text report that can be reviewed without starting services.
-- Add synthetic fixtures and automated tests for the reporting behavior.
-- Document usage, limitations and how the report relates to the review record.
+- Version 1 input format for manually prepared synthetic review records,
+  documented with fixtures and usage in `review-report/README.md`.
+- Summary and comparison reports for run identifiers, outcomes, blockers and
+  changed items.
+- Sequence, coverage, evidence and rollup reports, plus a combined bundle
+  report.
+- Plain-text or JSON output that can be reviewed without starting services.
+- Synthetic fixtures and automated checks for the reporting behavior.
+- Documentation of usage, limitations and the relationship to the review
+  record and export viewer.
 
 ## Input and output rules
 
@@ -35,16 +40,19 @@ overwrite input files. Report malformed inputs as errors, not empty success.
 - Failed and blocked results remain visible in the summary.
 - Comparing two runs identifies added, removed and changed review items.
 - Invalid input returns a clear failure without modifying the input.
-- Tests use only synthetic fixtures and run in the existing CI environment.
+- Automated checks use only synthetic fixtures and run in the existing CI
+  environment.
 - Documentation distinguishes automated checks from independent review.
 
 ## Dependencies and review gate
 
-Review the existing review record, evidence map and export viewer before
-choosing a format. Reuse existing conventions where practical rather than
-creating a second source of truth. Confirm the proposed scope and acceptance
-criteria before opening implementation work. Require passing CI on the exact
-pull request head before merging; record any deferred checks explicitly.
+The utilities reuse the existing version 1 synthetic review-record
+conventions and fixtures rather than creating a second review data source.
+The local viewer export format remains separate. Automated checks cover the
+reporting utilities on synthetic inputs; they do not constitute
+faculty-supervised verification. Changes to this milestone follow the
+[roadmap](../../ROADMAP.md) and the
+[review record](PHASE_1_REVIEW_RECORD.md).
 
 ## Excluded work
 
@@ -54,12 +62,16 @@ No changes to Kafka topology, incident decisions or review authorization.
 No claim of independent validation or research readiness. Faculty-supervised
 verification remains a separate activity.
 
-## Open decisions
+## Resolved implementation choices
 
-- Whether the existing viewer can provide the report without a new utility.
-- Whether comparison should be a separate command or an option of the viewer.
-- Which existing synthetic export format is the canonical input.
-- Whether the project owner wants this milestone before other roadmap work.
+- Comparison is provided through separate report commands rather than
+  changing the local viewer.
+- The version 1 synthetic review record is the input format; the local viewer
+  export format is not read by these utilities.
+- Reporting remains a read-only local utility rather than part of the Kafka or
+  PostgreSQL runtime.
+- Whether these utilities are used during an approved review session remains
+  a matter for faculty-supervised verification.
 
 See [the handoff](PHASE_1_HANDOFF.md) and
 [review record](PHASE_1_REVIEW_RECORD.md) for current boundaries.

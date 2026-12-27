@@ -20,3 +20,12 @@ Malformed input, conflicting records and database failures must not be treated a
 ## Open decisions
 
 Retry limits, ownership, retention, access controls and recovery approval are not implemented by this note. Do not connect this experiment to real patient data or live dispatch. Independent failure injection and faculty-supervised verification remain deferred.
+
+| Decision | Needed before | Status |
+| --- | --- | --- |
+| Retry budget and backoff for temporary failures | Any automatic retry loop | Open |
+| Quarantine storage and acknowledgement policy | Skipping or isolating invalid records | Open |
+| Operator identity, authorization and approval record | Any quarantine or resume action | Open |
+| Diagnostic reference fields and log redaction | Recording a blocked record | Open |
+| Retention and deletion for recovery records | Persistent recovery storage | Open |
+| Manual fallback when recovery is unavailable | Any operational use outside simulation | Open |

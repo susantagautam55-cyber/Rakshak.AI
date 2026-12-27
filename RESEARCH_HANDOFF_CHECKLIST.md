@@ -13,7 +13,7 @@ This checklist supports the simulated vehicle-motion research described in [PROB
 ## Faculty discussion
 
 - [ ] Confirm the research question and whether the proposed comparison is feasible.
-- [ ] Identify a candidate dataset and document its license, sensor modality, sampling rate, labels, and observation unit.
+- [ ] Identify a candidate dataset and document its license, sensor modality, sampling rate, labels, and observation unit using [DATASET_SCREENING_CHECKLIST.md](DATASET_SCREENING_CHECKLIST.md).
 - [ ] Confirm whether trip-, vehicle-, or participant-level grouping is possible.
 - [ ] Agree on exclusions, metrics, uncertainty reporting, and held-out evaluation rules before inspecting held-out results.
 - [ ] Determine whether institutional ethics review is required before any participant work.

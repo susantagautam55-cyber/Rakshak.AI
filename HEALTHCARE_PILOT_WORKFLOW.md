@@ -63,7 +63,7 @@ The message contract now defines routine, urgent and critical timing policies. B
 
 The policy helper calculates the next stage from supplied timestamps. It does not run a timer, send notifications, guarantee delivery or contact anyone. Timing values are prototype defaults requiring partner approval. The blood preview uses the shared policy for escalation rather than maintaining a second copy of those deadlines.
 
-Next: define the delivery adapter boundary and notification deduplication before connecting a real provider. Keep clinical details out of notification payloads and retain the existing manual contact route. Runtime verification remains paused until university review.
+Next: define the delivery adapter boundary and notification deduplication before connecting a real provider. A design-only boundary note is in [experiments/healthcare-ecosystem/NOTIFICATION_ADAPTER_DESIGN.md](experiments/healthcare-ecosystem/NOTIFICATION_ADAPTER_DESIGN.md). Keep clinical details out of notification payloads and retain the existing manual contact route. Runtime verification remains paused until university review.
 
 ## Notification planning boundary
 

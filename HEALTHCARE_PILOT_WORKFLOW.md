@@ -71,7 +71,7 @@ Next: define the delivery adapter boundary and notification deduplication before
 
 This is not a delivery adapter or a persistent deduplication system. A future provider integration must enforce consent, store idempotency records durably, handle provider receipts and retries, and avoid treating delivery as acknowledgment. Voice escalation requires partner approval and an agreed manual fallback. The Emergency Core must retain its own decision authority.
 
-Regression cases in `notification-plan.test.js` cover timing boundaries, consent and key stability. They have been written but not run; runtime verification remains paused for university review.
+Regression cases in `notification-plan.test.js` cover timing boundaries, consent and key stability and run in the automated test suite. Live runtime verification remains paused for university review.
 
 ## Simulated notification queue and receipts
 
@@ -81,7 +81,7 @@ The queue interface lists queued attempts and summarizes delivery states. It doe
 
 Before a real adapter is enabled, implement durable storage with atomic deduplication and claims, authenticated provider callbacks, receipt verification, consent rechecking, retention limits and outage recovery. Define provider-specific receipt semantics and a manual fallback with partners. Do not connect this preview to live Emergency Core dispatch.
 
-Regression cases for queue operations, duplicate receipts, stale attempts and retry limits are written but unexecuted. Runtime verification remains paused for university review.
+Regression cases for queue operations, duplicate receipts, stale attempts and retry limits run in the automated test suite. Live runtime verification remains paused for university review.
 
 ## Blood preview queue integration
 
@@ -91,7 +91,7 @@ The preview uses a fictional organization roster with coordinator and supervisor
 
 The queue and roster are in memory and reset with the preview. No staff accounts, real notifications, persistent records or live provider integrations are enabled. Real organization membership, authorization, concurrent ownership, consent and delivery reconciliation require separate implementation and partner review.
 
-Regression cases for roster selection and notification cancellation have been added but not executed. Runtime testing remains paused for university review.
+Regression cases for roster selection and notification cancellation run in the automated test suite. Live runtime testing remains paused for university review.
 
 ## Multi-request organization queue
 
@@ -99,13 +99,13 @@ The preview now retains multiple fictional requests in memory. The organization 
 
 Submitting another fictional request does not discard earlier requests. Reset clears the entire simulated queue and notification history. This is a single-browser demonstration, not a shared staff dashboard or persistent service.
 
-Regression cases cover ordering, independent updates and terminal-state filtering. They have not been executed; runtime testing remains paused for university review.
+Regression cases cover ordering, independent updates and terminal-state filtering and run in the automated test suite. Live runtime testing remains paused for university review.
 
 ## Coordinator workload preview
 
 The roster helper now summarizes active owned requests and submitted requests awaiting acknowledgment by their primary coordinator. It ranks on-duty coordinators by this combined workload, with staff ID as a stable tie-breaker. Supervisors and unavailable staff are excluded from the ranking.
 
-This is a planning aid, not automatic assignment. It does not account for clinical urgency or shift capacity. Pending backup alerts count toward workload until acknowledgment. A supervisor should review assignments and agree on workload rules with the partner before any live use. Regression cases have been added but not run; runtime verification remains paused.
+This is a planning aid, not automatic assignment. It does not account for clinical urgency or shift capacity. Pending backup alerts count toward workload until acknowledgment. A supervisor should review assignments and agree on workload rules with the partner before any live use. Regression cases run in the automated test suite; live runtime verification remains paused.
 
 ## Organization queue filters and workload display
 
@@ -115,4 +115,4 @@ The overview displays each coordinator's owned requests and pending primary ackn
 
 These counts are informational. The preview still uses the existing primary and backup assignment order; it does not automatically assign requests by workload. The ranking helper is available for future partner-reviewed assignment rules. The current two-person preview still uses its fixed primary and backup roles; the workload selector is not wired into the page. Counts do not represent clinical priority or staffing capacity.
 
-Regression cases for workload ownership transfer and cancellation have been added but not executed. Runtime verification remains paused for university review.
+Regression cases for workload ownership transfer and cancellation run in the automated test suite. Live runtime verification remains paused for university review.

@@ -15,8 +15,12 @@ test("patient role sees full fictional record", () => {
   assert.equal(view.fields.visitNotes, SAMPLE_RECORD.visitNotes);
 });
 
-test("clinician role sees clinical fields but not emergency contact", () => {
-  const view = getAuthorizedProfileView("clinician", false);
+test("clinician access requires explicit consent and masks the emergency contact", () => {
+  const denied = getAuthorizedProfileView("clinician", false);
+  assert.equal(denied.allowed, false);
+  assert.equal(denied.fields, null);
+
+  const view = getAuthorizedProfileView("clinician", false, SAMPLE_RECORD, true);
   assert.equal(view.allowed, true);
   assert.deepEqual(view.fields.criticalAllergies, SAMPLE_RECORD.criticalAllergies);
   assert.equal(Object.hasOwn(view.fields, "emergencyContact"), false);

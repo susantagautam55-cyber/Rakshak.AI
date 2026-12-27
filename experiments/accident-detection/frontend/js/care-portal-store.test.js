@@ -4,8 +4,38 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const { createCarePortalStore, filterRequests, sortRequests } = require("./care-portal-store");
 
-test("patient request appears in doctor queue and updates patient status when resolved", () => {
-  const store = createCarePortalStore(() => "2026-12-16T10:00:00.000Z");
+function createDoctorEnabledStore(now) {
+  const store = createCarePortalStore(now);
+  store.setConsent({ doctorAccess: true });
+  return store;
+}
+
+
+test("clinician access is disabled by default and view reads do not create audit entries", () => {
+  const store = createCarePortalStore();
+  assert.equal(store.getPatientView().consent.doctorAccess, false);
+  assert.equal(store.getDoctorView().accessAllowed, false);
+  assert.equal(store.getDoctorView().patientSummary, null);
+  assert.equal(store.getResponderView().accessAllowed, false);
+  assert.equal(store.getPatientView().auditLog.length, 0);
+
+  assert.equal(store.recordAccessAttempt("doctor"), false);
+  store.getDoctorView();
+  store.getDoctorView();
+  assert.equal(store.getPatientView().auditLog.length, 1);
+
+  store.setConsent({ doctorAccess: true });
+  assert.equal(store.recordAccessAttempt("doctor"), true);
+  store.getDoctorView();
+  store.getDoctorView();
+  const entries = store.getPatientView().auditLog;
+  assert.equal(entries.filter(entry => entry.action === "VIEW_PATIENT_SUMMARY").length, 2);
+  assert.equal(entries.filter(entry => entry.action === "VIEW_PATIENT_SUMMARY" && entry.outcome === "DENIED").length, 1);
+  assert.throws(() => store.recordAccessAttempt("patient"), /Invalid access role/);
+});
+
+test("patient request appears in doctor queue after explicit consent and updates patient status when resolved", () => {
+  const store = createDoctorEnabledStore(() => "2026-12-16T10:00:00.000Z");
   const created = store.submitRequest({
     type: "appointment",
     item: "Sample General Clinic",
@@ -29,6 +59,7 @@ test("disabling doctor consent masks clinical summary and logs DENIED access", (
   const store = createCarePortalStore(() => "2026-12-16T10:00:00.000Z");
   store.setConsent({ doctorAccess: false });
 
+  store.recordAccessAttempt("doctor");
   const doctorView = store.getDoctorView();
   assert.equal(doctorView.accessAllowed, false);
   assert.equal(doctorView.patientSummary, null);
@@ -41,11 +72,13 @@ test("disabling doctor consent masks clinical summary and logs DENIED access", (
 test("responder view is masked by default and exposes only bloodGroup and criticalAllergies when enabled", () => {
   const store = createCarePortalStore(() => "2026-12-16T10:00:00.000Z");
 
+  store.recordAccessAttempt("responder");
   const deniedView = store.getResponderView();
   assert.equal(deniedView.accessAllowed, false);
   assert.equal(deniedView.emergencyCard, null);
 
   store.setConsent({ responderAccess: true });
+  store.recordAccessAttempt("responder");
   const allowedView = store.getResponderView();
   assert.equal(allowedView.accessAllowed, true);
   assert.deepEqual(Object.keys(allowedView.emergencyCard).sort(), ["bloodGroup", "criticalAllergies"]);
@@ -86,7 +119,7 @@ test("simulated triage handoff stays non-dispatch and respects responder consent
 });
 
 test("rejects invalid request types, unknown request IDs, and unsupported triage patterns", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   assert.throws(
     () => store.submitRequest({ type: "emergency", item: "x", detail: "y" }),
     /refill or appointment/,
@@ -101,7 +134,7 @@ test("rejects invalid request types, unknown request IDs, and unsupported triage
   );
 });
 test("a reviewed request cannot be resolved again", () => {
-  const store = createCarePortalStore(() => "2026-12-16T10:00:00.000Z");
+  const store = createDoctorEnabledStore(() => "2026-12-16T10:00:00.000Z");
   const request = store.submitRequest({ type: "appointment", item: "Sample Clinic", detail: "Sample time" });
   store.resolveRequest(request.id, "approved", "First decision");
   assert.throws(() => store.resolveRequest(request.id, "declined", "Second decision"), /already been reviewed/);
@@ -123,7 +156,7 @@ test("request capacity does not discard existing requests", () => {
 
 
 test("directory selections retain a matching provider ID", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({
     type: "refill",
     item: "Demo Community Pharmacy",
@@ -152,7 +185,7 @@ test("invalid provider selections do not create requests", () => {
 });
 
 test("review notes are trimmed and bounded before a decision is saved", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({ type: "appointment", item: "Sample Clinic", detail: "Sample time" });
   assert.throws(() => store.resolveRequest(request.id, "approved", "x".repeat(201)), /200 characters/);
   assert.equal(store.getPatientView().requests.find(item => item.id === request.id).status, "pending");
@@ -162,13 +195,13 @@ test("review notes are trimmed and bounded before a decision is saved", () => {
 });
 
 test("review notes may be omitted", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({ type: "refill", item: "Sample refill", detail: "Sample area" });
   assert.equal(store.resolveRequest(request.id, "approved").clinicianNote, "");
 });
 
 test("patients can cancel pending requests without removing their history", () => {
-  const store = createCarePortalStore(() => "2026-12-20T10:00:00.000Z");
+  const store = createDoctorEnabledStore(() => "2026-12-20T10:00:00.000Z");
   const request = store.submitRequest({ type: "appointment", item: "Sample Clinic", detail: "Sample time" });
   const cancelled = store.cancelRequest(request.id);
   assert.equal(cancelled.status, "cancelled");
@@ -180,14 +213,14 @@ test("patients can cancel pending requests without removing their history", () =
 });
 
 test("reviewed requests cannot be cancelled", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({ type: "refill", item: "Sample", detail: "Sample area" });
   store.resolveRequest(request.id, "declined");
   assert.throws(() => store.cancelRequest(request.id), /Only pending/);
 });
 
 test("pending appointments can update preferred time", () => {
-  const store = createCarePortalStore(() => "2026-12-20T10:00:00.000Z");
+  const store = createDoctorEnabledStore(() => "2026-12-20T10:00:00.000Z");
   const request = store.submitRequest({ type: "appointment", item: "Sample Clinic", detail: "Morning" });
   const updated = store.updateAppointmentTime(request.id, "  Afternoon  ");
   assert.equal(updated.detail, "Afternoon");
@@ -209,7 +242,7 @@ test("appointment updates reject invalid details and non-pending or refill reque
 });
 
 test("pending refill details can be updated without changing the provider or status", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({ type: "refill", item: "Sample", detail: "North" });
   const updated = store.updateRequestDetails(request.id, " South ");
   assert.equal(updated.detail, "South");
@@ -220,7 +253,7 @@ test("pending refill details can be updated without changing the provider or sta
 });
 
 test("request detail edits reject invalid values and resolved requests", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({ type: "refill", item: "Sample", detail: "North" });
   assert.throws(() => store.updateRequestDetails(request.id, ""), /1 to 200/);
   assert.throws(() => store.updateRequestDetails(request.id, "x".repeat(201)), /1 to 200/);
@@ -231,7 +264,7 @@ test("request detail edits reject invalid values and resolved requests", () => {
 
 test("approved requests can be completed manually and remain visible to both roles", () => {
   for (const type of ["appointment", "refill"]) {
-    const store = createCarePortalStore(() => "2026-12-20T10:00:00.000Z");
+    const store = createDoctorEnabledStore(() => "2026-12-20T10:00:00.000Z");
     const request = store.submitRequest({ type, item: "Sample", detail: "Sample detail" });
     assert.throws(() => store.completeRequest(request.id), /Only approved/);
     store.resolveRequest(request.id, "approved", "Reviewed");
@@ -248,7 +281,7 @@ test("approved requests can be completed manually and remain visible to both rol
 });
 
 test("completion respects consent, note limits and request state", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({ type: "refill", item: "Sample", detail: "Area" });
   store.resolveRequest(request.id, "approved");
   assert.throws(() => store.completeRequest(request.id, "x".repeat(201)), /200 characters/);
@@ -262,7 +295,7 @@ test("completion respects consent, note limits and request state", () => {
 });
 
 test("declined and cancelled requests cannot be completed", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const first = store.submitRequest({ type: "appointment", item: "Sample", detail: "Time" });
   const second = store.submitRequest({ type: "refill", item: "Sample", detail: "Area" });
   store.resolveRequest(first.id, "declined");
@@ -272,7 +305,7 @@ test("declined and cancelled requests cannot be completed", () => {
 });
 
 test("queue breakdown groups requests by type and provider without exposing hidden data", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const appointment = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", detail: "Morning", providerId: "demo-hospital-1" });
   const refill = store.submitRequest({ type: "refill", item: "Sample", detail: "Area" });
   store.resolveRequest(appointment.id, "approved");
@@ -294,7 +327,7 @@ test("queue breakdown groups requests by type and provider without exposing hidd
 });
 
 test("request timelines preserve lifecycle order and return independent copies", () => {
-  const store = createCarePortalStore(() => "2026-12-20T10:00:00.000Z");
+  const store = createDoctorEnabledStore(() => "2026-12-20T10:00:00.000Z");
   const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" });
   store.updateRequestDetails(request.id, "Afternoon");
   store.resolveRequest(request.id, "approved");
@@ -312,7 +345,7 @@ test("request timelines preserve lifecycle order and return independent copies",
 });
 
 test("request timelines include cancellation and decline", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const first = store.submitRequest({ type: "refill", item: "Sample", detail: "Area" });
   const second = store.submitRequest({ type: "appointment", item: "Sample", detail: "Time" });
   store.cancelRequest(first.id);
@@ -345,12 +378,12 @@ test("unchanged request details do not create timeline entries", () => {
 
 test("unchanged consent does not create audit entries", () => {
   const store = createCarePortalStore();
-  store.setConsent({ doctorAccess: true, responderAccess: false });
+  store.setConsent({ doctorAccess: false, responderAccess: false });
   assert.equal(store.getPatientView().auditLog.length, 0);
-  store.setConsent({ doctorAccess: false, responderAccess: true });
+  store.setConsent({ doctorAccess: true, responderAccess: true });
   const entries = store.getPatientView().auditLog;
   assert.equal(entries.length, 2);
-  store.setConsent({ doctorAccess: false, responderAccess: true });
+  store.setConsent({ doctorAccess: true, responderAccess: true });
   assert.deepEqual(store.getPatientView().auditLog, entries);
 });
 
@@ -381,7 +414,7 @@ test("both synthetic handoff patterns remain simulation only", () => {
 });
 
 test("invalid review notes leave the request unchanged", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" });
   const history = store.getRequestHistory(request.id, "patient");
   for (const note of [null, 12, {}, []]) {
@@ -399,7 +432,7 @@ test("sample request uses the manual provider bucket", () => {
 
 test("completion preserves the original review timestamp", () => {
   let tick = 0;
-  const store = createCarePortalStore(() => String(++tick));
+  const store = createDoctorEnabledStore(() => String(++tick));
   const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" });
   const reviewed = store.resolveRequest(request.id, "approved", "Reviewed");
   const completed = store.completeRequest(request.id, "Finished");
@@ -438,7 +471,7 @@ test("queue filters combine and preserve the original requests", () => {
 
 test("failed timestamp creation does not partially change a request", () => {
   let fail = false;
-  const store = createCarePortalStore(() => {
+  const store = createDoctorEnabledStore(() => {
     if (fail) throw new Error("Clock unavailable");
     return "2026-12-20T10:00:00.000Z";
   });
@@ -454,7 +487,7 @@ test("failed timestamp creation does not partially change a request", () => {
 
 test("request transitions use one timestamp for history and audit", () => {
   let tick = 0;
-  const store = createCarePortalStore(() => {
+  const store = createDoctorEnabledStore(() => {
     tick += 1;
     return new Date(1760000000000 + tick * 1000).toISOString();
   });
@@ -464,9 +497,12 @@ test("request transitions use one timestamp for history and audit", () => {
   const completed = store.completeRequest(request.id);
   const view = store.getPatientView();
   const history = store.getRequestHistory(request.id, "patient");
-  assert.equal(tick, 4);
+  assert.equal(tick, 5);
   assert.deepEqual(history.map(entry => entry.timestamp), [request, updated, approved, completed].map(entry => entry.updatedAt));
-  assert.deepEqual(view.auditLog.map(entry => entry.timestamp), history.map(entry => entry.timestamp).reverse());
+  assert.deepEqual(
+    view.auditLog.slice(0, history.length).map(entry => entry.timestamp),
+    history.map(entry => entry.timestamp).reverse()
+  );
 });
 
 test("consent changes are atomic when the clock fails", () => {
@@ -480,9 +516,9 @@ test("consent changes are atomic when the clock fails", () => {
 test("consent changes share a timestamp and unchanged values do not use the clock", () => {
   let tick = 0;
   const store = createCarePortalStore(() => String(++tick));
-  store.setConsent({ doctorAccess: true, responderAccess: false });
+  store.setConsent({ doctorAccess: false, responderAccess: false });
   assert.equal(tick, 0);
-  store.setConsent({ doctorAccess: false, responderAccess: true });
+  store.setConsent({ doctorAccess: true, responderAccess: true });
   const audit = store.getPatientView().auditLog;
   assert.equal(tick, 1);
   assert.equal(audit.length, 2);
@@ -529,7 +565,7 @@ test("preview capacity counts all requests including terminal states", () => {
 
 test("queue counts match filtered records without changing the source", () => {
   const { filterRequests, getQueueCounts, sortRequests } = require("./care-portal-store");
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({ type: "appointment", item: "Sample Clinic", detail: "Sample time" });
   store.resolveRequest(request.id, "approved");
   const original = store.getPatientView().requests;
@@ -560,12 +596,12 @@ test("role tabs reference their panels and support keyboard navigation", () => {
 
 test("audit retention reports omitted events without exposing mutable records", () => {
   const store = createCarePortalStore(() => "2026-12-16T10:00:00.000Z");
-  for (let i = 0; i < 20; i += 1) store.getResponderView();
+  for (let i = 0; i < 20; i += 1) store.recordAccessAttempt("responder");
   let view = store.getPatientView();
   assert.equal(view.auditLog.length, 20);
   assert.equal(view.auditEntriesOmitted, 0);
-  store.getDoctorView();
-  store.getDoctorView();
+  store.recordAccessAttempt("doctor");
+  store.recordAccessAttempt("doctor");
   view = store.getPatientView();
   assert.equal(view.auditLog.length, 20);
   assert.equal(view.auditEntriesOmitted, 2);
@@ -596,7 +632,7 @@ test("provider-linked requests preserve directory identity through review", () =
 test("pharmacy catalog availability does not automatically approve a refill", () => {
   const directory = require("../../../healthcare-ecosystem/provider-directory");
   const summary = directory.getPharmacySummary("demo-pharmacy-1");
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({
     type: "refill",
     item: summary.provider.name,
@@ -622,7 +658,7 @@ test("provider selection reset control is connected to the portal", () => {
 });
 
 test("fictional medicine context stays attached without approving or changing stock", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({
     type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1",
     medicineId: "demo-medicine-2", detail: "Fictional refill"
@@ -650,7 +686,7 @@ test("medicine selection requires a matching pharmacy and known catalog item", (
 });
 
 test("queue breakdown counts refill catalog snapshots separately from approval", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const base = { type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" };
   const available = store.submitRequest({ ...base, medicineId: "demo-medicine-1" });
   store.submitRequest({ ...base, medicineId: "demo-medicine-2" });
@@ -666,7 +702,7 @@ test("queue breakdown counts refill catalog snapshots separately from approval",
 });
 
 test("catalog snapshot filters combine with provider and status", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const base = { type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" };
   const available = store.submitRequest({ ...base, medicineId: "demo-medicine-1" });
   store.submitRequest({ ...base, medicineId: "demo-medicine-2" });
@@ -683,7 +719,7 @@ test("catalog snapshot filters combine with provider and status", () => {
 
 test("request next steps reflect lifecycle without changing state", () => {
   const { getRequestNextStep } = require("./care-portal-store");
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Sample time" });
   assert.equal(getRequestNextStep(request), "Awaiting simulated review");
   const approved = store.resolveRequest(request.id, "approved");
@@ -696,7 +732,7 @@ test("request next steps reflect lifecycle without changing state", () => {
 });
 
 test("provider queues combine filters and respect doctor consent", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const base = { type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" };
   const first = store.submitRequest(base);
   store.submitRequest(base);
@@ -716,7 +752,7 @@ test("provider queues combine filters and respect doctor consent", () => {
 });
 
 test("appointment time edits preserve provider and cannot change reviewed requests", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({
     type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning"
   });
@@ -732,7 +768,7 @@ test("appointment time edits preserve provider and cannot change reviewed reques
 });
 
 test("appointment queues exclude refills and reject pharmacy providers", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const appointment = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
   store.submitRequest({ type: "appointment", item: "Manual clinic", detail: "Afternoon" });
   const queue = store.getAppointmentQueue("demo-hospital-1", { status: "pending" });
@@ -745,7 +781,7 @@ test("appointment queues exclude refills and reject pharmacy providers", () => {
 });
 
 test("appointment summary separates providers and lifecycle states", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const a = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
   store.submitRequest({ type: "appointment", item: "Manual clinic", detail: "Afternoon" });
   store.resolveRequest(a.id, "approved");
@@ -760,7 +796,7 @@ test("appointment summary separates providers and lifecycle states", () => {
 });
 
 test("appointment queue ignores conflicting type filters and preserves status filters", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({ type: "appointment", item: "Demo General Clinician", providerId: "demo-clinician-1", detail: "Morning" });
   store.resolveRequest(request.id, "approved");
   const queue = store.getAppointmentQueue("demo-clinician-1", { type: "refill", status: "approved" });
@@ -771,7 +807,7 @@ test("appointment queue ignores conflicting type filters and preserves status fi
 });
 
 test("appointment breakdown follows cancellation and completion", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const first = store.submitRequest({ type: "appointment", item: "Manual A", detail: "Morning" });
   const second = store.submitRequest({ type: "appointment", item: "Manual B", detail: "Evening" });
   store.cancelRequest(first.id);
@@ -788,7 +824,7 @@ test("appointment breakdown follows cancellation and completion", () => {
 });
 
 test("appointment queue rejects malformed filters", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   for (const filters of [null, [], "pending", 1]) {
     assert.throws(() => store.getAppointmentQueue("demo-hospital-1", filters), /Invalid request filters/);
   }
@@ -796,7 +832,7 @@ test("appointment queue rejects malformed filters", () => {
 });
 
 test("appointment workload separates open and closed requests", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const requests = Array.from({ length: 4 }, (_, index) =>
     store.submitRequest({ type: "appointment", item: `Sample ${index}`, detail: "Morning" })
   );
@@ -811,7 +847,7 @@ test("appointment workload separates open and closed requests", () => {
 });
 
 test("refill workload includes the initial sample and tracks review", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const initial = store.getPatientView().requestSummary.refillWorkload;
   assert.deepEqual(initial, { awaitingReview: 1, awaitingCompletion: 0, closed: 0 });
   store.resolveRequest("req-1", "approved");
@@ -823,7 +859,7 @@ test("refill workload includes the initial sample and tracks review", () => {
 });
 
 test("provider workload reflects open and closed requests", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const first = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
   const second = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Afternoon" });
   store.resolveRequest(first.id, "approved");
@@ -838,7 +874,7 @@ test("provider workload reflects open and closed requests", () => {
 });
 
 test("provider summaries separate request types", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
   const summary = store.getPatientView().requestSummary;
   assert.equal(summary.byProviderType.manual.refill.pending, 1);
@@ -853,7 +889,7 @@ test("provider summaries separate request types", () => {
 });
 
 test("pharmacy refill queue respects provider and consent", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   store.submitRequest({ type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", medicineId: "demo-medicine-1", detail: "Sample refill" });
   assert.equal(store.getRefillQueue("demo-pharmacy-1").counts.pending, 1);
   assert.equal(store.getRefillQueue("manual").counts.pending, 1);
@@ -864,7 +900,7 @@ test("pharmacy refill queue respects provider and consent", () => {
 });
 
 test("pharmacy queue summary follows medicine filters and consent", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   for (const medicineId of ["demo-medicine-1", "demo-medicine-2"]) {
     store.submitRequest({ type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", medicineId, detail: "Sample" });
   }
@@ -879,7 +915,7 @@ test("pharmacy queue summary follows medicine filters and consent", () => {
 });
 
 test("appointment queue summary follows filters and consent", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
   store.resolveRequest(request.id, "approved");
   const result = store.getAppointmentQueueSummary("demo-hospital-1", { status: "approved" });
@@ -901,7 +937,7 @@ test("directory medicine search respects the selected availability", () => {
 });
 
 test("request search combines ID, item and existing filters", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({ type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", medicineId: "demo-medicine-1", detail: "Private detail" });
   const requests = store.getPatientView().requests;
   assert.equal(filterRequests(requests, { search: "  SAMPLE MEDICINE A " }).length, 1);
@@ -923,7 +959,7 @@ test("queue filters reject malformed falsy values", () => {
 });
 
 test("workload filters group request lifecycle states", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const a = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" });
   const b = store.submitRequest({ type: "appointment", item: "Sample", detail: "Afternoon" });
   store.resolveRequest(a.id, "approved");
@@ -939,6 +975,9 @@ test("workload filters group request lifecycle states", () => {
 
 test("invalid consent updates do not partially change access", () => {
   const store = createCarePortalStore();
+  assert.equal(store.getDoctorView().accessAllowed, false);
+  assert.equal(store.getResponderView().accessAllowed, false);
+  store.setConsent({ doctorAccess: true });
   for (const updates of [null, [], "off", { doctorAccess: false, responderAccess: 1 }, { unknown: true }]) {
     assert.throws(() => store.setConsent(updates), /Invalid consent updates/);
     assert.equal(store.getDoctorView().accessAllowed, true);
@@ -1005,7 +1044,7 @@ test("simulated triage and clearing share their audit timestamps", () => {
 });
 
 test("appointment provider summaries include independent status counts", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const a = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
   store.submitRequest({ type: "appointment", item: "Demo General Clinician", providerId: "demo-clinician-1", detail: "Afternoon" });
   store.resolveRequest(a.id, "approved");
@@ -1019,7 +1058,7 @@ test("appointment provider summaries include independent status counts", () => {
 
 
 test("invalid queue filters do not record a patient view", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const before = store.getPatientView().auditLog.length;
   assert.throws(() => store.getProviderQueue("demo-hospital-1", { status: "invalid" }), /Invalid request status/);
   assert.equal(store.getPatientView().auditLog.length, before);
@@ -1030,7 +1069,7 @@ test("invalid queue filters do not record a patient view", () => {
 });
 
 test("queue filters cannot override the selected provider or request type", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
   store.submitRequest({ type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" });
   assert.throws(() => store.getAppointmentQueue("demo-hospital-1", { provider: "demo-pharmacy-1", type: "refill" }), /Conflicting provider filter/);
@@ -1043,7 +1082,7 @@ test("queue filters cannot override the selected provider or request type", () =
 
 
 test("request lifecycle rejects changes after a terminal state", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" });
   store.resolveRequest(request.id, "approved", "Reviewed");
   store.completeRequest(request.id, "Finished");
@@ -1057,7 +1096,7 @@ test("request lifecycle rejects changes after a terminal state", () => {
 });
 
 test("invalid review and completion notes leave request state unchanged", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({ type: "refill", item: "Sample", detail: "Details" });
   assert.throws(() => store.resolveRequest(request.id, "approved", "x".repeat(201)), /Clinician note/);
   assert.equal(store.getPatientView().requests.find(entry => entry.id === request.id).status, "pending");
@@ -1068,7 +1107,7 @@ test("invalid review and completion notes leave request state unchanged", () => 
 });
 
 test("doctor consent blocks completion without changing an approved request", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" });
   store.resolveRequest(request.id, "approved");
   store.setConsent({ doctorAccess: false });
@@ -1081,12 +1120,11 @@ test("doctor consent blocks completion without changing an approved request", ()
 test("audit summary separates retained outcomes from omitted events", () => {
   const store = createCarePortalStore();
   assert.equal(store.getPatientView().auditSummary.total, 0);
-  store.setConsent({ doctorAccess: false });
-  for (let i = 0; i < 25; i++) store.getDoctorView();
+  for (let i = 0; i < 25; i++) store.recordAccessAttempt("doctor");
   const view = store.getPatientView();
   const summary = view.auditSummary;
-  assert.equal(summary.total, 26);
-  assert.equal(summary.omitted, 6);
+  assert.equal(summary.total, 25);
+  assert.equal(summary.omitted, 5);
   assert.equal(summary.retained.denied, 20);
   assert.equal(summary.retained.doctor, 20);
   assert.equal(summary.retained.allowed, 0);
@@ -1096,12 +1134,11 @@ test("audit summary separates retained outcomes from omitted events", () => {
 
 test("retained audit actor counts reconcile with outcome totals", () => {
   const store = createCarePortalStore();
-  store.setConsent({ doctorAccess: false });
-  store.getDoctorView();
-  store.getResponderView();
+  store.recordAccessAttempt("doctor");
+  store.recordAccessAttempt("responder");
   store.triggerSimulatedTriage();
   const summary = store.getPatientView().auditSummary;
-  assert.deepEqual(summary.byActor.patient, { allowed: 1, denied: 0 });
+  assert.deepEqual(summary.byActor.patient, { allowed: 0, denied: 0 });
   assert.deepEqual(summary.byActor.doctor, { allowed: 0, denied: 1 });
   assert.deepEqual(summary.byActor.responder, { allowed: 0, denied: 1 });
   assert.deepEqual(summary.byActor.system, { allowed: 1, denied: 0 });
@@ -1117,6 +1154,8 @@ test("retained audit actor counts reconcile with outcome totals", () => {
 
 test("history summary explicitly reports consent denial", () => {
   const store = createCarePortalStore();
+  assert.equal(store.getRequestHistorySummary("req-1", "doctor").accessAllowed, false);
+  store.setConsent({ doctorAccess: true });
   assert.equal(store.getRequestHistorySummary("req-1", "doctor").accessAllowed, true);
   store.setConsent({ doctorAccess: false });
   const denied = store.getRequestHistorySummary("req-1", "doctor");
@@ -1129,7 +1168,7 @@ test("history summary explicitly reports consent denial", () => {
 });
 
 test("timeline summary reports retained actions and isolated latest entry", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" });
   store.updateRequestDetails(request.id, "Afternoon");
   store.updateRequestDetails(request.id, "Evening");
@@ -1184,7 +1223,7 @@ test("request filtering rejects symbol filter keys", () => {
 });
 
 test("provider queues validate filters before applying provider scope", () => {
-  const store = createCarePortalStore();
+  const store = createDoctorEnabledStore();
   assert.throws(() => store.getProviderQueue("manual", { statuz: "pending" }), /Unknown request filter/);
   assert.throws(() => store.getProviderQueue("manual", Object.create({ status: "pending" })), /Invalid request filters/);
   assert.throws(() => store.getProviderQueue("manual", { provider: 1 }), /Invalid request provider/);

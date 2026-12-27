@@ -3,6 +3,7 @@
 (function initCarePortal() {
   const store = window.RakshakCarePortalStore.createCarePortalStore();
   let activeRole = "patient";
+  let lastAccessedRole = "patient";
   let selectedProviderId = null;
   const requestDrafts = new Map();
   const reviewDrafts = new Map();
@@ -707,6 +708,13 @@
   }
 
   function renderActiveRole() {
+    if (activeRole !== lastAccessedRole) {
+      if (activeRole === "doctor" || activeRole === "responder") {
+        store.recordAccessAttempt(activeRole);
+      }
+      lastAccessedRole = activeRole;
+    }
+
     Object.keys(panels).forEach((role) => {
       const isSelected = role === activeRole;
       panels[role].hidden = !isSelected;

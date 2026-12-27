@@ -89,7 +89,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       emergencyContact: "Sample Contact (+000-000-0100)",
     },
     consent: {
-      doctorAccess: true,
+      doctorAccess: false,
       responderAccess: false,
     },
     triageEvent: null,
@@ -181,6 +181,18 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
       recordAudit("patient", `SET_${role}_CONSENT_${updates[key] ? "ON" : "OFF"}`, true, timestamp);
     });
     return { ...state.consent };
+  }
+
+  function recordAccessAttempt(role) {
+    if (role !== "doctor" && role !== "responder") {
+      throw new TypeError("Invalid access role");
+    }
+    const allowed = role === "doctor"
+      ? state.consent.doctorAccess === true
+      : state.consent.responderAccess === true;
+    const action = role === "doctor" ? "VIEW_PATIENT_SUMMARY" : "VIEW_EMERGENCY_CARD";
+    recordAudit(role, action, allowed);
+    return allowed;
   }
 
   function triggerSimulatedTriage(pattern = "staged_impact_like_pattern") {
@@ -337,7 +349,6 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
 
   function getDoctorView() {
     const allowed = state.consent.doctorAccess === true;
-    recordAudit("doctor", "VIEW_PATIENT_SUMMARY", allowed);
     return {
       is_simulated: true,
       accessAllowed: allowed,
@@ -392,7 +403,6 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
 
   function getResponderView() {
     const allowed = state.consent.responderAccess === true;
-    recordAudit("responder", "VIEW_EMERGENCY_CARD", allowed);
     return {
       is_simulated: true,
       automatedDispatch: false,
@@ -571,6 +581,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     getRequestHistorySummary,
     getPatientView,
     getResponderView,
+    recordAccessAttempt,
     resolveRequest,
     setConsent,
     submitRequest,

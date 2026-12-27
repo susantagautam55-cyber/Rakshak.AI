@@ -256,11 +256,16 @@ Regression cases run in the automated test suite; live runtime verification rema
 The simulated queue checks that a plan has a supported channel, a known message
 type, the matching priority and the expected idempotency key before registration.
 It rejects inherited fields, accessor properties and extra fields, so clinical
-details cannot be copied into the stored notification plan. A repeated matching
+details cannot be copied into the stored notification plan. Channel consent must
+be an explicit own boolean value; inherited consent does not grant permission.
+Revoking consent cancels queued and failed attempts. A provider-accepted send
+remains in flight so its final receipt can be recorded, but it cannot be retried
+after revocation. Receipt records require a strict shape, valid attempt and
+timestamp, and unique IDs in the current synthetic tracker. A repeated matching
 plan does not create a second queue entry. This is a local preview only: it does
-not send notifications or establish recipient consent. Consent must be checked
-when creating the plan and again before any future live delivery. Regression
-cases for malformed plans run in the automated test suite.
+not send notifications or establish real recipient consent. A live adapter
+must recheck consent immediately before sending and authenticate provider
+callbacks. Regression cases run in the automated test suite.
 
 ### Coordinator workload selection
 

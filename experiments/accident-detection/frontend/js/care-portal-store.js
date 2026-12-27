@@ -96,6 +96,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     requests: [
       {
         id: "req-1",
+        patientId: "patient-sample-01",
         type: "refill",
         item: "Sample prescription A",
         providerId: null,

@@ -1,5 +1,21 @@
 # Healthcare ecosystem foundation
 
+> **Canonical healthcare direction:** This directory is the chosen,
+> actively maintained healthcare experiment. It stays pure, in-memory,
+> synthetic-only and aligned with the shared Kafka/PostgreSQL plans described
+> in `experiments/emergency-core/`.
+>
+> **Consolidation note:** The earlier standalone four-role Express + SQLite
+> demo in `experiments/health-ecosystem/` is frozen as a legacy reference and
+> must not be extended as the target architecture. It introduced accounts,
+> sessions and a persistent medical-style schema that are outside the roadmap
+> scope for this milestone.
+>
+> **Verification note:** The automated unit/regression tests in this directory
+> run with `node --test experiments/healthcare-ecosystem/*.test.js` and in CI.
+> Passing them does not establish live delivery, pilot readiness or
+> university-supervised runtime verification, which remains deferred.
+
 ## Scope
 
 The healthcare ecosystem is a separate, long-term Rakshak module. It shares the planned PostgreSQL and Kafka foundation with Emergency Core, but keeps its own tables, event types and workflows. Emergency Core remains the priority.
@@ -192,7 +208,7 @@ Provider queue filters are validated before a doctor view is recorded. Invalid f
 
 Both portals show open and closed counts for the filtered results. Simulated triage creation and clearing use one timestamp per action for the event and its audit entry. Clearing an inactive event does not add an audit entry.
 
-These changes remain part of the in-memory preview. Runtime verification is deferred until the planned university review.
+These changes remain part of the in-memory preview. Automated regression tests cover the local behavior; live runtime verification remains deferred until the planned university review.
 
 
 ### Session drafts
@@ -215,17 +231,17 @@ Request history summaries distinguish consent denial from an empty history. Doct
 
 The request timeline shows the latest retained event and counts of retained actions. Counts describe only the events still in the preview. When the timeline limit is reached, the first event and recent events are kept; intermediate events may be omitted. A denied doctor view returns no timeline entries or action counts.
 
-The timeline and its summary are in memory and reset with the preview. Runtime verification remains paused until the university review.
+The timeline and its summary are in memory and reset with the preview. Automated regression tests cover the in-memory behavior; live verification remains deferred until the university review.
 
 Timeline summaries also report the number of omitted intermediate events. The first event and the latest 49 events are retained when the 50-entry limit is exceeded. Action counts cover retained entries only. A denied doctor view does not disclose omitted counts.
 
-Regression cases cover timeline summaries, returned-data isolation and retention. These cases have been added but are not yet run; runtime verification is paused until the university review.
+Regression cases cover timeline summaries, returned-data isolation and retention and run in the automated test suite; live runtime verification remains paused until the university review.
 
 ### Strict filter validation
 
 Request queues and the provider directory reject unknown filter names instead of silently ignoring misspelled filters. Both interfaces also require plain filter objects, preventing inherited values from changing a query unexpectedly. Supported filters continue to combine as documented.
 
-Regression cases have been added for unknown and inherited filter values. They have not been executed; runtime verification remains paused for the planned university review.
+Regression cases cover unknown and inherited filter values and run in the automated test suite; live runtime verification remains paused for the planned university review.
 
 Filter validation checks all own keys, including symbol keys, so unsupported filter fields cannot be silently ignored. Request and directory filters accept plain objects only; inherited filter values are rejected.
 
@@ -233,7 +249,7 @@ Filter validation checks all own keys, including symbol keys, so unsupported fil
 
 Consent changes accept plain objects with supported boolean fields only.
 Inherited fields and symbol keys are rejected before any consent setting changes.
-Regression cases have been added but remain unexecuted pending university review.
+Regression cases run in the automated test suite; live runtime verification remains pending university review.
 
 ### Notification plan registration
 
@@ -242,7 +258,7 @@ type, the matching priority and the expected idempotency key before registration
 A repeated matching plan does not create a second queue entry. This is a local
 preview only: it does not send notifications or establish recipient consent.
 Consent must be checked when creating the plan and again before any future live
-delivery. Regression cases for malformed plans have been added but not run.
+delivery. Regression cases for malformed plans run in the automated test suite.
 
 ### Coordinator workload selection
 
@@ -251,10 +267,10 @@ and pending acknowledgments, with staff ID as the tie-breaker. An escalated
 request counts toward both the primary and backup until it is acknowledged.
 The selector requires two distinct on-duty coordinators; otherwise the manual
 process is required. This is a preview, not a staffing guarantee or a live
-assignment. Regression cases are written but have not been executed.
+assignment. Regression cases run in the automated test suite.
 
 ### Phase 1 boundary
 
 The workload selector is a separate helper. The current blood preview uses its two fixed coordinator roles, not the workload selector. The helper does not establish clinical priority or staffing capacity. All preview state is local to the browser.
 
-Phase 1 is a source-level simulation milestone. Regression cases are written, but runtime verification remains deferred. Do not treat this handoff as a passing test report or approval for a live pilot.
+Phase 1 is a source-level simulation milestone. Automated regression tests run locally and in CI, but live runtime verification remains deferred. Do not treat this handoff as approval for a live pilot.

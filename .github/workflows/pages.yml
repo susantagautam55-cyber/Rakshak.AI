@@ -13,7 +13,7 @@ on:
       - "research.html"
       - "data-privacy.html"
       - "experiments/accident-detection/frontend/**"
-      - "experiments/healthcare-ecosystem/provider-directory.js"
+      - "experiments/healthcare-ecosystem/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -46,6 +46,13 @@ jobs:
           cp -r experiments/accident-detection/frontend/* _site/experiments/accident-detection/frontend/
           mkdir -p _site/experiments/healthcare-ecosystem
           cp experiments/healthcare-ecosystem/provider-directory.js _site/experiments/healthcare-ecosystem/
+          cp experiments/healthcare-ecosystem/blood-request-preview.js \
+             experiments/healthcare-ecosystem/message-contract.js \
+             experiments/healthcare-ecosystem/notification-plan.js \
+             experiments/healthcare-ecosystem/notification-queue.js \
+             experiments/healthcare-ecosystem/notification-tracking.js \
+             experiments/healthcare-ecosystem/staff-roster.js \
+             _site/experiments/healthcare-ecosystem/
 
       - name: Upload website artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

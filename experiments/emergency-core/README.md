@@ -29,6 +29,8 @@ One local broker and one partition per topic are for development only. This is n
 
 The optional incident-history and review-queue consumers are separate from the worker. See [storage/README.md](storage/README.md) for setup, limitations and the review workflow. Neither consumer authorizes dispatch.
 
+The isolated [review-report/](review-report/README.md) directory contains local, read-only utilities for summarizing, comparing, rolling up and linting manually prepared synthetic review records. They do not connect to services, modify inputs or change the deferred verification status.
+
 The Phase 1 synthetic CI workflows passed on the final PR head before merge. This does not establish real-world readiness. University-supervised research verification, including the remaining review tasks in the handoff, is deferred. Keep healthcare separate from live emergency operations.
 
 ## Worker ledger

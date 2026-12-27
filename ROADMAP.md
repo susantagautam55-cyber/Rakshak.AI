@@ -46,6 +46,8 @@ Next: agree the next milestone and its acceptance criteria before expanding scop
 
 Rakshak began with a broader concept for connecting patients with clinicians, medicine providers, hospitals, blood donors, and emergency support, with patient-controlled access to health information. The public website is a concept/mockup, not an integrated care service.
 
+The canonical healthcare exploration is [`experiments/healthcare-ecosystem/`](experiments/healthcare-ecosystem/README.md): pure, in-memory, synthetic-only simulation modules used by the care-portal and blood-coordination previews. The older standalone four-role Express + SQLite demo in `experiments/health-ecosystem/` is retained as a frozen reference demo; it is not the target architecture and its accounts or persistent schema should not be extended.
+
 Potential future areas—each requiring qualified safety, privacy, legal, regulatory, operational, and partner review—include:
 
 - Patient-authorized access to health history and clinician workflows.

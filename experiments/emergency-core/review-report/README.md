@@ -11,10 +11,21 @@ From the emergency-core directory:
 node review-report/cli.js summary review-report/fixtures/before.json
 node review-report/cli.js compare review-report/fixtures/before.json review-report/fixtures/after.json
 node review-report/sequence-cli.js review-report/fixtures/before.json review-report/fixtures/after.json
-node --test review-report/report.test.js
-node --test review-report/sequence.test.js
-node --test review-report/sequence-cli.test.js
+node review-report/coverage-cli.js review-report/fixtures/before.json review-report/fixtures/after.json
+node review-report/evidence-cli.js review-report/fixtures/before.json
+node review-report/rollup-cli.js review-report/fixtures/before.json review-report/fixtures/after.json
+node review-report/bundle-cli.js review-report/fixtures/before.json review-report/fixtures/after.json
+node --test review-report/*.test.js
 ```
+
+## Tools and documents
+
+- [Summary and comparison](report.js): per-run counts and item-level differences between two runs.
+- [Sequence report](SEQUENCE.md): adjacent-run regressions, recoveries and other status changes.
+- [Coverage matrix](COVERAGE.md): item presence and status aligned across runs.
+- [Evidence checks](EVIDENCE.md): flags missing `observed` or `blocker` text based on status.
+- [Rollup](ROLLUP.md): status totals and attention list across runs.
+- [Combined bundle](BUNDLE.md): one report combining totals, evidence findings, coverage and transitions.
 
 A version 1 record has `version: 1`, `synthetic: true`, a unique run `id`,
 and an `items` array. Each item has a unique `id` and a status of

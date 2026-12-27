@@ -125,7 +125,7 @@ All IDs are UUID strings or opaque random IDs (`crypto.randomUUID()`). All times
 All endpoints live under `/api/v1` and return JSON: `{ ok: true, data: ... }` or `{ ok: false, error: "..." }`.
 
 ### Auth & Session
-- `POST /api/v1/auth/register` — Public. Creates account (rate-limited; in demo mode restrict or explicitly label role selection).
+- `POST /api/v1/auth/register` — Public when `ALLOW_PUBLIC_REGISTER` is enabled (default; set `false` to return `403`). Creates account (rate-limited; in demo mode restrict or explicitly label role selection).
 - `POST /api/v1/auth/login` — Public. Verifies password hash, sets `HttpOnly`, `SameSite=Lax` session cookie.
 - `POST /api/v1/auth/logout` — Authenticated. Clears session.
 - `GET  /api/v1/auth/me` — Authenticated. Returns `{ id, role, displayName, isSimulated }`.

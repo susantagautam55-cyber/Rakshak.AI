@@ -1,0 +1,35 @@
+name: Synthetic health ecosystem
+
+on:
+  pull_request:
+    paths:
+      - 'experiments/health-ecosystem/**'
+      - '.github/workflows/synthetic-health-ecosystem.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/health-ecosystem/**'
+      - '.github/workflows/synthetic-health-ecosystem.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health-ecosystem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: experiments/health-ecosystem/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: experiments/health-ecosystem/backend/package-lock.json
+      - name: Install backend dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run health ecosystem smoke tests
+        run: npm test

@@ -33,8 +33,13 @@ const HOST = process.env.HOST || "127.0.0.1";
 const APP_MODE = cleanText(process.env.APP_MODE || "synthetic_demo", 40);
 const COOKIE_SECURE = process.env.COOKIE_SECURE === "true";
 const SESSION_TTL_HOURS = Math.max(1, Math.min(72, Number(process.env.SESSION_TTL_HOURS || 24)));
+const ALLOW_PUBLIC_REGISTER = !["false", "0", "no", "off"].includes(
+  String(process.env.ALLOW_PUBLIC_REGISTER ?? "true").trim().toLowerCase()
+);
 
-const allowedOrigins = (process.env.ALLOWED_ORIGINS || `http://127.0.0.1:${PORT},http://localhost:${PORT}`)
+// CORS_ALLOWED_ORIGINS is the documented name; ALLOWED_ORIGINS is kept for older local configs.
+const configuredOrigins = process.env.CORS_ALLOWED_ORIGINS ?? process.env.ALLOWED_ORIGINS;
+const allowedOrigins = (configuredOrigins || `http://127.0.0.1:${PORT},http://localhost:${PORT}`)
   .split(",")
   .map((o) => o.trim())
   .filter(Boolean);
@@ -185,6 +190,18 @@ app.get("/api/v1/health", (_req, res) => {
 
 // Auth routes
 app.post("/api/v1/auth/register", authLimiter, (req, res) => {
+  if (!ALLOW_PUBLIC_REGISTER) {
+    writeAudit({
+      actorId: null,
+      actorRole: "anonymous",
+      action: "REGISTER",
+      targetType: "user",
+      targetId: null,
+      outcome: "DENIED"
+    });
+    return fail(res, "Public registration is disabled.", 403);
+  }
+
   const email = normalizeEmail(req.body?.email);
   const password = String(req.body?.password || "");
   const displayName = cleanText(req.body?.display_name || "", 80);
@@ -981,6 +998,8 @@ setInterval(() => {
   }
 }, 60 * 60 * 1000).unref();
 
-app.listen(PORT, HOST, () => {
-  console.log(`Health Ecosystem API + UI listening on http://${HOST}:${PORT} (${APP_MODE})`);
+const server = app.listen(PORT, HOST, () => {
+  const address = server.address();
+  const boundPort = address && typeof address === "object" ? address.port : PORT;
+  console.log(`Health Ecosystem API + UI listening on http://${HOST}:${boundPort} (${APP_MODE})`);
 });

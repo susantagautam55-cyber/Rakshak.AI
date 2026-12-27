@@ -13,6 +13,7 @@ a clinical system. The healthcare preview remains a separate experiment.
 - PostgreSQL incident-history adapter and optional candidate consumer.
 - Separate review queue, optional review consumer, reader and manual CLI.
 - Read-only local review export viewer with bounded input and text rendering.
+- Read-only synthetic review reporting utilities under `review-report/` (summary, comparison, sequence, coverage, evidence, rollup and combined bundle), with synthetic fixtures and unit tests.
 - Synthetic regression cases for the review workflow and database boundaries.
 
 See [README](README.md) and [storage guide](storage/README.md) for the
@@ -123,6 +124,17 @@ integration workflow tests storage, offset acknowledgement, consumer restart,
 and decided-item redelivery against disposable services. These checks do not
 cover every broker/database outage or independently controlled failure point.
 Treat each CI workflow as evidence only for the commands and services it runs.
+
+## Synthetic review reporting follow-up
+
+The isolated `review-report/` utilities summarize manually prepared version 1
+synthetic review records. They are local, read-only and leave the official
+review record and source evidence separate. They do not verify observations,
+establish reviewer approval or change the deferred status of the research
+verification above. See [review-report/README.md](review-report/README.md)
+for commands and limitations. Unit tests for these utilities run with the
+existing emergency-core test suite and synthetic CI workflows; they are not
+faculty-supervised verification.
 
 ## Consumer reliability follow-up
 

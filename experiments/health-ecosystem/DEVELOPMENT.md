@@ -1,5 +1,10 @@
 # Health ecosystem: local demo guide
 
+> **Legacy reference demo:** This standalone Express + SQLite prototype is
+> frozen. The canonical healthcare direction is
+> [`../healthcare-ecosystem/`](../healthcare-ecosystem/README.md). See
+> [README.md](README.md) for why this demo is no longer the active path.
+
 ## Scope
 
 The health ecosystem has its own Node.js API, SQLite database and four-role frontend. It is separate from the accident-detection research server. All records and workflows are fictional; do not enter real patient information or use this prototype for medical decisions or dispatch.
@@ -16,6 +21,8 @@ npm start
 ```
 
 Open http://127.0.0.1:3001/ in your browser. The backend serves the frontend and API on the same origin. The default database is `backend/data/health-ecosystem.sqlite` relative to the health ecosystem directory. Configuration is read from `backend/.env` if present; see `.env.example` for available settings. Use a disposable database for experiments.
+
+`CORS_ALLOWED_ORIGINS` is a comma-separated browser-origin allowlist; the older `ALLOWED_ORIGINS` name is still accepted when the documented variable is unset. Set `ALLOW_PUBLIC_REGISTER=false` to disable the public patient sign-up route while keeping seeded demo logins available; it defaults to `true` for the synthetic demo.
 
 The seed command creates fictional patient, doctor, hospital and pharmacy accounts and prints a temporary password when it creates accounts. On an existing database it does not reset existing passwords; retain the original demo password. Use the same configured database path for seed and server.
 

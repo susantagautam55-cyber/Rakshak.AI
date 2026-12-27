@@ -16,6 +16,12 @@ The separate [Emergency Core experiment](experiments/emergency-core/) uses a Kaf
 
 This is a simulation only: no real patient data, live emergency notifications, or automated dispatch. PostgreSQL integration tests run in GitHub Actions; passing them does not establish real-world safety or readiness.
 
+## Healthcare ecosystem: canonical simulation modules
+
+The canonical healthcare experiment is [`experiments/healthcare-ecosystem/`](experiments/healthcare-ecosystem/README.md). It is a set of pure, in-memory, synthetic-only modules (fictional provider directory, message contract, notification planning/tracking, staff roster and blood-request preview) used by the care-portal and blood-coordination preview pages. It has no accounts, database or live integrations and follows the same synthetic-only boundary as the rest of the repository.
+
+The older standalone four-role Express + SQLite demo under [`experiments/health-ecosystem/`](experiments/health-ecosystem/README.md) is retained as a frozen reference demo. It is not the target architecture and should not be extended; its fictional accounts and local SQLite database are not part of the approved research scope.
+
 ## Architecture
 
 ```mermaid
@@ -108,13 +114,18 @@ No real patient records, location lookups, medicine requests, providers, or emer
 
 The executable invariants are in [`SAFETY_CONTRACT.md`](SAFETY_CONTRACT.md), with patterns and required API markers in [`safety-contract.json`](experiments/accident-detection/backend/safety-contract.json). See also the [sensor-test coverage table](SENSOR_TEST_COVERAGE.md), [hardware-interface draft](experiments/accident-detection/HARDWARE_INTERFACE.md), [regulatory questions](REGULATORY_NOTES.md), [pre-arrival faculty discussion brief](RESEARCH_BRIEF.md), [security reporting policy](SECURITY.md), and [contribution safety review](CONTRIBUTING.md).
 
-The `Deploy website to GitHub Pages` workflow publishes the root concept pages (`index.html`, `safety.html`, `research.html`, `data-privacy.html`), shared root assets (`styles.css`, `app.js`, and `favicon.svg`), and the static experiment UI under `experiments/accident-detection/frontend/`. It does not deploy the Node backend.
+### Workflows and automated checks
 
-The `Backend simulation tests` workflow is configured for every push and pull request. It runs the lockfile audit, Node.js tests (including randomized synthetic-sequence variations), the safety-contract scanner, the four interactive scenarios, sequence generation/inspection, and the fixed 25-case negative-set metric. These synthetic checks are regressions, not pilot-readiness claims.
+The workflows under `.github/workflows/` are synthetic-only and do not establish real-world safety, pilot readiness or faculty verification:
 
-Push-triggered runs have been observed as `action_required` with no jobs, while manually dispatched runs succeed. The YAML now triggers on every push and pull request; the remaining gate is at repository/organization Actions policy level, which this session cannot inspect or change (GitHub API returns 403). A repository admin should inspect the affected run and review **Settings → Actions → General** plus any organization policy governing workflow approvals. Until fixed, open **Actions**, select **Backend simulation tests** or **Deploy website to GitHub Pages**, choose **Run workflow**, and confirm success. The public site is updated only after its Pages deployment completes. The static site includes a restrictive Content Security Policy meta policy; GitHub Pages does not let this repository configure arbitrary HTTP response headers.
+- `Backend simulation tests` (push and pull request): lockfile audit, backend tests, safety-contract scanner, sensor scenarios, sequence generation/inspection, and fixed 25-case negative-set metrics.
+- `Synthetic healthcare directory` (push and pull request): canonical `healthcare-ecosystem` module tests and care-portal store tests.
+- `Synthetic health ecosystem` (path-filtered push/PR for the frozen legacy demo): its smoke/config tests.
+- `Synthetic emergency core` (PR path-filtered, plus manual dispatch): emergency-core unit tests and the local Kafka pipeline demo.
+- `Synthetic PostgreSQL integration` and `Synthetic Kafka PostgreSQL redelivery` (push/PR path-filtered): disposable PostgreSQL/Kafka storage, consumer, review-queue and redelivery tests.
+- `Deploy website to GitHub Pages` (push to `main` on site paths, plus manual dispatch): publishes the root concept pages (`index.html`, `safety.html`, `research.html`, `data-privacy.html`), shared root assets (`styles.css`, `app.js`, `favicon.svg`), the static UI under `experiments/accident-detection/frontend/`, and the runtime modules from `experiments/healthcare-ecosystem/`. It does not deploy any Node backend.
 
-Both `Backend simulation tests` and `Deploy website to GitHub Pages` trigger on push to `main` and complete automatically (verified on commits `76b7118` and `0d8a37d`). The static site includes a restrictive Content Security Policy meta tag; GitHub Pages does not let this repository configure arbitrary HTTP response headers.
+The public site is updated only after the Pages deployment completes. The static site includes a restrictive Content Security Policy meta tag; GitHub Pages does not let this repository configure arbitrary HTTP response headers.
 ## License
 
 The project source is licensed under the [MIT License](LICENSE).

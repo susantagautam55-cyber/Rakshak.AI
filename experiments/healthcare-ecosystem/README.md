@@ -281,4 +281,8 @@ A design-only boundary for future notification delivery adapters, consent rechec
 
 ## Blank POV hub
 
-The [healthcare POV hub](../accident-detection/frontend/healthcare-hub.html) is a blank static shell for patient, doctor, hospital, pharmacy, blood coordination and responder views. It loads the empty collection shape from `care-hub-store.js`, displays empty states only and does not include seed records, accounts, browser storage or database access.
+The [healthcare POV hub](../accident-detection/frontend/healthcare-hub.html) is a blank static shell for patient, doctor, hospital, pharmacy, blood coordination and responder views. It loads the empty collection shape from `care-hub-store.js`, displays empty states only and does not include seed records, accounts, browser storage or database access. Dedicated [hospital](../accident-detection/frontend/hospital-pov.html) and [pharmacy](../accident-detection/frontend/pharmacy-pov.html) blank POV pages are linked from the hub.
+
+## Future database mapping
+
+A design-only mapping from each feature and POV to future PostgreSQL tables, access boundaries and data-minimization gates is in [DATABASE_MAPPING.md](DATABASE_MAPPING.md). It does not add a database, accounts or persistent records to the project.

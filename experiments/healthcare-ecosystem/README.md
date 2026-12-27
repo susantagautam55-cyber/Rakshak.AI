@@ -1,9 +1,9 @@
 # Healthcare ecosystem foundation
 
-> **Canonical healthcare direction:** This directory is the chosen,
-> actively maintained healthcare experiment. It stays pure, in-memory,
-> synthetic-only and aligned with the shared Kafka/PostgreSQL plans described
-> in `experiments/emergency-core/`.
+> **Canonical healthcare direction:** This directory is the actively
+> maintained healthcare experiment. It stays pure, in-memory and
+> synthetic-only. Its future persistence must be selected by feature and data
+> requirements; do not assume one database for the whole Rakshak project.
 >
 > **Consolidation note:** The earlier standalone four-role Express + SQLite
 > demo in `experiments/health-ecosystem/` is frozen as a legacy reference and
@@ -18,7 +18,7 @@
 
 ## Scope
 
-The healthcare ecosystem is a separate, long-term Rakshak module. It shares the planned PostgreSQL and Kafka foundation with Emergency Core, but keeps its own tables, event types and workflows. Emergency Core remains the priority.
+The healthcare ecosystem is a separate, long-term Rakshak module. Its data ownership and persistence boundaries must be decided independently from Emergency Core. Infrastructure such as PostgreSQL or Kafka may be reused only when the feature's transaction, security and operational requirements fit. Emergency Core remains the priority.
 
 This first phase is a design and synthetic-data experiment only. It does not support real patients, medical records, prescriptions, live provider matching, medicine delivery or emergency dispatch.
 
@@ -37,9 +37,11 @@ Build a small fictional provider directory with hospitals, clinicians and pharma
 
 ## Data and events
 
-Use a separate healthcare schema in the shared PostgreSQL database. Keep emergency tables unchanged. Use synthetic identifiers and clearly marked fictional records. Do not store patient health information.
+Choose storage by feature ownership and data requirements. Relational workflows such as care requests, consent changes and notification outbox records may use PostgreSQL where transactions and constraints are required. Static provider and notice examples can remain version-controlled files. A future approved slip upload would need a separate private file-storage design, not a notification payload or ordinary database blob. These are design options only; no healthcare database or file store is approved or implemented.
 
-Kafka events should use a healthcare namespace and a versioned envelope. Publish only after the related database change is committed, using an outbox when event publishing is introduced. Consumers must tolerate duplicate delivery. No healthcare event may trigger emergency dispatch.
+Keep patient, care-request, blood-coordination, notification and audit data contracts separate even when they later use the same database engine. A point-of-view page is not automatically a separate database. Do not force unrelated features or Emergency Core into one shared store. Use synthetic identifiers and clearly marked fictional records. Do not store real patient health information in this milestone.
+
+If event publishing is later approved, use a healthcare event namespace and versioned envelope. Publish only after the owning feature's data change is committed, using a transactional outbox where that store supports it. Consumers must tolerate duplicate delivery. No healthcare event may trigger emergency dispatch.
 
 ## Interface
 
@@ -281,8 +283,8 @@ A design-only boundary for future notification delivery adapters, consent rechec
 
 ## Blank POV hub
 
-The [healthcare POV hub](../accident-detection/frontend/healthcare-hub.html) is a blank static shell for patient, doctor, hospital, pharmacy, blood coordination and responder views. It loads the empty collection shape from `care-hub-store.js`, displays empty states only and does not include seed records, accounts, browser storage or database access. Dedicated [patient](../accident-detection/frontend/patient-pov.html), [doctor](../accident-detection/frontend/doctor-pov.html), [hospital](../accident-detection/frontend/hospital-pov.html), [pharmacy](../accident-detection/frontend/pharmacy-pov.html), [blood coordination](../accident-detection/frontend/blood-pov.html) and [responder](../accident-detection/frontend/responder-pov.html) blank POV pages are linked from the hub.
+The [healthcare POV hub](../accident-detection/frontend/healthcare-hub.html) is a blank static shell for patient, doctor, hospital, pharmacy, blood coordination and responder views. It loads the empty collection shape from `care-hub-store.js`, displays empty states only and does not include seed records, accounts, browser storage or database access. The store checks its schema version, synthetic-only marker and exact collection shape. Its initial collections are frozen and empty. This is a structural check for the blank shell, not record validation or server-side access control. Dedicated [patient](../accident-detection/frontend/patient-pov.html), [doctor](../accident-detection/frontend/doctor-pov.html), [hospital](../accident-detection/frontend/hospital-pov.html), [pharmacy](../accident-detection/frontend/pharmacy-pov.html), [blood coordination](../accident-detection/frontend/blood-pov.html) and [responder](../accident-detection/frontend/responder-pov.html) blank POV pages are linked from the hub.
 
 ## Future database mapping
 
-A design-only mapping from each feature and POV to future PostgreSQL tables, access boundaries and data-minimization gates is in [DATABASE_MAPPING.md](DATABASE_MAPPING.md). It does not add a database, accounts or persistent records to the project.
+The [database mapping](DATABASE_MAPPING.md) is a design proposal for feature-owned persistence boundaries, possible storage choices, access rules and data minimization. It does not select one database for all of Rakshak or implement a database, accounts or persistent records.

@@ -281,7 +281,7 @@ A design-only boundary for future notification delivery adapters, consent rechec
 
 ## Blank POV hub
 
-The [healthcare POV hub](../accident-detection/frontend/healthcare-hub.html) is a blank static shell for patient, doctor, hospital, pharmacy, blood coordination and responder views. It loads the empty collection shape from `care-hub-store.js`, displays empty states only and does not include seed records, accounts, browser storage or database access. Dedicated [patient](../accident-detection/frontend/patient-pov.html), [doctor](../accident-detection/frontend/doctor-pov.html), [hospital](../accident-detection/frontend/hospital-pov.html), [pharmacy](../accident-detection/frontend/pharmacy-pov.html) and [responder](../accident-detection/frontend/responder-pov.html) blank POV pages are linked from the hub.
+The [healthcare POV hub](../accident-detection/frontend/healthcare-hub.html) is a blank static shell for patient, doctor, hospital, pharmacy, blood coordination and responder views. It loads the empty collection shape from `care-hub-store.js`, displays empty states only and does not include seed records, accounts, browser storage or database access. Dedicated [patient](../accident-detection/frontend/patient-pov.html), [doctor](../accident-detection/frontend/doctor-pov.html), [hospital](../accident-detection/frontend/hospital-pov.html), [pharmacy](../accident-detection/frontend/pharmacy-pov.html), [blood coordination](../accident-detection/frontend/blood-pov.html) and [responder](../accident-detection/frontend/responder-pov.html) blank POV pages are linked from the hub.
 
 ## Future database mapping
 

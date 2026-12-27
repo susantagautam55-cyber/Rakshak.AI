@@ -10,6 +10,16 @@ Read the [vehicle-impact problem statement](PROBLEM_STATEMENT.md), [faculty rese
 
 **Quick links:** [Research brief](RESEARCH_BRIEF.md) · [Local demo runbook](DEMO_RUNBOOK.md) · [GitHub Pages demo](https://susantagautam55-cyber.github.io/Rakshak.AI/)
 
+## Repository map
+
+- [Roadmap](ROADMAP.md) and [pilot exit criteria](PILOT_EXIT_CRITERIA.md)
+- [Safety contract](SAFETY_CONTRACT.md) and [data-collection protocol](DATA_COLLECTION_PROTOCOL.md)
+- [Blank healthcare POV hub](experiments/accident-detection/frontend/healthcare-hub.html)
+- [Canonical healthcare ecosystem modules](experiments/healthcare-ecosystem/README.md)
+- [Emergency Core synthetic experiment](experiments/emergency-core/README.md)
+- [Accident-detection sensor simulation](experiments/accident-detection/frontend/index.html)
+- [AI evaluation and safety boundary plan](experiments/accident-detection/AI_EVALUATION_PLAN.md)
+
 ## Emergency Core: synthetic incident storage
 
 The separate [Emergency Core experiment](experiments/emergency-core/) uses a Kafka backbone and a deterministic, human-reviewed incident lifecycle. A PostgreSQL schema and transaction adapter support synthetic incident history, replay and duplicate handling. The adapter is not yet connected to the Kafka worker. See the [storage notes](experiments/emergency-core/storage/README.md) for scope and integration tests.
@@ -18,7 +28,7 @@ This is a simulation only: no real patient data, live emergency notifications, o
 
 ## Healthcare ecosystem: canonical simulation modules
 
-The canonical healthcare experiment is [`experiments/healthcare-ecosystem/`](experiments/healthcare-ecosystem/README.md). It is a set of pure, in-memory, synthetic-only modules (fictional provider directory, message contract, notification planning/tracking, staff roster and blood-request preview) used by the care-portal and blood-coordination preview pages. It has no accounts, database or live integrations and follows the same synthetic-only boundary as the rest of the repository.
+The canonical healthcare experiment is [`experiments/healthcare-ecosystem/`](experiments/healthcare-ecosystem/README.md). It is a set of pure, in-memory, synthetic-only modules (fictional provider directory, message contract, notification planning/tracking, staff roster and blood-request preview) used by the care-portal and blood-coordination preview pages. It has no accounts, database or live integrations and follows the same synthetic-only boundary as the rest of the repository. The [blank healthcare POV hub](experiments/accident-detection/frontend/healthcare-hub.html) links empty patient, doctor, hospital, pharmacy, blood coordination and responder preview pages without seeded records; a [future database mapping](experiments/healthcare-ecosystem/DATABASE_MAPPING.md) is design-only.
 
 The older standalone four-role Express + SQLite demo under [`experiments/health-ecosystem/`](experiments/health-ecosystem/README.md) is retained as a frozen reference demo. It is not the target architecture and should not be extended; its fictional accounts and local SQLite database are not part of the approved research scope.
 

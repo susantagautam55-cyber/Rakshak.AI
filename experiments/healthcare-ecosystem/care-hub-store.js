@@ -15,6 +15,9 @@
     "pharmacies",
     "careRequests",
     "bloodRequests",
+    "staffRoster",
+    "notificationPlans",
+    "deliveryReceipts",
     "notices",
     "handoffs",
     "auditEvents"
@@ -39,6 +42,9 @@
       pharmacies: count(current.pharmacies),
       careRequests: count(current.careRequests),
       bloodRequests: count(current.bloodRequests),
+      staffRoster: count(current.staffRoster),
+      notificationPlans: count(current.notificationPlans),
+      deliveryReceipts: count(current.deliveryReceipts),
       notices: count(current.notices),
       handoffs: count(current.handoffs),
       auditEvents: count(current.auditEvents)

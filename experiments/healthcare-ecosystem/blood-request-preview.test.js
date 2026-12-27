@@ -201,6 +201,7 @@ test("expired handover retains the current owner and requires manual review", ()
   const pending = handoverBloodRequest(acknowledged, "staff-a", "staff-b", roster.members, "Shift change", start);
   assert.throws(() => acceptBloodHandover(pending, "staff-b", roster.members, "2026-01-01T09:04:00.000Z"), /expired/);
   assert.throws(() => expireBloodHandover(pending, "2026-01-01T09:03:59.999Z"), /not due/);
+  assert.throws(() => cancelBloodHandover(pending, "staff-a", "2026-01-01T09:04:00.000Z"), /Expire overdue handover/);
   const expired = expireBloodHandover(pending, "2026-01-01T09:04:00.000Z");
   assert.equal(expired.ownerId, "staff-a");
   assert.equal(expired.pendingHandover, null);
@@ -222,8 +223,8 @@ test("handover can be cancelled by the current owner", () => {
   const roster = makeRoster();
   const acknowledged = acknowledgeBloodRequest(deliverPrimary(makeRequest()), "staff-a", roster.members);
   const pending = handoverBloodRequest(acknowledged, "staff-a", "staff-b", roster.members, "Shift change", start);
-  assert.throws(() => cancelBloodHandover(pending, "staff-b"), /Only the owner/);
-  const cancelled = cancelBloodHandover(pending, "staff-a");
+  assert.throws(() => cancelBloodHandover(pending, "staff-b", start), /Only the owner/);
+  const cancelled = cancelBloodHandover(pending, "staff-a", start);
   assert.equal(cancelled.pendingHandover, null);
   assert.equal(cancelled.ownerId, "staff-a");
 });

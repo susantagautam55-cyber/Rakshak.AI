@@ -611,7 +611,7 @@ test("audit retention reports omitted events without exposing mutable records", 
 });
 
 test("provider-linked requests preserve directory identity through review", () => {
-  const store = createCarePortalStore(() => "2026-12-16T10:00:00.000Z");
+  const store = createDoctorEnabledStore(() => "2026-12-16T10:00:00.000Z");
   const request = store.submitRequest({
     type: "refill",
     item: "Demo Community Pharmacy",

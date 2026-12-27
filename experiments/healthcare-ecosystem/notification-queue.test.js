@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const { createMessage } = require("./message-contract");
 const { planNotification } = require("./notification-plan");
-const { queueNotification, recordProviderReceipt, queueRetry, getPendingNotifications, getDeliverySummary, cancelQueuedNotification } = require("./notification-queue");
+const { queueNotification, recordProviderReceipt, queueRetry, getPendingNotifications, getDeliverySummary, cancelQueuedNotification, revokeChannelConsent } = require("./notification-queue");
 
 test("queue exposes only pending attempts and summarizes delivery", () => {
   const at = "2026-01-01T00:00:00.000Z";
@@ -22,6 +22,18 @@ test("queue exposes only pending attempts and summarizes delivery", () => {
   records = recordProviderReceipt(records, plan.idempotencyKey, { id: "delivered", state: "delivered", at, attempt: 2 }).records;
   assert.deepEqual(getDeliverySummary(records), { queued: 0, sent: 0, delivered: 1, failed: 0, cancelled: 0 });
   assert.equal(getPendingNotifications(records).length, 0);
+});
+
+test("queue exposes channel consent revocation", () => {
+  const at = "2026-01-01T00:00:00.000Z";
+  const message = createMessage({ id: "revoke-queue", type: "blood.request", recipientId: "staff-a", createdAt: at });
+  const plan = planNotification(message, "push", { push: true });
+  const records = queueNotification([], plan).records;
+  const result = revokeChannelConsent(records, "staff-a", "push", "2026-01-01T00:01:00.000Z");
+  assert.equal(result.cancelled, 1);
+  assert.equal(getPendingNotifications(result.records).length, 0);
+  assert.equal(getDeliverySummary(result.records).cancelled, 1);
+  assert.throws(() => queueRetry(result.records, plan.idempotencyKey), /Consent revoked/);
 });
 
 test("cancelled notifications cannot be sent or retried", () => {

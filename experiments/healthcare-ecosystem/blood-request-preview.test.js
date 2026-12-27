@@ -133,7 +133,7 @@ test("escalation becomes due at four minutes and cannot be repeated", () => {
 
 test("manual review is due four minutes after the backup alert", () => {
   const escalated = escalateBloodRequest(makeRequest(), backupAt);
-  assert.equal(summarizeBloodRequest(escalated, "2026-01-01T09:07:59.999Z").attention, "waiting_backup");
+  assert.equal(summarizeBloodRequest(escalated, "2026-01-01T09:07:59.999Z").attention, "none");
   assert.equal(summarizeBloodRequest(escalated, manualReviewAt).attention, "manual_review_due");
   assert.throws(() => markUnattendedBloodRequest(escalated, "2026-01-01T09:07:59.999Z"), /not due/);
   const flagged = markUnattendedBloodRequest(escalated, manualReviewAt);

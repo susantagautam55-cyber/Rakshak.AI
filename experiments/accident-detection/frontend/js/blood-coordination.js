@@ -102,25 +102,27 @@ function render() {
   const other = recipient === primary ? backup : recipient === backup ? primary : null;
   const otherOnDuty = !!other && dutyRoster().some(person => person.id === other && person.role === "coordinator" && person.availability === "on_duty");
   const pending = request && request.pendingHandover;
-  element("handover").disabled = !owner || !onDuty || !otherOnDuty || !!pending || !["acknowledged", "arrangements_ready"].includes(status);
+  const reviewRequired = !!request && request.handoverReviewRequired === true;
+  element("handover").disabled = !owner || !onDuty || !otherOnDuty || !!pending || reviewRequired || !["acknowledged", "arrangements_ready"].includes(status);
   element("acceptHandover").disabled = !pending || clock >= Date.parse(pending.expiresAt) || pending.toId !== recipient || !onDuty;
   element("expireHandover").disabled = !pending || clock < Date.parse(pending.expiresAt);
+  element("reviewHandover").disabled = !reviewRequired || !owner || !onDuty;
   element("cancelHandover").disabled = !pending || !owner;
-  element("handoverStatus").textContent = pending ? "Pending: " + pending.fromId + " → " + pending.toId + " · Expires " + pending.expiresAt : "No pending handover.";
-  element("ready").disabled = !owner || !onDuty || !!pending || status !== "acknowledged";
-  element("close").disabled = !owner || !onDuty || !!pending || status !== "arrangements_ready";
+  element("handoverStatus").textContent = pending ? "Pending: " + pending.fromId + " → " + pending.toId + " · Expires " + pending.expiresAt : reviewRequired ? "Expired handover requires review by the current owner." : "No pending handover.";
+  element("ready").disabled = !owner || !onDuty || !!pending || reviewRequired || status !== "acknowledged";
+  element("close").disabled = !owner || !onDuty || !!pending || reviewRequired || status !== "arrangements_ready";
   element("advance").disabled = !request || ["closed", "cancelled"].includes(status);
   element("escalate").disabled = !request || status !== "submitted" || !!request.backupMessage || clock - Date.parse(request.createdAt) < 240000;
   const unattendedDue = !!request && status === "submitted" && !!request.backupMessage && !request.unattendedAt && clock - Date.parse(request.backupMessage.createdAt) >= 240000;
   element("unattended").disabled = !unattendedDue;
-  element("attentionStatus").textContent = request && request.unattendedAt && status === "submitted" ? "Manual review required: no coordinator has acknowledged." : unattendedDue ? "Backup response overdue. Flag for manual review." : "No unattended flag due.";
+  element("attentionStatus").textContent = reviewRequired ? "Manual review required: an expired handover has not been reviewed." : request && request.unattendedAt && status === "submitted" ? "Manual review required: no coordinator has acknowledged." : unattendedDue ? "Backup response overdue. Flag for manual review." : "No unattended flag due.";
   const fallbackOpen = !!request && status === "submitted" && !!request.fallbackReason && !request.fallbackOutcome;
   element("contacted").disabled = !fallbackOpen;
   element("unreachable").disabled = !fallbackOpen;
   if (request && status === "submitted" && request.fallbackOutcome) element("attentionStatus").textContent += " · Manual contact: " + request.fallbackOutcome + ". Acknowledgment still required.";
   const active = request && request.status === "submitted" ? message : null;
   element("fail").disabled = !active || !["queued", "sent"].includes(active.deliveryState);
-  element("retry").disabled = !active || active.deliveryState !== "failed" || active.attempts >= 3;
+  element("retry").disabled = !active || !onDuty || active.deliveryState !== "failed" || active.attempts >= 3;
   element("deliver").disabled = !active || !["queued", "sent"].includes(active.deliveryState);
   element("history").replaceChildren();
   for (const event of request ? request.history : []) {
@@ -168,6 +170,12 @@ element("acceptHandover").addEventListener("click", () => {
 });
 element("expireHandover").addEventListener("click", () => {
   request = api.expireBloodHandover(request, timestamp());
+  render();
+});
+element("reviewHandover").addEventListener("click", () => {
+  const recipient = selectedAlert().recipientId;
+  if (!recipient) return;
+  request = api.resolveBloodHandoverReview(request, recipient, dutyRoster(), "Confirmed current coverage and retained ownership.", timestamp());
   render();
 });
 element("cancelHandover").addEventListener("click", () => {
@@ -227,8 +235,10 @@ element("fail").addEventListener("click", () => {
 element("retry").addEventListener("click", () => {
   const selected = selectedAlert();
   if (!selected.recipientId || !selected.message) return;
-  notifications = queue.queueRetry(notifications, notificationKey(selected.message));
-  request = api.retryBloodDelivery(request, selected.recipientId);
+  const nextRequest = api.retryBloodDelivery(request, selected.recipientId, dutyRoster());
+  const nextNotifications = queue.queueRetry(notifications, notificationKey(selected.message));
+  request = nextRequest;
+  notifications = nextNotifications;
   render();
 });
 element("deliver").addEventListener("click", () => {

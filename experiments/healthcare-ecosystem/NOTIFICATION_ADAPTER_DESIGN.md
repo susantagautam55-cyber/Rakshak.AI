@@ -50,6 +50,9 @@ real messages are considered.
   unknown outcomes.
 - Enforce bounded retry limits and make exhausted attempts visible to an
   authorized operator.
+- Authorize retry actions server-side against the authenticated operator,
+  current request ownership and duty status. Never trust a browser role
+  selector or a caller-supplied recipient ID as proof of permission.
 - Preserve cancellation history while acknowledging that an already sent
   message cannot be retracted.
 
@@ -57,6 +60,9 @@ real messages are considered.
 
 - Record who created, approved, cancelled or retried a notification request.
 - Keep audit entries minimal and protect them with defined access rules.
+- Keep coordinator ownership until an incoming coordinator explicitly
+  accepts a handover. An expired handover must remain visible for owner review
+  and must not silently disappear from the operator queue.
 - Define outage recovery, incident handling and retention limits with the
   partner organization.
 - Provide an operator-visible failure path instead of silently dropping work.

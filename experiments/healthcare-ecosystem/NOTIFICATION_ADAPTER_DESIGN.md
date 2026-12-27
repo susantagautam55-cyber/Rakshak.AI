@@ -25,7 +25,10 @@ real messages are considered.
 ### Consent and content
 
 - Recheck consent when a plan is created and immediately before any send.
+- Accept only explicit, own boolean consent values for supported channels; inherited or accessor values must not grant permission.
 - Keep consent decisions and revocation per recipient and channel.
+- On revocation, cancel queued and failed attempts before another send or retry.
+- For a provider-accepted in-flight send, stop future retries but retain the in-flight state so its final receipt can be recorded. Explain that revocation cannot retract a message already accepted by a provider.
 - Resolve recipients only from an approved directory or roster.
 - Keep clinical details, slip images and unnecessary identifiers out of
   notification payloads.
@@ -44,8 +47,10 @@ real messages are considered.
 
 ### Delivery receipts and retries
 
-- Authenticate provider callbacks and verify receipt signatures.
-- Deduplicate receipt identifiers and reject out-of-order transitions.
+- Authenticate provider callbacks and verify receipt signatures before accepting any provider receipt.
+- Require a strict receipt shape, a positive attempt number, a valid timestamp and a unique receipt identifier within the provider's namespace.
+- Deduplicate receipt identifiers and reject conflicting duplicates, stale attempts and out-of-order transitions.
+- Allow a valid final receipt for a provider-accepted in-flight message after consent revocation, without making the message retryable.
 - Define provider-specific mappings for accepted, delivered, failed and
   unknown outcomes.
 - Enforce bounded retry limits and make exhausted attempts visible to an

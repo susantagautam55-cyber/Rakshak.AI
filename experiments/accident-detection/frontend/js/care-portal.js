@@ -598,7 +598,8 @@
         approveBtn.className = "btn-approve";
         approveBtn.textContent = "Approve";
         approveBtn.addEventListener("click", () => {
-          store.resolveRequest(req.id, "approved", noteInput.value);
+          if (activeRole !== "doctor") return;
+          store.resolveRequest(req.id, "approved", noteInput.value, activeRole);
           reviewDrafts.delete(req.id);
           requestDrafts.delete(req.id);
           renderActiveRole();
@@ -609,7 +610,8 @@
         declineBtn.className = "btn-decline";
         declineBtn.textContent = "Decline";
         declineBtn.addEventListener("click", () => {
-          store.resolveRequest(req.id, "declined", noteInput.value);
+          if (activeRole !== "doctor") return;
+          store.resolveRequest(req.id, "declined", noteInput.value, activeRole);
           reviewDrafts.delete(req.id);
           requestDrafts.delete(req.id);
           renderActiveRole();
@@ -646,7 +648,8 @@
         complete.className = "btn-secondary";
         complete.textContent = "Mark simulation completed";
         complete.addEventListener("click", () => {
-          store.completeRequest(req.id, followUpInput.value);
+          if (activeRole !== "doctor") return;
+          store.completeRequest(req.id, followUpInput.value, activeRole);
           followUpDrafts.delete(req.id);
           renderActiveRole();
         });

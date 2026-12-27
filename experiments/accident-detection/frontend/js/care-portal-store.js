@@ -195,6 +195,16 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return allowed;
   }
 
+  function requireDoctorPermission(role, action) {
+    if (!["patient", "doctor", "responder"].includes(role)) {
+      throw new TypeError("Valid actor role required");
+    }
+    if (role !== "doctor" || state.consent.doctorAccess !== true) {
+      recordAudit(role, action + "_DENIED", false);
+      throw new Error("Doctor role and patient consent are required.");
+    }
+  }
+
   function triggerSimulatedTriage(pattern = "staged_impact_like_pattern") {
     const allowedPatterns = new Set([
       "staged_impact_like_pattern",
@@ -370,15 +380,20 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     };
   }
 
-  function getProviderQueue(providerId, filters = {}) {
+  function getProviderQueue(providerId, filters = {}, actorRole) {
     if (typeof providerId !== "string" || !providerId) throw new TypeError("Provider ID is required");
     if (providerId !== "manual" && !directory.getProvider(providerId)) throw new TypeError("Unknown provider");
     filterRequests([], filters);
     if (filters.provider !== undefined && filters.provider !== "" && filters.provider !== providerId) {
       throw new TypeError("Conflicting provider filter");
     }
+    if (!["patient", "doctor", "responder"].includes(actorRole)) {
+      throw new TypeError("Valid actor role required");
+    }
+    const accessAllowed = actorRole === "doctor" && state.consent.doctorAccess === true;
+    recordAudit(actorRole, accessAllowed ? "VIEW_PROVIDER_QUEUE" : "VIEW_PROVIDER_QUEUE_DENIED", accessAllowed);
+    if (!accessAllowed) return { accessAllowed: false, requests: [], counts: null };
     const view = getDoctorView();
-    if (!view.accessAllowed) return { accessAllowed: false, requests: [], counts: null };
     const requests = filterRequests(view.requests, { ...filters, provider: providerId });
     const counts = getQueueCounts(requests);
     const workloadByType = {};
@@ -440,14 +455,14 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { ...target };
   }
 
-  function getAppointmentQueueSummary(providerId, filters = {}) {
-    const queue = getAppointmentQueue(providerId, filters);
+  function getAppointmentQueueSummary(providerId, filters = {}, actorRole) {
+    const queue = getAppointmentQueue(providerId, filters, actorRole);
     if (!queue.accessAllowed) return { accessAllowed: false, summary: null };
     return { accessAllowed: true, summary: { counts: queue.counts, workload: queue.workload } };
   }
 
-  function getPharmacyQueueSummary(providerId, filters = {}) {
-    const queue = getRefillQueue(providerId, filters);
+  function getPharmacyQueueSummary(providerId, filters = {}, actorRole) {
+    const queue = getRefillQueue(providerId, filters, actorRole);
     if (!queue.accessAllowed) return { accessAllowed: false, summary: null };
     const availability = { available: 0, unavailable: 0, notSelected: 0 };
     queue.requests.forEach(request => {
@@ -456,22 +471,22 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { accessAllowed: true, summary: { counts: queue.counts, workload: queue.workload, availability } };
   }
 
-  function getRefillQueue(providerId, filters = {}) {
+  function getRefillQueue(providerId, filters = {}, actorRole) {
     if (!filters || typeof filters !== "object" || Array.isArray(filters)) throw new TypeError("Invalid request filters");
     if (providerId !== "manual") {
       const provider = directory.getProvider(providerId);
       if (!provider || provider.type !== "pharmacy") throw new TypeError("Pharmacy provider required");
     }
-    return getProviderQueue(providerId, { ...filters, type: "refill" });
+    return getProviderQueue(providerId, { ...filters, type: "refill" }, actorRole);
   }
 
-  function getAppointmentQueue(providerId, filters = {}) {
+  function getAppointmentQueue(providerId, filters = {}, actorRole) {
     if (!filters || typeof filters !== "object" || Array.isArray(filters)) throw new TypeError("Invalid request filters");
     if (providerId !== "manual") {
       const provider = directory.getProvider(providerId);
       if (!provider || provider.type === "pharmacy") throw new TypeError("Appointment provider required");
     }
-    return getProviderQueue(providerId, { ...filters, type: "appointment" });
+    return getProviderQueue(providerId, { ...filters, type: "appointment" }, actorRole);
   }
 
   function getAppointmentSummary(requests) {
@@ -516,11 +531,8 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { ...target };
   }
 
-  function completeRequest(requestId, note = "") {
-    if (state.consent.doctorAccess !== true) {
-      recordAudit("doctor", "COMPLETE_REQUEST_DENIED", false);
-      throw new Error("Doctor access consent is disabled.");
-    }
+  function completeRequest(requestId, note = "", actorRole) {
+    requireDoctorPermission(actorRole, "COMPLETE_REQUEST");
     const target = state.requests.find((req) => req.id === requestId);
     if (!target) throw new TypeError(`Unknown request: ${requestId}`);
     if (target.status !== "approved") throw new Error("Only approved requests can be completed.");
@@ -537,14 +549,11 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { ...target };
   }
 
-  function resolveRequest(requestId, decision, note = "") {
+  function resolveRequest(requestId, decision, note = "", actorRole) {
     if (decision !== "approved" && decision !== "declined") {
       throw new TypeError("Decision must be approved or declined");
     }
-    if (state.consent.doctorAccess !== true) {
-      recordAudit("doctor", `RESOLVE_${decision.toUpperCase()}_DENIED`, false);
-      throw new Error("Doctor access consent is disabled.");
-    }
+    requireDoctorPermission(actorRole, "RESOLVE_" + decision.toUpperCase());
     const target = state.requests.find((req) => req.id === requestId);
     if (!target) {
       throw new TypeError(`Unknown request: ${requestId}`);

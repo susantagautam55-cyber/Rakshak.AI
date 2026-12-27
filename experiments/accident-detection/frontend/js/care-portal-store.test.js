@@ -7,9 +7,62 @@ const { createCarePortalStore, filterRequests, sortRequests } = require("./care-
 function createDoctorEnabledStore(now) {
   const store = createCarePortalStore(now);
   store.setConsent({ doctorAccess: true });
-  return store;
+  return Object.freeze({
+    ...store,
+    resolveRequest: (requestId, decision, note = "") => store.resolveRequest(requestId, decision, note, "doctor"),
+    completeRequest: (requestId, note = "") => store.completeRequest(requestId, note, "doctor"),
+    getProviderQueue: (providerId, filters = {}) => store.getProviderQueue(providerId, filters, "doctor"),
+    getAppointmentQueue: (providerId, filters = {}) => store.getAppointmentQueue(providerId, filters, "doctor"),
+    getRefillQueue: (providerId, filters = {}) => store.getRefillQueue(providerId, filters, "doctor"),
+    getAppointmentQueueSummary: (providerId, filters = {}) => store.getAppointmentQueueSummary(providerId, filters, "doctor"),
+    getPharmacyQueueSummary: (providerId, filters = {}) => store.getPharmacyQueueSummary(providerId, filters, "doctor")
+  });
 }
 
+
+
+test("only the clinician role with patient consent can review or complete requests", () => {
+  const store = createCarePortalStore();
+  store.setConsent({ doctorAccess: true });
+  const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" });
+
+  assert.throws(() => store.resolveRequest(request.id, "approved", "", "patient"), /Doctor role and patient consent/);
+  assert.throws(() => store.resolveRequest(request.id, "approved", "", "responder"), /Doctor role and patient consent/);
+  assert.throws(() => store.resolveRequest(request.id, "approved"), /Valid actor role/);
+  assert.equal(store.getPatientView().requests.find(item => item.id === request.id).status, "pending");
+
+  const denied = store.getPatientView().auditLog.slice(0, 3);
+  assert.deepEqual(denied.map(entry => [entry.actor, entry.outcome]), [
+    ["doctor", "DENIED"],
+    ["responder", "DENIED"],
+    ["patient", "DENIED"]
+  ]);
+
+  store.resolveRequest(request.id, "approved", "", "doctor");
+  assert.equal(store.getPatientView().requests.find(item => item.id === request.id).status, "approved");
+  assert.throws(() => store.completeRequest(request.id, "", "patient"), /Doctor role and patient consent/);
+  store.completeRequest(request.id, "", "doctor");
+  assert.equal(store.getPatientView().requests.find(item => item.id === request.id).status, "completed");
+});
+
+test("provider queues require the clinician role as well as consent", () => {
+  const store = createCarePortalStore();
+  store.setConsent({ doctorAccess: true });
+  store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
+
+  assert.deepEqual(store.getProviderQueue("demo-hospital-1", {}, "patient"), {
+    accessAllowed: false,
+    requests: [],
+    counts: null
+  });
+  assert.deepEqual(store.getAppointmentQueue("demo-hospital-1", {}, "responder"), {
+    accessAllowed: false,
+    requests: [],
+    counts: null
+  });
+  assert.equal(store.getProviderQueue("demo-hospital-1", {}, "doctor").accessAllowed, true);
+  assert.throws(() => store.getProviderQueue("demo-hospital-1"), /Valid actor role/);
+});
 
 test("clinician access is disabled by default and view reads do not create audit entries", () => {
   const store = createCarePortalStore();

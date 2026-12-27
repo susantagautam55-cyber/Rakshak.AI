@@ -19,6 +19,7 @@ const {
   acceptBloodHandover,
   cancelBloodHandover,
   expireBloodHandover,
+  resolveBloodHandoverReview,
   markUnattendedBloodRequest,
   summarizeBloodRequest,
   upsertBloodRequest,
@@ -147,10 +148,13 @@ test("delivery transitions and retry limits are enforced independently for each 
   assert.throws(() => recordBloodDelivery(request, "unknown", "sent"), /Unknown notification recipient/);
   assert.throws(() => recordBloodDelivery(request, "staff-a", "delivered"), /Invalid delivery transition/);
   request = recordBloodDelivery(request, "staff-a", "failed");
-  assert.throws(() => retryBloodDelivery(request, "staff-b"), /Unknown notification recipient/);
+  assert.throws(() => retryBloodDelivery(request, "staff-b", makeRoster().members), /Unknown notification recipient/);
+  assert.throws(() => retryBloodDelivery(request, "staff-a"), /assigned on-duty coordinator/);
+  const offDuty = makeRoster().members.map(person => person.id === "staff-a" ? { ...person, availability: "unavailable" } : person);
+  assert.throws(() => retryBloodDelivery(request, "staff-a", offDuty), /assigned on-duty coordinator/);
 
   for (let attempt = 2; attempt <= 3; attempt++) {
-    request = retryBloodDelivery(request, "staff-a");
+    request = retryBloodDelivery(request, "staff-a", makeRoster().members);
     assert.equal(request.message.attempts, attempt);
     request = recordBloodDelivery(request, "staff-a", "failed");
   }
@@ -200,7 +204,18 @@ test("expired handover retains the current owner and requires manual review", ()
   const expired = expireBloodHandover(pending, "2026-01-01T09:04:00.000Z");
   assert.equal(expired.ownerId, "staff-a");
   assert.equal(expired.pendingHandover, null);
-  assert.equal(summarizeBloodRequest(expired, "2026-01-01T09:04:00.000Z").attention, "none");
+  assert.equal(expired.handoverReviewRequired, true);
+  assert.equal(summarizeBloodRequest(expired, "2026-01-01T09:04:00.000Z").attention, "handover_expired");
+  assert.throws(() => markArrangementsReady(expired, "staff-a"), /Review the expired handover/);
+  assert.throws(() => handoverBloodRequest(expired, "staff-a", "staff-b", roster.members, "Another shift change", "2026-01-01T09:05:00.000Z"), /Review the expired handover/);
+  assert.throws(() => resolveBloodHandoverReview(expired, "staff-b", roster.members, "Reviewed", "2026-01-01T09:05:00.000Z"), /on-duty request owner/);
+  const offDuty = roster.members.map(person => person.id === "staff-a" ? { ...person, availability: "unavailable" } : person);
+  assert.throws(() => resolveBloodHandoverReview(expired, "staff-a", offDuty, "Reviewed", "2026-01-01T09:05:00.000Z"), /on-duty request owner/);
+  const reviewed = resolveBloodHandoverReview(expired, "staff-a", roster.members, "Confirmed current coverage and retained ownership", "2026-01-01T09:05:00.000Z");
+  assert.equal(reviewed.handoverReviewRequired, false);
+  assert.equal(reviewed.handoverReviewedBy, "staff-a");
+  assert.equal(reviewed.handoverReviewNote, "Confirmed current coverage and retained ownership");
+  assert.equal(summarizeBloodRequest(reviewed, "2026-01-01T09:05:00.000Z").attention, "none");
 });
 
 test("handover can be cancelled by the current owner", () => {

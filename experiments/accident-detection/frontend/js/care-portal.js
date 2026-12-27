@@ -382,9 +382,9 @@
         save.addEventListener("click", () => {
           try {
             if (req.type === "appointment") {
-              store.updateAppointmentTime(req.id, field.value);
+              store.updateAppointmentTime(req.id, field.value, activeRole);
             } else {
-              store.updateRequestDetails(req.id, field.value);
+              store.updateRequestDetails(req.id, field.value, activeRole);
             }
             requestDrafts.delete(req.id);
             renderPatientPanel();
@@ -424,7 +424,7 @@
         cancel.textContent = "Cancel request";
         cancel.addEventListener("click", () => {
           if (!window.confirm("Cancel this simulated request? This cannot be undone.")) return;
-          store.cancelRequest(req.id);
+          store.cancelRequest(req.id, activeRole);
           requestDrafts.delete(req.id);
           renderPatientPanel();
         });
@@ -767,7 +767,7 @@
   });
 
   consentDoctor.addEventListener("change", () => {
-    store.setConsent({ doctorAccess: consentDoctor.checked });
+    store.setConsent({ doctorAccess: consentDoctor.checked }, activeRole);
     if (!consentDoctor.checked) {
       reviewDrafts.clear();
       followUpDrafts.clear();
@@ -776,17 +776,17 @@
   });
 
   consentResponder.addEventListener("change", () => {
-    store.setConsent({ responderAccess: consentResponder.checked });
+    store.setConsent({ responderAccess: consentResponder.checked }, activeRole);
     renderPatientPanel();
   });
 
   simulateTriageBtn.addEventListener("click", () => {
-    store.triggerSimulatedTriage(triagePattern.value);
+    store.triggerSimulatedTriage(triagePattern.value, activeRole);
     renderPatientPanel();
   });
 
   clearTriageBtn.addEventListener("click", () => {
-    store.clearSimulatedTriage();
+    store.clearSimulatedTriage(activeRole);
     renderPatientPanel();
   });
 
@@ -804,7 +804,7 @@
         detail,
         providerId: selectedProviderId,
         medicineId: medicineSelection.value || null,
-      });
+      }, activeRole);
     } catch (error) {
       providerSelectionStatus.textContent = error.message;
       return;

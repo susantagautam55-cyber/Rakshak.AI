@@ -163,13 +163,14 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     }
   }
 
-  function setConsent(updates) {
+  function setConsent(updates, actorRole) {
     if (!updates || typeof updates !== "object" || Array.isArray(updates) || ![Object.prototype, null].includes(Object.getPrototypeOf(updates))) throw new TypeError("Invalid consent updates");
     for (const key of Reflect.ownKeys(updates)) {
       if (!["doctorAccess", "responderAccess"].includes(key) || typeof updates[key] !== "boolean") {
         throw new TypeError("Invalid consent updates");
       }
     }
+    requirePatientPermission(actorRole, "SET_CONSENT");
     const changes = ["doctorAccess", "responderAccess"].filter(
       key => typeof updates?.[key] === "boolean" && updates[key] !== state.consent[key]
     );
@@ -205,7 +206,24 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     }
   }
 
-  function triggerSimulatedTriage(pattern = "staged_impact_like_pattern") {
+  function requirePatientPermission(role, action) {
+    if (!["patient", "doctor", "responder"].includes(role)) {
+      throw new TypeError("Valid actor role required");
+    }
+    if (role !== "patient") {
+      recordAudit(role, action + "_DENIED", false);
+      throw new Error("Patient role is required for this action.");
+    }
+  }
+
+  function assertPatientOwnsRequest(request) {
+    if (request.patientId !== state.patient.id) {
+      recordAudit("patient", "REQUEST_OWNERSHIP_DENIED", false);
+      throw new Error("Request does not belong to this patient.");
+    }
+  }
+
+  function triggerSimulatedTriage(pattern = "staged_impact_like_pattern", actorRole) {
     const allowedPatterns = new Set([
       "staged_impact_like_pattern",
       "brief_impulse_with_continued_speed_pattern",
@@ -213,6 +231,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     if (!allowedPatterns.has(pattern)) {
       throw new TypeError("Unsupported simulated triage pattern");
     }
+    requirePatientPermission(actorRole, "TRIGGER_SIMULATED_TRIAGE");
     const timestamp = now();
     state.triageEvent = {
       is_simulated: true,
@@ -225,14 +244,16 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { ...state.triageEvent };
   }
 
-  function clearSimulatedTriage() {
+  function clearSimulatedTriage(actorRole) {
+    requirePatientPermission(actorRole, "CLEAR_SIMULATED_TRIAGE");
     if (!state.triageEvent) return;
     const timestamp = now();
     state.triageEvent = null;
     recordAudit("patient", "CLEAR_SIMULATED_TRIAGE", true, timestamp);
   }
 
-  function submitRequest({ type, item, detail, providerId = null, medicineId = null }) {
+  function submitRequest({ type, item, detail, providerId = null, medicineId = null }, actorRole) {
+    requirePatientPermission(actorRole, "SUBMIT_REQUEST");
     if (type !== "refill" && type !== "appointment") {
       throw new TypeError("Request type must be refill or appointment");
     }
@@ -266,6 +287,7 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     const timestamp = now();
     const request = {
       id: `req-${state.nextRequestNumber++}`,
+      patientId: state.patient.id,
       type,
       item: trimmedItem,
       providerId: provider ? provider.id : null,
@@ -435,11 +457,13 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     };
   }
 
-  function updateRequestDetails(requestId, detail) {
+  function updateRequestDetails(requestId, detail, actorRole) {
+    requirePatientPermission(actorRole, "UPDATE_REQUEST");
     const target = state.requests.find((req) => req.id === requestId);
     if (!target) {
       throw new TypeError(`Unknown request: ${requestId}`);
     }
+    assertPatientOwnsRequest(target);
     if (target.status !== "pending") {
       throw new Error("Only pending requests can be updated.");
     }
@@ -508,18 +532,22 @@ function createCarePortalStore(now = () => new Date().toISOString()) {
     return { counts, byProvider, workload };
   }
 
-  function updateAppointmentTime(requestId, detail) {
+  function updateAppointmentTime(requestId, detail, actorRole) {
+    requirePatientPermission(actorRole, "UPDATE_APPOINTMENT");
     const target = state.requests.find((req) => req.id === requestId);
     if (!target) throw new TypeError(`Unknown request: ${requestId}`);
+    assertPatientOwnsRequest(target);
     if (target.type !== "appointment" || target.status !== "pending") throw new Error("Only pending appointments can be updated.");
-    return updateRequestDetails(requestId, detail);
+    return updateRequestDetails(requestId, detail, actorRole);
   }
 
-  function cancelRequest(requestId) {
+  function cancelRequest(requestId, actorRole) {
+    requirePatientPermission(actorRole, "CANCEL_REQUEST");
     const target = state.requests.find((req) => req.id === requestId);
     if (!target) {
       throw new TypeError(`Unknown request: ${requestId}`);
     }
+    assertPatientOwnsRequest(target);
     if (target.status !== "pending") {
       throw new Error("Only pending requests can be cancelled.");
     }

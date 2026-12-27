@@ -2,7 +2,21 @@
 
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { createCarePortalStore, filterRequests, sortRequests } = require("./care-portal-store");
+const { createCarePortalStore: createRawCarePortalStore, filterRequests, sortRequests } = require("./care-portal-store");
+
+function createCarePortalStore(now) {
+  const store = createRawCarePortalStore(now);
+  return Object.freeze({
+    ...store,
+    setConsent: updates => store.setConsent(updates, "patient"),
+    triggerSimulatedTriage: pattern => store.triggerSimulatedTriage(pattern, "patient"),
+    clearSimulatedTriage: () => store.clearSimulatedTriage("patient"),
+    submitRequest: request => store.submitRequest(request, "patient"),
+    updateRequestDetails: (requestId, detail) => store.updateRequestDetails(requestId, detail, "patient"),
+    updateAppointmentTime: (requestId, detail) => store.updateAppointmentTime(requestId, detail, "patient"),
+    cancelRequest: requestId => store.cancelRequest(requestId, "patient")
+  });
+}
 
 function createDoctorEnabledStore(now) {
   const store = createCarePortalStore(now);
@@ -20,6 +34,33 @@ function createDoctorEnabledStore(now) {
 }
 
 
+
+
+test("patient-only request and consent actions reject other roles", () => {
+  const store = createRawCarePortalStore();
+  assert.throws(
+    () => store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" }, "doctor"),
+    /Patient role is required/
+  );
+  const request = store.submitRequest({ type: "appointment", item: "Sample", detail: "Morning" }, "patient");
+  assert.equal(request.patientId, "patient-sample-01");
+
+  assert.throws(() => store.updateRequestDetails(request.id, "Evening", "doctor"), /Patient role is required/);
+  assert.throws(() => store.updateAppointmentTime(request.id, "Evening", "responder"), /Patient role is required/);
+  assert.throws(() => store.cancelRequest(request.id, "responder"), /Patient role is required/);
+  assert.throws(() => store.setConsent({ doctorAccess: true }, "doctor"), /Patient role is required/);
+  assert.throws(() => store.triggerSimulatedTriage("staged_impact_like_pattern", "responder"), /Patient role is required/);
+  assert.throws(() => store.clearSimulatedTriage("doctor"), /Patient role is required/);
+
+  assert.equal(store.getPatientView().requests.find(item => item.id === request.id).status, "pending");
+  assert.equal(store.getPatientView().consent.doctorAccess, false);
+  assert.equal(store.getPatientView().triageEvent, null);
+  assert.equal(store.getPatientView().auditLog.filter(entry => entry.outcome === "DENIED").length, 6);
+
+  store.updateRequestDetails(request.id, "Evening", "patient");
+  store.cancelRequest(request.id, "patient");
+  assert.equal(store.getPatientView().requests.find(item => item.id === request.id).status, "cancelled");
+});
 
 test("only the clinician role with patient consent can review or complete requests", () => {
   const store = createCarePortalStore();

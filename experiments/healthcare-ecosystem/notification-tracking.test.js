@@ -37,6 +37,22 @@ test("receipts are idempotent and cannot skip delivery states", () => {
   assert.throws(() => retryNotification(delivered.records, key));
 });
 
+test("registration rejects extra, inherited and accessor plan fields", () => {
+  const plan = makePlan();
+  assert.throws(() => registerPlan([], { ...plan, patientDetails: "not allowed" }), /Unexpected notification plan fields/);
+
+  const inherited = Object.assign(Object.create({ clinicalNote: "not allowed" }), plan);
+  assert.throws(() => registerPlan([], inherited), /Plain notification plan required/);
+
+  const symbolic = { ...plan };
+  symbolic[Symbol("extra")] = "not allowed";
+  assert.throws(() => registerPlan([], symbolic), /Unexpected notification plan fields/);
+
+  const accessor = { ...plan };
+  Object.defineProperty(accessor, "recipientId", { enumerable: true, get: () => "staff-a" });
+  assert.throws(() => registerPlan([], accessor), /plain values/);
+});
+
 test("retry rejects stale receipts and stops at three attempts", () => {
   const plan = makePlan();
   const key = plan.idempotencyKey;

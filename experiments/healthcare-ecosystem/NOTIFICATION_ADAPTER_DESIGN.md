@@ -48,7 +48,8 @@ real messages are considered.
 ### Delivery receipts and retries
 
 - Authenticate provider callbacks and verify receipt signatures before accepting any provider receipt.
-- Require a strict receipt shape, a positive attempt number, a valid timestamp and a unique receipt identifier within the provider's namespace.
+- Require a strict receipt shape, a positive attempt number, a valid timestamp and a unique receipt identifier in the current synthetic tracker.
+- For a live adapter, namespace receipt identifiers by the authenticated provider before deduplication.
 - Deduplicate receipt identifiers and reject conflicting duplicates, stale attempts and out-of-order transitions.
 - Allow a valid final receipt for a provider-accepted in-flight message after consent revocation, without making the message retryable.
 - Define provider-specific mappings for accepted, delivered, failed and

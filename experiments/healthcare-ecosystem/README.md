@@ -255,10 +255,12 @@ Regression cases run in the automated test suite; live runtime verification rema
 
 The simulated queue checks that a plan has a supported channel, a known message
 type, the matching priority and the expected idempotency key before registration.
-A repeated matching plan does not create a second queue entry. This is a local
-preview only: it does not send notifications or establish recipient consent.
-Consent must be checked when creating the plan and again before any future live
-delivery. Regression cases for malformed plans run in the automated test suite.
+It rejects inherited fields, accessor properties and extra fields, so clinical
+details cannot be copied into the stored notification plan. A repeated matching
+plan does not create a second queue entry. This is a local preview only: it does
+not send notifications or establish recipient consent. Consent must be checked
+when creating the plan and again before any future live delivery. Regression
+cases for malformed plans run in the automated test suite.
 
 ### Coordinator workload selection
 
@@ -298,8 +300,11 @@ fallback, ownership handover, cancellation, closure and queue ordering.
 
 The browser preview uses the alert belonging to the selected coordinator role.
 The patient view has no coordinator notification controls. Queue boundaries
-reject malformed or non-simulated request records, and the state transitions
-require an on-duty coordinator for acknowledgment and handover acceptance.
+reject malformed or non-simulated request records. A delivery retry requires
+the assigned coordinator to be on duty. An expired handover remains visible
+as a manual-review item until the current on-duty owner records a review note.
+The state transitions require an on-duty coordinator for acknowledgment and
+handover acceptance.
 
 Run the healthcare unit and regression tests with:
 

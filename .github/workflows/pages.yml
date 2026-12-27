@@ -47,6 +47,7 @@ jobs:
           mkdir -p _site/experiments/healthcare-ecosystem
           cp experiments/healthcare-ecosystem/provider-directory.js _site/experiments/healthcare-ecosystem/
           cp experiments/healthcare-ecosystem/blood-request-preview.js \
+             experiments/healthcare-ecosystem/care-hub-store.js \
              experiments/healthcare-ecosystem/message-contract.js \
              experiments/healthcare-ecosystem/notification-plan.js \
              experiments/healthcare-ecosystem/notification-queue.js \

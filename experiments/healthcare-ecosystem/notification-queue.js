@@ -1,6 +1,6 @@
 "use strict";
 
-const { registerPlan, applyReceipt, retryNotification, cancelNotification } = typeof module === "object" && module.exports
+const { registerPlan, applyReceipt, retryNotification, cancelNotification, revokeNotificationConsent } = typeof module === "object" && module.exports
   ? require("./notification-tracking") : globalThis.RakshakNotificationTracking;
 
 function queueNotification(records, plan) {
@@ -17,6 +17,10 @@ function queueRetry(records, key) {
 
 function cancelQueuedNotification(records, key) {
   return cancelNotification(records, key);
+}
+
+function revokeChannelConsent(records, recipientId, channel, at) {
+  return revokeNotificationConsent(records, recipientId, channel, at);
 }
 
 function getPendingNotifications(records) {
@@ -37,6 +41,6 @@ function getDeliverySummary(records) {
   return summary;
 }
 
-const api = { cancelQueuedNotification, queueNotification, recordProviderReceipt, queueRetry, getPendingNotifications, getDeliverySummary };
+const api = { cancelQueuedNotification, revokeChannelConsent, queueNotification, recordProviderReceipt, queueRetry, getPendingNotifications, getDeliverySummary };
 if (typeof module === "object" && module.exports) module.exports = api;
 else globalThis.RakshakNotificationQueue = api;

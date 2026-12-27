@@ -255,10 +255,17 @@ Regression cases run in the automated test suite; live runtime verification rema
 
 The simulated queue checks that a plan has a supported channel, a known message
 type, the matching priority and the expected idempotency key before registration.
-A repeated matching plan does not create a second queue entry. This is a local
-preview only: it does not send notifications or establish recipient consent.
-Consent must be checked when creating the plan and again before any future live
-delivery. Regression cases for malformed plans run in the automated test suite.
+It rejects inherited fields, accessor properties and extra fields, so clinical
+details cannot be copied into the stored notification plan. Channel consent must
+be an explicit own boolean value; inherited consent does not grant permission.
+Revoking consent cancels queued and failed attempts. A provider-accepted send
+remains in flight so its final receipt can be recorded, but it cannot be retried
+after revocation. Receipt records require a strict shape, valid attempt and
+timestamp, and unique IDs in the current synthetic tracker. A repeated matching
+plan does not create a second queue entry. This is a local preview only: it does
+not send notifications or establish real recipient consent. A live adapter
+must recheck consent immediately before sending and authenticate provider
+callbacks. Regression cases run in the automated test suite.
 
 ### Coordinator workload selection
 
@@ -286,3 +293,30 @@ The [healthcare POV hub](../accident-detection/frontend/healthcare-hub.html) is 
 ## Future database mapping
 
 A design-only mapping from each feature and POV to future PostgreSQL tables, access boundaries and data-minimization gates is in [DATABASE_MAPPING.md](DATABASE_MAPPING.md). It does not add a database, accounts or persistent records to the project.
+
+
+## Blood workflow stabilization
+
+The synthetic blood-request preview now has a dedicated regression suite in
+`blood-request-preview.test.js`. It covers coordinator-only assignment,
+role-specific alert selection, delivered-alert acknowledgment, the four-minute
+backup and manual-review thresholds, notification retry limits, manual
+fallback, ownership handover, cancellation, closure and queue ordering.
+
+The browser preview uses the alert belonging to the selected coordinator role.
+The patient view has no coordinator notification controls. Queue boundaries
+reject malformed or non-simulated request records. A delivery retry requires
+the assigned coordinator to be on duty. An expired handover remains visible
+as a manual-review item until the current on-duty owner records a review note.
+The state transitions require an on-duty coordinator for acknowledgment and
+handover acceptance.
+
+Run the healthcare unit and regression tests with:
+
+```sh
+node --test experiments/healthcare-ecosystem/*.test.js
+```
+
+These tests validate only the in-memory synthetic workflow. They do not test
+real staff availability, phone delivery, patient-slip handling, blood
+availability, clinical urgency, or readiness for a live service.

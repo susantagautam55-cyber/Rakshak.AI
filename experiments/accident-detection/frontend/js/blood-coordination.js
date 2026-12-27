@@ -25,7 +25,11 @@ function dutyRoster() {
 }
 
 function rosterReady() {
-  return dutyRoster().every(person => person.availability === "on_duty");
+  return dutyRoster().filter(person => person.role === "coordinator" && person.availability === "on_duty").length >= 2;
+}
+
+function selectedAlert() {
+  return api.selectRequestMessage(request, element("role").value);
 }
 
 function queueAlert(message) {
@@ -57,8 +61,9 @@ function render() {
     .filter(entry => filter !== "attention" || entry.attention !== "none");
   if (request && !entries.some(entry => entry.id === request.id)) request = null;
   const status = request ? request.status : "No request";
-  const recipient = role === "primary" ? primary : backup;
-  const message = request ? (role === "primary" ? request.message : request.backupMessage) : null;
+  const selected = selectedAlert();
+  const recipient = selected.recipientId;
+  const message = selected.message;
   const picker = element("requestPicker");
   picker.replaceChildren();
   const placeholder = document.createElement("option");
@@ -72,7 +77,9 @@ function render() {
     picker.appendChild(option);
   }
   picker.value = request ? request.id : "";
-  const staffRoster = globalThis.RakshakStaffRoster.createStaffRoster("demo-red-cross", dutyRoster().map(person => ({ ...person, role: "coordinator" })));
+  const staffRoster = globalThis.RakshakStaffRoster.createStaffRoster("demo-red-cross", dutyRoster()
+    .filter(person => person.role === "coordinator")
+    .map(person => ({ ...person, role: "coordinator" })));
   const staffLoad = globalThis.RakshakStaffRoster.summarizeStaffWorkload(staffRoster, requests);
   element("staffWorkload").textContent = staffLoad.members.map(person => person.id + ": " + person.assigned + " owned, " + person.awaitingAcknowledgment + " awaiting acknowledgment (" + person.availability.replaceAll("_", " ") + ")").join(" · ") + " · Unassigned: " + staffLoad.unassigned;
   const workload = api.summarizeBloodQueue(requests, timestamp());
@@ -88,33 +95,34 @@ function render() {
   element("cancel").disabled = !request || ["closed", "cancelled"].includes(status);
   element("patientStatus").textContent = status;
   element("staffStatus").textContent = message ? status + " · Alert: " + message.deliveryState + " · Response: " + message.responseState : "No alert assigned to this role.";
-  const onDuty = dutyRoster().some(person => person.id === recipient && person.availability === "on_duty");
+  const onDuty = !!recipient && dutyRoster().some(person => person.id === recipient && person.role === "coordinator" && person.availability === "on_duty");
   element("ack").disabled = !onDuty || !message || message.deliveryState !== "delivered" || status !== "submitted";
-  const owner = request && request.ownerId === recipient;
+  const owner = !!recipient && request && request.ownerId === recipient;
   element("fallback").disabled = !request || status !== "submitted" || !!request.fallbackReason;
-  const other = recipient === primary ? backup : primary;
-  const otherOnDuty = dutyRoster().some(person => person.id === other && person.availability === "on_duty");
+  const other = recipient === primary ? backup : recipient === backup ? primary : null;
+  const otherOnDuty = !!other && dutyRoster().some(person => person.id === other && person.role === "coordinator" && person.availability === "on_duty");
   const pending = request && request.pendingHandover;
-  element("handover").disabled = !owner || !onDuty || !otherOnDuty || !!pending || !["acknowledged", "arrangements_ready"].includes(status);
-  const expired = !!pending && clock >= Date.parse(pending.expiresAt);
-  element("acceptHandover").disabled = !pending || expired || pending.toId !== recipient || !onDuty;
-  element("expireHandover").disabled = !expired;
-  element("cancelHandover").disabled = !pending || !owner;
-  element("handoverStatus").textContent = pending ? "Pending: " + pending.fromId + " → " + pending.toId + " · Expires " + pending.expiresAt : "No pending handover.";
-  element("ready").disabled = !owner || !onDuty || !!pending || status !== "acknowledged";
-  element("close").disabled = !owner || !onDuty || !!pending || status !== "arrangements_ready";
+  const reviewRequired = !!request && request.handoverReviewRequired === true;
+  element("handover").disabled = !owner || !onDuty || !otherOnDuty || !!pending || reviewRequired || !["acknowledged", "arrangements_ready"].includes(status);
+  element("acceptHandover").disabled = !pending || clock >= Date.parse(pending.expiresAt) || pending.toId !== recipient || !onDuty;
+  element("expireHandover").disabled = !pending || clock < Date.parse(pending.expiresAt);
+  element("reviewHandover").disabled = !reviewRequired || !owner || !onDuty;
+  element("cancelHandover").disabled = !pending || !owner || clock >= Date.parse(pending.expiresAt);
+  element("handoverStatus").textContent = pending ? "Pending: " + pending.fromId + " → " + pending.toId + " · Expires " + pending.expiresAt : reviewRequired ? "Expired handover requires review by the current owner." : "No pending handover.";
+  element("ready").disabled = !owner || !onDuty || !!pending || reviewRequired || status !== "acknowledged";
+  element("close").disabled = !owner || !onDuty || !!pending || reviewRequired || status !== "arrangements_ready";
   element("advance").disabled = !request || ["closed", "cancelled"].includes(status);
   element("escalate").disabled = !request || status !== "submitted" || !!request.backupMessage || clock - Date.parse(request.createdAt) < 240000;
   const unattendedDue = !!request && status === "submitted" && !!request.backupMessage && !request.unattendedAt && clock - Date.parse(request.backupMessage.createdAt) >= 240000;
   element("unattended").disabled = !unattendedDue;
-  element("attentionStatus").textContent = request && request.unattendedAt && status === "submitted" ? "Manual review required: no coordinator has acknowledged." : unattendedDue ? "Backup response overdue. Flag for manual review." : "No unattended flag due.";
+  element("attentionStatus").textContent = reviewRequired ? "Manual review required: an expired handover has not been reviewed." : request && request.unattendedAt && status === "submitted" ? "Manual review required: no coordinator has acknowledged." : unattendedDue ? "Backup response overdue. Flag for manual review." : "No unattended flag due.";
   const fallbackOpen = !!request && status === "submitted" && !!request.fallbackReason && !request.fallbackOutcome;
   element("contacted").disabled = !fallbackOpen;
   element("unreachable").disabled = !fallbackOpen;
   if (request && status === "submitted" && request.fallbackOutcome) element("attentionStatus").textContent += " · Manual contact: " + request.fallbackOutcome + ". Acknowledgment still required.";
-  const active = request && request.status === "submitted" ? (request.backupMessage || request.message) : null;
+  const active = request && request.status === "submitted" ? message : null;
   element("fail").disabled = !active || !["queued", "sent"].includes(active.deliveryState);
-  element("retry").disabled = !active || active.deliveryState !== "failed" || active.attempts >= 3;
+  element("retry").disabled = !active || !onDuty || active.deliveryState !== "failed" || active.attempts >= 3;
   element("deliver").disabled = !active || !["queued", "sent"].includes(active.deliveryState);
   element("history").replaceChildren();
   for (const event of request ? request.history : []) {
@@ -148,13 +156,15 @@ element("cancel").addEventListener("click", () => {
   render();
 });
 element("ack").addEventListener("click", () => {
-  const recipient = element("role").value === "primary" ? primary : backup;
+  const recipient = selectedAlert().recipientId;
+  if (!recipient) return;
   request = api.acknowledgeBloodRequest(request, recipient, dutyRoster());
   cancelAlert(recipient === primary ? request.backupMessage : request.message);
   render();
 });
 element("acceptHandover").addEventListener("click", () => {
-  const recipient = element("role").value === "primary" ? primary : backup;
+  const recipient = selectedAlert().recipientId;
+  if (!recipient) return;
   request = api.acceptBloodHandover(request, recipient, dutyRoster(), timestamp());
   render();
 });
@@ -162,34 +172,47 @@ element("expireHandover").addEventListener("click", () => {
   request = api.expireBloodHandover(request, timestamp());
   render();
 });
+element("reviewHandover").addEventListener("click", () => {
+  const recipient = selectedAlert().recipientId;
+  if (!recipient) return;
+  request = api.resolveBloodHandoverReview(request, recipient, dutyRoster(), "Confirmed current coverage and retained ownership.", timestamp());
+  render();
+});
 element("cancelHandover").addEventListener("click", () => {
-  const recipient = element("role").value === "primary" ? primary : backup;
-  request = api.cancelBloodHandover(request, recipient);
+  const recipient = selectedAlert().recipientId;
+  if (!recipient) return;
+  request = api.cancelBloodHandover(request, recipient, timestamp());
   render();
 });
 element("handover").addEventListener("click", () => {
-  const from = element("role").value === "primary" ? primary : backup;
+  const from = selectedAlert().recipientId;
+  if (!from) return;
   const to = from === primary ? backup : primary;
   request = api.handoverBloodRequest(request, from, to, dutyRoster(), "Simulated shift change", timestamp());
   render();
 });
-element("ready").addEventListener("click", () => { request = api.markArrangementsReady(request, element("role").value === "primary" ? primary : backup); render(); });
-element("close").addEventListener("click", () => { request = api.closeBloodRequest(request, element("role").value === "primary" ? primary : backup); render(); });
+element("ready").addEventListener("click", () => {
+  const recipient = selectedAlert().recipientId;
+  if (!recipient) return;
+  request = api.markArrangementsReady(request, recipient);
+  render();
+});
+element("close").addEventListener("click", () => {
+  const recipient = selectedAlert().recipientId;
+  if (!recipient) return;
+  request = api.closeBloodRequest(request, recipient);
+  render();
+});
 element("advance").addEventListener("click", () => { clock += 240000; render(); });
 element("escalate").addEventListener("click", () => {
   request = api.escalateBloodRequest(request, timestamp());
   queueAlert(request.backupMessage);
   render();
 });
-function activeRecipient() {
-  return request.backupMessage ? backup : primary;
-}
-
 element("unattended").addEventListener("click", () => {
   request = api.markUnattendedBloodRequest(request, timestamp());
   render();
 });
-
 element("contacted").addEventListener("click", () => {
   request = api.recordFallbackOutcome(request, "contacted", "Simulated manual contact with partner.");
   render();
@@ -203,24 +226,32 @@ element("fallback").addEventListener("click", () => {
   render();
 });
 element("fail").addEventListener("click", () => {
-  recordReceipt(request.backupMessage || request.message, "failed");
-  request = api.recordBloodDelivery(request, activeRecipient(), "failed");
+  const selected = selectedAlert();
+  if (!selected.recipientId || !selected.message) return;
+  recordReceipt(selected.message, "failed");
+  request = api.recordBloodDelivery(request, selected.recipientId, "failed");
   render();
 });
 element("retry").addEventListener("click", () => {
-  notifications = queue.queueRetry(notifications, notificationKey(request.backupMessage || request.message));
-  request = api.retryBloodDelivery(request, activeRecipient());
+  const selected = selectedAlert();
+  if (!selected.recipientId || !selected.message) return;
+  const nextRequest = api.retryBloodDelivery(request, selected.recipientId, dutyRoster());
+  const nextNotifications = queue.queueRetry(notifications, notificationKey(selected.message));
+  request = nextRequest;
+  notifications = nextNotifications;
   render();
 });
 element("deliver").addEventListener("click", () => {
-  const recipient = activeRecipient();
-  const message = request.backupMessage || request.message;
-  if (message.deliveryState === "queued") {
-    recordReceipt(message, "sent");
-    request = api.recordBloodDelivery(request, recipient, "sent");
+  const selected = selectedAlert();
+  if (!selected.recipientId || !selected.message) return;
+  if (selected.message.deliveryState === "queued") {
+    recordReceipt(selected.message, "sent");
+    request = api.recordBloodDelivery(request, selected.recipientId, "sent");
   }
-  recordReceipt(request.backupMessage || request.message, "delivered");
-  request = api.recordBloodDelivery(request, recipient, "delivered");
+  const current = selectedAlert().message;
+  if (!current || current.deliveryState !== "sent") return;
+  recordReceipt(current, "delivered");
+  request = api.recordBloodDelivery(request, selected.recipientId, "delivered");
   render();
 });
 element("reset").addEventListener("click", () => {

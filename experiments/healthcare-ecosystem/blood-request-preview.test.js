@@ -158,7 +158,7 @@ test("delivery transitions and retry limits are enforced independently for each 
     assert.equal(request.message.attempts, attempt);
     request = recordBloodDelivery(request, "staff-a", "failed");
   }
-  assert.throws(() => retryBloodDelivery(request, "staff-a"), /Retry limit reached/);
+  assert.throws(() => retryBloodDelivery(request, "staff-a", makeRoster().members), /Retry limit reached/);
 });
 
 test("manual fallback requires a reason and records one outcome", () => {

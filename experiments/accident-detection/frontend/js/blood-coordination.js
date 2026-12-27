@@ -107,7 +107,7 @@ function render() {
   element("acceptHandover").disabled = !pending || clock >= Date.parse(pending.expiresAt) || pending.toId !== recipient || !onDuty;
   element("expireHandover").disabled = !pending || clock < Date.parse(pending.expiresAt);
   element("reviewHandover").disabled = !reviewRequired || !owner || !onDuty;
-  element("cancelHandover").disabled = !pending || !owner;
+  element("cancelHandover").disabled = !pending || !owner || clock >= Date.parse(pending.expiresAt);
   element("handoverStatus").textContent = pending ? "Pending: " + pending.fromId + " → " + pending.toId + " · Expires " + pending.expiresAt : reviewRequired ? "Expired handover requires review by the current owner." : "No pending handover.";
   element("ready").disabled = !owner || !onDuty || !!pending || reviewRequired || status !== "acknowledged";
   element("close").disabled = !owner || !onDuty || !!pending || reviewRequired || status !== "arrangements_ready";
@@ -181,7 +181,7 @@ element("reviewHandover").addEventListener("click", () => {
 element("cancelHandover").addEventListener("click", () => {
   const recipient = selectedAlert().recipientId;
   if (!recipient) return;
-  request = api.cancelBloodHandover(request, recipient);
+  request = api.cancelBloodHandover(request, recipient, timestamp());
   render();
 });
 element("handover").addEventListener("click", () => {

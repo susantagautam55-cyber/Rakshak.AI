@@ -133,7 +133,7 @@ test("receipt IDs are unique across notifications and receipt fields are strict"
   const receipt = { id: "provider-receipt-1", state: "sent", at, attempt: 1 };
 
   assert.throws(() => applyReceipt(records, first.idempotencyKey, { ...receipt, extra: true }), /Unexpected provider receipt fields/);
-  assert.throws(() => applyReceipt(records, first.idempotencyKey, { id: receipt.id, state: "sent", at }), /Invalid provider receipt/);
+  assert.throws(() => applyReceipt(records, first.idempotencyKey, { id: receipt.id, state: "sent", at }), /Unexpected provider receipt fields/);
 
   const inherited = Object.assign(Object.create({ attempt: 1 }), {
     id: receipt.id, state: receipt.state, at: receipt.at

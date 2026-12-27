@@ -303,10 +303,14 @@ function acceptBloodHandover(request, recipientId, roster, now) {
   };
 }
 
-function cancelBloodHandover(request, recipientId) {
+function cancelBloodHandover(request, recipientId, now) {
   assertBloodRequest(request);
   if (!request.pendingHandover || request.ownerId !== recipientId) {
     throw new Error("Only the owner can cancel a pending handover");
+  }
+  if (!validTimestamp(now)) throw new Error("Valid cancellation time required");
+  if (Date.parse(now) >= Date.parse(request.pendingHandover.expiresAt)) {
+    throw new Error("Expire overdue handover instead of cancelling it");
   }
   return {
     ...request,

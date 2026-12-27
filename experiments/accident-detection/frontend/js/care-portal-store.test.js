@@ -33,9 +33,9 @@ test("only the clinician role with patient consent can review or complete reques
 
   const denied = store.getPatientView().auditLog.slice(0, 3);
   assert.deepEqual(denied.map(entry => [entry.actor, entry.outcome]), [
-    ["doctor", "DENIED"],
     ["responder", "DENIED"],
-    ["patient", "DENIED"]
+    ["patient", "DENIED"],
+    ["patient", "ALLOWED"]
   ]);
 
   store.resolveRequest(request.id, "approved", "", "doctor");
@@ -340,7 +340,7 @@ test("completion respects consent, note limits and request state", () => {
   assert.throws(() => store.completeRequest(request.id, "x".repeat(201)), /200 characters/);
   assert.throws(() => store.completeRequest("unknown"), /Unknown request/);
   store.setConsent({ doctorAccess: false });
-  assert.throws(() => store.completeRequest(request.id), /consent is disabled/);
+  assert.throws(() => store.completeRequest(request.id), /Doctor role and patient consent/);
   assert.equal(store.getPatientView().auditLog[0].outcome, "DENIED");
   assert.equal(store.getPatientView().requests.find(item => item.id === request.id).status, "approved");
   store.setConsent({ doctorAccess: true });

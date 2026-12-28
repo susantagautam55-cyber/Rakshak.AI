@@ -50,6 +50,7 @@ function getMessagePolicy(type) {
     "appointment.update": "routine",
     "appointment.requested": "routine",
     "appointment.confirmed": "routine",
+    "appointment.completed": "routine",
     "appointment.cancelled": "routine",
     "appointment.cancelled_by_patient": "routine",
     "staff.update": "routine",

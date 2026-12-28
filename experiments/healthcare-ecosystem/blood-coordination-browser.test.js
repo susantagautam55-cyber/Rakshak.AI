@@ -222,6 +222,8 @@ test("patient portal intake appears in the coordinator queue and receives status
   assert.equal(result.request.id, "BLD-0001");
   assert.equal(elements.get("requestPicker").value, "BLD-0001");
   assert.match(elements.get("overview").textContent, /Request status: submitted/);
+  assert.match(elements.get("overview").textContent, /Requested location: Kushma District Hospital/);
+  assert.match(elements.get("overview").textContent, /has not been verified/);
   assert.match(elements.get("queueStatus").textContent, /1 queued/);
 
   elements.get("role").value = "primary";

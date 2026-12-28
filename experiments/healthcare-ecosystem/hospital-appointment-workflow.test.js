@@ -9,6 +9,7 @@ const {
   planAppointmentRequestAlert,
   confirmAppointmentBatch,
   cancelAppointmentRequest,
+  cancelAppointmentByPatient,
   enqueueAppointmentNotifications,
   getHospitalCoordinatorSummary
 } = require("./hospital-appointment-workflow");
@@ -112,6 +113,34 @@ test("cancels a pending or confirmed visit and plans a status notification", () 
     hospitalId, requestId: "visit-a", requests: result.requests,
     createdAt: at, channels: ["in_app"], consentByRecipient: consent
   }));
+});
+
+test("patient cancellation releases capacity and alerts the hospital coordinator", () => {
+  const requests = [updateVisitRequest(request("visit-a", "demo-patient-a"), "confirmed")];
+  const args = {
+    hospitalId,
+    requestId: "visit-a",
+    patientRecipientId: "demo-patient-a",
+    coordinatorRecipientId: "demo-hospital-coordinator",
+    requests,
+    createdAt: at,
+    channels: ["push"],
+    consentByRecipient: consent
+  };
+  assert.throws(() => cancelAppointmentByPatient({
+    ...args, patientRecipientId: "demo-patient-b"
+  }));
+  const result = cancelAppointmentByPatient(args);
+  assert.equal(result.requests[0].status, "cancelled");
+  assert.equal(requests[0].status, "confirmed");
+  assert.equal(result.notification.message.type, "appointment.cancelled_by_patient");
+  assert.equal(result.notification.plans[0].recipientId, "demo-hospital-coordinator");
+  assert.equal(result.action.actorRole, "patient");
+  const queued = enqueueAppointmentNotifications([], [result.notification]);
+  assert.equal(queued.queued, 1);
+  const capacity = getHospitalCoordinatorSummary(hospitalId, result.requests, [slot]).slots[0];
+  assert.equal(capacity.available, 2);
+  assert.equal(capacity.requestable, 2);
 });
 
 test("coordinator summary shows status counts, service load and slot capacity", () => {

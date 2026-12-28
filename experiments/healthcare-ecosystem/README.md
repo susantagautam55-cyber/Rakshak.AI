@@ -342,3 +342,6 @@ The form does not collect blood group, units, diagnoses, names, phone numbers or
 Run the connected regression tests with:
 
 `node --test experiments/healthcare-ecosystem/blood-coordination-session.test.js experiments/healthcare-ecosystem/blood-coordination-browser.test.js`
+
+
+Patient requests remain visible in the portal with their latest recorded status, responsible coordinator, recent history and a plain-language next step. The patient can explicitly refresh the view after returning from the coordinator page. Withdrawal is available only while the request is still awaiting acknowledgment and has no assigned owner. The action marks the request cancelled and cancels any outstanding local notification-queue records; it does not recall a notice already delivered. Once acknowledged, the portal removes the withdrawal action and directs the patient to contact the organisation directly. This is a local workflow guard, not authenticated ownership or a live cancellation service.

@@ -19,6 +19,7 @@
   if (!hospital || hospital.type !== "hospital") return;
 
   const hospitalId = hospital.id;
+  const facilityName = "Valley Community Hospital";
   const coordinatorRecipientId = "STAFF-COORDINATOR-01";
   const slotDefinitions = [
     {
@@ -148,7 +149,7 @@
       item.append(heading);
 
       const details = create("p", "appointment-details",
-        hospital.name + " · " + request.service + " · " + slotLabel(request.slot));
+        facilityName + " · " + request.service + " · " + slotLabel(request.slot));
       const patient = create("p", "appointment-reference",
         "Patient reference: " + (request.recipientId || "Not provided"));
       item.append(details, patient);
@@ -361,7 +362,7 @@
       const queued = enqueue([result.notification]);
       requests.splice(0, requests.length, ...result.requests);
       render();
-      addAction("Patient cancellation simulated for " + requestId + "; coordinator alert plans queued: " + queued.queued + ".");
+      addAction("Patient cancellation recorded for " + requestId + ". Coordinator notifications queued: " + queued.queued + ".");
       setStatus("The patient cancellation has been recorded. A coordinator notification is queued but has not been sent.");
     } catch (error) {
       setStatus(error.message);
@@ -393,5 +394,5 @@
 
   renderSlotsForm();
   render();
-  setStatus("Synthetic sample loaded. Every change resets when this page is refreshed.");
+  setStatus("Appointment workspace ready. Changes remain in this browser session and reset when the page is refreshed.");
 }(typeof globalThis === "object" ? globalThis : this));

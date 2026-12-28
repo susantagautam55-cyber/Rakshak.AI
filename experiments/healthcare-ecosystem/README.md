@@ -1,15 +1,16 @@
 # Healthcare ecosystem foundation
 
-> **Canonical healthcare direction:** This directory is the chosen,
-> actively maintained healthcare experiment. It stays pure, in-memory,
-> synthetic-only and aligned with the shared Kafka/PostgreSQL plans described
-> in `experiments/emergency-core/`.
+> **Canonical healthcare direction:** This directory contains the current
+> synthetic healthcare previews. The planned healthcare platform is defined
+> by the root `ARCHITECTURE.md` and `ROADMAP.md`. It will own its PostgreSQL
+> schemas and API boundary; Emergency Core retains separate storage and
+> separately controlled event access.
 >
 > **Consolidation note:** The earlier standalone four-role Express + SQLite
-> demo in `experiments/health-ecosystem/` is frozen as a legacy reference and
-> must not be extended as the target architecture. It introduced accounts,
-> sessions and a persistent medical-style schema that are outside the roadmap
-> scope for this milestone.
+> application in `experiments/health-ecosystem/` is frozen as a legacy
+> reference and must not be extended as the target foundation. It has a
+> different account/session and SQLite data model. Do not migrate or reuse it
+> without reviewing its design against the new identity and data boundaries.
 >
 > **Verification note:** The automated unit/regression tests in this directory
 > run with `node --test experiments/healthcare-ecosystem/*.test.js` and in CI.
@@ -18,7 +19,7 @@
 
 ## Scope
 
-The healthcare ecosystem is a separate, long-term Rakshak module. It shares the planned PostgreSQL and Kafka foundation with Emergency Core, but keeps its own tables, event types and workflows. Emergency Core remains the priority.
+The healthcare ecosystem is a separate Rakshak domain. Its planned application uses its own PostgreSQL database and domain schemas, with a healthcare-owned API and event namespace. Emergency Core remains a separate system boundary with independently owned storage and restricted event access. The two systems are not one shared database or workflow.
 
 This first phase is a design and synthetic-data experiment only. It does not support real patients, medical records, prescriptions, live provider matching, medicine delivery or emergency dispatch.
 
@@ -37,13 +38,13 @@ Build a small fictional provider directory with hospitals, clinicians and pharma
 
 ## Data and events
 
-Use a separate healthcare schema in the shared PostgreSQL database. Keep emergency tables unchanged. Use synthetic identifiers and clearly marked fictional records. Do not store patient health information.
+Use the healthcare domain schemas described in `DATABASE_MAPPING.md` within the initial healthcare PostgreSQL database. Do not put Emergency Core tables in that database. Use synthetic identifiers and clearly marked fictional records. Do not store patient health information.
 
-Kafka events should use a healthcare namespace and a versioned envelope. Publish only after the related database change is committed, using an outbox when event publishing is introduced. Consumers must tolerate duplicate delivery. No healthcare event may trigger emergency dispatch.
+Healthcare Kafka events should use a dedicated namespace, versioned envelopes and separately scoped service identities. Publish only after the related database change is committed, using an outbox when backend integration is introduced. Consumers must tolerate duplicate delivery. Healthcare services must not publish to Emergency Core topics or trigger emergency dispatch.
 
 ## Interface
 
-The directory is available in the simulated care portal at `experiments/accident-detection/frontend/care-portal.html`. Requests are held in memory for the page session and are not saved to a database. The preview limits requests to 20 and preserves existing requests when the limit is reached.
+The directory is available in the healthcare portal at `experiments/accident-detection/frontend/care-portal.html`. The current canonical preview holds requests in page memory and does not save them to a database. The preview limits requests to 20 and preserves existing requests when the limit is reached. PR #129 separately proposes tab-scoped appointment and blood-request workflows, but that pull request remains open and unmerged; its state is not the canonical persistence model.
 
 The directory supports search by provider name, location, type and service. Pharmacy cards also show a fictional medicine availability list. These entries are static examples, not stock, prescription or dispensing information.
 

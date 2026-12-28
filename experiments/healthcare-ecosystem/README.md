@@ -286,3 +286,20 @@ The [healthcare POV hub](../accident-detection/frontend/healthcare-hub.html) is 
 ## Future database mapping
 
 A design-only mapping from each feature and POV to future PostgreSQL tables, access boundaries and data-minimization gates is in [DATABASE_MAPPING.md](DATABASE_MAPPING.md). It does not add a database, accounts or persistent records to the project.
+
+## Synthetic hospital appointments
+
+The in-memory appointment workflow is composed from the existing visit queue, slot capacity helper, message contract and notification queue.
+
+- `hospital-appointment-workflow.js` supports batch confirmation, coordinator cancellation, notification planning and coordinator workload summaries.
+- `hospital-slot-capacity.js` counts confirmed and completed visits against a single date-and-time slot. Pending requests do not reserve capacity; cancelled requests release it.
+- Optional visit `recipientId` values are fictional routing identifiers only. Consent is supplied per recipient and channel when a status notification is planned.
+- Confirmation and cancellation use separate message templates. The existing notification queue deduplicates plans by recipient, channel and message ID.
+
+The workflow queues simulated notification plans only. It does not deliver push, SMS or voice messages, create real calendar bookings, authenticate a coordinator or perform atomic concurrent reservations. A notification receipt is not a person's acknowledgment. Before a real pilot, implement authorization, durable audit history, atomic capacity reservation, send-time consent checks and an agreed manual fallback.
+
+Run the connected tests with:
+
+`node --test experiments/healthcare-ecosystem/hospital-appointment-workflow.test.js experiments/healthcare-ecosystem/hospital-slot-capacity.test.js experiments/healthcare-ecosystem/hospital-visit-queue.test.js`
+
+All records and recipient IDs in these tests are fictional.

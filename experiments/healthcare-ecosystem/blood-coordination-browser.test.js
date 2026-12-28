@@ -93,9 +93,9 @@ test("blood request can be delivered, acknowledged, prepared and closed", () => 
 
   elements.get("role").value = "primary";
   elements.get("role").listeners.change();
-  assert.match(elements.get("staffStatus").textContent, /Alert: queued/);
+  assert.match(elements.get("staffStatus").textContent, /Alert status: queued/);
   elements.get("deliver").listeners.click();
-  assert.match(elements.get("staffStatus").textContent, /Alert: delivered/);
+  assert.match(elements.get("staffStatus").textContent, /Alert status: delivered/);
   assert.equal(elements.get("ack").disabled, false);
 
   elements.get("ack").listeners.click();
@@ -112,23 +112,23 @@ test("unacknowledged requests can alert the backup after the simulated threshold
   elements.get("advance").listeners.click();
   assert.equal(elements.get("escalate").disabled, false);
   elements.get("escalate").listeners.click();
-  assert.match(elements.get("messageStatus").textContent, /Backup: queued/);
+  assert.match(elements.get("messageStatus").textContent, /Backup alert status: queued/);
   assert.match(elements.get("queueStatus").textContent, /queued: 2/);
 
   elements.get("role").value = "backup";
   elements.get("role").listeners.change();
   elements.get("deliver").listeners.click();
-  assert.match(elements.get("staffStatus").textContent, /Alert: delivered/);
+  assert.match(elements.get("staffStatus").textContent, /Alert status: delivered/);
   elements.get("ack").listeners.click();
   assert.match(elements.get("overview").textContent, /acknowledged/);
-  assert.match(elements.get("overview").textContent, /Owner: demo-backup/);
+  assert.match(elements.get("overview").textContent, /Responsible coordinator: Backup coordinator/);
 });
 
 test("manual fallback remains separate from acknowledgment", () => {
   const { elements } = loadBloodPreview();
   elements.get("submit").listeners.click();
   elements.get("fallback").listeners.click();
-  assert.match(elements.get("messageStatus").textContent, /Primary: queued/);
+  assert.match(elements.get("messageStatus").textContent, /Primary alert status: queued/);
   assert.equal(elements.get("contacted").disabled, false);
   elements.get("contacted").listeners.click();
   assert.match(elements.get("attentionStatus").textContent, /contacted/);
@@ -156,14 +156,14 @@ test("blood coordination page loads shared modules before its page script", () =
     "utf8"
   );
   assert.match(overview, /blood-coordination\.html/);
-  assert.match(overview, /No real blood slips/);
+  assert.match(overview, /does not accept medical documents/);
 });
 
 test("insufficient duty coverage disables new requests", () => {
   const { elements } = loadBloodPreview();
   elements.get("primaryDuty").checked = false;
   elements.get("primaryDuty").listeners.change();
-  assert.match(elements.get("rosterStatus").textContent, /Insufficient on-duty staff/);
+  assert.match(elements.get("rosterStatus").textContent, /Two coordinators are not available/);
   assert.equal(elements.get("submit").disabled, true);
 });
 

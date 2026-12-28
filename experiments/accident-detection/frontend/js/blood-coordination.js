@@ -14,6 +14,53 @@ let notifications = [];
 const queue = globalThis.RakshakNotificationQueue;
 const planner = globalThis.RakshakNotificationPlan;
 const timestamp = () => new Date(clock).toISOString();
+const sessionKey = "rakshak.blood-coordination.v1";
+let sessionStorageAvailable = false;
+
+function restoreSession() {
+  try {
+    const storage = root.sessionStorage;
+    if (!storage) return;
+    sessionStorageAvailable = true;
+    const raw = storage.getItem(sessionKey);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (!saved || saved.version !== 1 || !Array.isArray(saved.requests) ||
+        !Array.isArray(saved.notifications) || !Number.isSafeInteger(saved.sequence) ||
+        saved.sequence < 0 || !Number.isSafeInteger(saved.receiptSequence) ||
+        saved.receiptSequence < 0 || !Number.isFinite(saved.clock) ||
+        !saved.requests.every(item => item && /^BLD-\\d{4,}$/.test(item.id) &&
+          item.isSimulated === true && api.REQUEST_STATES.includes(item.status) &&
+          item.message && Array.isArray(item.history))) {
+      storage.removeItem(sessionKey);
+      return;
+    }
+    requests = saved.requests;
+    notifications = saved.notifications;
+    sequence = Math.max(saved.sequence, ...requests.map(item => Number(item.id.slice(4))));
+    receiptSequence = saved.receiptSequence;
+    clock = saved.clock;
+    request = requests.find(item => item.id === saved.selectedId) || null;
+    element("primaryDuty").checked = saved.primaryDuty !== false;
+    element("backupDuty").checked = saved.backupDuty !== false;
+  } catch {
+    sessionStorageAvailable = false;
+  }
+}
+
+function persistSession() {
+  if (!sessionStorageAvailable) return;
+  try {
+    root.sessionStorage.setItem(sessionKey, JSON.stringify({
+      version: 1, requests, notifications, sequence, receiptSequence, clock,
+      selectedId: request ? request.id : null,
+      primaryDuty: element("primaryDuty").checked,
+      backupDuty: element("backupDuty").checked
+    }));
+  } catch {
+    sessionStorageAvailable = false;
+  }
+}
 
 function dutyRoster() {
   const rosterApi = globalThis.RakshakStaffRoster;
@@ -129,7 +176,8 @@ function render() {
     item.textContent = event.replaceAll(primary, "Primary coordinator").replaceAll(backup, "Backup coordinator");
     element("history").appendChild(item);
   }
-  element("messageStatus").textContent = "Current preview time: " + timestamp() + (request ? ". Primary alert status: " + request.message.deliveryState + ". Primary response status: " + request.message.responseState + (request.backupMessage ? ". Backup alert status: " + request.backupMessage.deliveryState + ". Backup response status: " + request.backupMessage.responseState : "") : ".");
+  persistSession();
+  element("messageStatus").textContent = "Current workspace time: " + timestamp() + (request ? ". Primary alert status: " + request.message.deliveryState + ". Primary response status: " + request.message.responseState + (request.backupMessage ? ". Backup alert status: " + request.backupMessage.deliveryState + ". Backup response status: " + request.backupMessage.responseState : "") : ".");
 }
 
 element("requestPicker").addEventListener("change", () => {
@@ -242,5 +290,6 @@ element("reset").addEventListener("click", () => {
   element("backupDuty").checked = true;
   render();
 });
+restoreSession();
 render();
 }(typeof globalThis === "object" ? globalThis : this));

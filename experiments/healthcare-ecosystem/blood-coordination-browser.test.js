@@ -184,6 +184,6 @@ test("blood services screens use customer-facing language", () => {
     const html = fs.readFileSync(path.join(frontend, file), "utf8");
     assert.doesNotMatch(html, /demo|fictional|synthetic|simulated/i);
     assert.doesNotMatch(html, /—/);
-    assert.match(html, /Development preview/);
+    assert.match(html, /Development environment/);
   }
 });

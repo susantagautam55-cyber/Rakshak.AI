@@ -2,8 +2,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Blood request coordination workflow preview for Rakshak.AI.">
-  <title>Rakshak.AI — Blood coordination preview</title>
+  <meta name="description" content="Blood services and request coordination for Rakshak.AI.">
+  <title>Rakshak.AI | Blood Services</title>
   <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./css/healthcare-hub.css">
 </head>
@@ -11,78 +11,74 @@
 <main class="page">
   <header class="topbar">
     <div>
-      <p class="eyebrow">Blood coordination · Synthetic preview</p>
-      <h1>Blood Coordination Workspace</h1>
-      <p class="lead">A simulated request lifecycle for patient-side submission, coordinator acknowledgment, backup escalation, handover and manual fallback.</p>
+      <p class="eyebrow">Healthcare services</p>
+      <h1>Blood Services</h1>
+      <p class="lead">Coordinate blood requests, staff responses and follow-up through a single workspace.</p>
     </div>
-    <nav class="top-links" aria-label="Blood coordination navigation">
-      <a href="./healthcare-hub.html">Healthcare POV hub</a>
-      <a href="./hospital-pov.html">Hospital POV</a>
-      <a href="./index.html">Simulation home</a>
+    <nav class="top-links" aria-label="Blood services navigation">
+      <a href="./healthcare-hub.html">Healthcare workspace</a>
+      <a href="./hospital-pov.html">Hospital appointments</a>
+      <a href="./index.html">Overview</a>
     </nav>
   </header>
 
-  <p class="notice"><strong>Simulation only:</strong> The interactive preview uses fictional staff IDs, synthetic requests and a controllable demonstration clock. No real blood slips, photos, patient contact details or accounts are accepted. Notification delivery is simulated in memory; no SMS, push, voice calls or emergency contacts are made. A delivered alert is not coordinator acknowledgment, and acknowledgment does not mean blood is available.</p>
+  <p class="notice"><strong>Development preview:</strong> The workspace uses sample requests and keeps changes in the current browser session. It does not receive medical documents, contact patients or staff, or send calls and notifications. Hospitals and blood service organisations must continue to use their established verification and issue procedures.</p>
 
-  <section class="panel" aria-labelledby="workflow-title">
+  <section class="panel" aria-labelledby="coordination-title">
     <div class="section-head">
       <div>
-        <p class="eyebrow">Interactive workflow</p>
-        <h2 id="workflow-title">Open the blood request simulation</h2>
+        <p class="eyebrow">Request management</p>
+        <h2 id="coordination-title">Blood Request Coordination</h2>
       </div>
-      <span class="pill">Existing workflow reused</span>
+      <span class="pill">Available workspace</span>
     </div>
-    <p>The interactive page already uses the shared message contract, notification planner, notification queue, staff roster and blood request lifecycle. It supports the patient, primary coordinator and backup coordinator views without duplicating that state here.</p>
+    <p>Review incoming requests, track coordinator acknowledgment and arrange follow-up with the responsible team. The workspace also records when a request needs attention from a backup coordinator.</p>
     <div class="action-row">
-      <a class="button button-primary" href="./blood-coordination.html">Open blood coordination simulation</a>
+      <a class="button button-primary" href="./blood-coordination.html">Open coordination workspace</a>
     </div>
   </section>
 
   <section aria-labelledby="roles-title">
     <div class="section-head">
       <div>
-        <p class="eyebrow">Workflow roles</p>
-        <h2 id="roles-title">What the preview demonstrates</h2>
+        <p class="eyebrow">Team responsibilities</p>
+        <h2 id="roles-title">Coordination process</h2>
       </div>
     </div>
     <div class="grid">
       <article class="stat-card">
-        <h3>Patient / relative</h3>
-        <p class="muted">Submit or cancel a fictional request. No actual slip upload or clinical information is collected.</p>
+        <h3>Patient or relative</h3>
+        <p class="muted">Submit a request and check its recorded status. Medical documents are not collected in this preview.</p>
       </article>
       <article class="stat-card">
         <h3>Primary coordinator</h3>
-        <p class="muted">Review the assigned alert, acknowledge it, record readiness and close the simulated request.</p>
+        <p class="muted">Review the request, acknowledge responsibility and record the progress of arrangements.</p>
       </article>
       <article class="stat-card">
         <h3>Backup coordinator</h3>
-        <p class="muted">Receive a simulated alert after the four-minute demonstration threshold and acknowledge if appropriate.</p>
+        <p class="muted">Review requests referred for additional attention when the primary coordinator has not responded.</p>
       </article>
       <article class="stat-card">
-        <h3>Manual fallback</h3>
-        <p class="muted">Record that an existing manual contact route is needed and whether contact was successful or unsuccessful.</p>
+        <h3>Manual follow-up</h3>
+        <p class="muted">Record whether the organisation's usual contact procedure reached the responsible team.</p>
       </article>
     </div>
   </section>
 
-  <section class="panel" aria-labelledby="limits-title">
-    <h2 id="limits-title">Important boundaries</h2>
-    <ul>
-      <li>Two on-duty coordinators are required for the simulated primary/backup assignment; otherwise the preview directs the operator to the manual process.</li>
-      <li>The four-minute escalation uses a controllable demo clock. It is not a live timer or a guarantee that staff will respond.</li>
-      <li>Handover requires the intended on-duty recipient to accept it. An expired handover does not silently transfer ownership.</li>
-      <li>The platform does not assess blood compatibility, confirm inventory, allocate blood or replace Red Cross or hospital verification and paperwork.</li>
-      <li>No automated call, live message or emergency dispatch is enabled.</li>
-    </ul>
+  <section class="panel" aria-labelledby="operating-guidance-title">
+    <h2 id="operating-guidance-title">Operating guidance</h2>
+    <p>Two available coordinators are required for the primary and backup workflow. When that coverage is unavailable, staff should use the organisation's existing contact procedure.</p>
+    <p>The four-minute response threshold can be reviewed using the workspace clock. It is not a live timer. A delivery receipt does not mean that a coordinator has accepted responsibility.</p>
+    <p>Rakshak.AI does not assess blood compatibility, confirm stock, reserve units or authorise blood issue. Those decisions remain with the hospital and blood service staff.</p>
   </section>
 
   <section class="related" aria-labelledby="related-title">
-    <h2 id="related-title">Related previews</h2>
-    <nav class="top-links" aria-label="Related healthcare previews">
-      <a href="./hospital-pov.html">Hospital appointment desk</a>
-      <a href="./healthcare-hub.html">Healthcare POV hub</a>
-      <a href="./care-portal.html">Care portal</a>
-      <a href="../../../index.html">Main landing page</a>
+    <h2 id="related-title">Related services</h2>
+    <nav class="top-links" aria-label="Related healthcare services">
+      <a href="./hospital-pov.html">Hospital appointments</a>
+      <a href="./healthcare-hub.html">Healthcare workspace</a>
+      <a href="./care-portal.html">Patient portal</a>
+      <a href="../../../index.html">Main website</a>
     </nav>
   </section>
 </main>

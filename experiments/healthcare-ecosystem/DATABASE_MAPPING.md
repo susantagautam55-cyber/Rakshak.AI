@@ -10,13 +10,32 @@ The source of truth for architectural decisions is the root
 [ROADMAP.md](../../ROADMAP.md). If this mapping conflicts with either document,
 the architecture and roadmap take precedence.
 
-## Architectural rule
+## Initial database recommendation, pending Milestone 0 review
 
-Start with one PostgreSQL database for the first healthcare modular monolith.
-Use separate schemas, database roles and module-owned migrations for bounded
-domains. Patient, clinician, hospital, pharmacy and blood-service pages are
-authorised views over domain workflows; they do not each receive a separate
-database.
+The starting recommendation is one PostgreSQL database for the first
+healthcare modular monolith, with separately owned schemas, runtime roles and
+migrations for bounded domains. This keeps the first blood workflow and its
+transactional outbox within one database transaction while limiting
+cross-domain access.
+
+This is not a commitment that every healthcare feature must always share one
+physical database. Milestone 0 must compare the initial recommendation with
+separate physical databases for domains such as blood coordination,
+appointments and pharmacy. Consider data sensitivity, partner ownership,
+legal and data-location requirements, independent availability and recovery,
+backup and migration operations, cross-domain transactions, event consistency
+and the team's ability to operate each database.
+
+A separate database per UI page is not a useful boundary. A separate database
+per business domain may be justified where the trust boundary, data
+classification, operational owner or recovery requirement is genuinely
+different. If domains are physically separated, they must integrate through
+documented APIs and versioned events; cross-database workflows must handle
+partial failure and eventual consistency rather than assuming a shared
+transaction.
+
+Emergency Core remains a separate system and database under either option.
+The healthcare service must never receive Emergency Core database credentials.
 
 The hosting model (managed service or self-hosted deployment), data location,
 backup service and operating owner remain undecided. Compare operational cost,

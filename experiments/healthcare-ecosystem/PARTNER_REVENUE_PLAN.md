@@ -67,3 +67,9 @@ Run `node --test experiments/healthcare-ecosystem/hospital-visit-queue.test.js` 
 The candidate list contains pending requests for the selected slot. It does not automatically confirm them or guarantee availability. Capacity is a planning snapshot, not a transactional booking system. Concurrent booking, historical occupancy and time-zone handling are not implemented.
 
 Run `node --test experiments/healthcare-ecosystem/hospital-slot-capacity.test.js` for the synthetic checks. No live appointments or patient records are used.
+
+### Explicit confirmation batches
+
+`confirmSlotRequests` accepts a slot snapshot, simulated requests and selected visit IDs. It returns a new queue with eligible requests confirmed only if the whole selection fits the available capacity. Duplicate, unknown and ineligible selections are rejected. The original queue is unchanged.
+
+This is an in-memory calculation, not a concurrency-safe booking transaction. A future persistent implementation needs atomic capacity checks and conflict handling. It does not send notifications or make real appointments.

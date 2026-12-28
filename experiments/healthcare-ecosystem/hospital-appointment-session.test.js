@@ -103,6 +103,22 @@ test("session storage failures are reported and the workspace stays in memory", 
   assert.equal(session.getAppointmentsForPatient("PAT-004").length, 1);
 });
 
+test("appointment actions report when a later session-storage write fails", () => {
+  const storage = {
+    getItem() { return null; },
+    setItem() { throw new Error("quota exceeded"); }
+  };
+  const session = createSession({ storage });
+  assert.equal(session.isSharedSessionAvailable(), true);
+  const submitted = session.submitAppointmentRequest({
+    recipientId: "PAT-004", slot: "slot-2026-12-29T10:00+05:45"
+  });
+  assert.equal(submitted.request.id, "APT-004");
+  assert.equal(submitted.persisted, false);
+  assert.equal(session.isSharedSessionAvailable(), false);
+  assert.equal(session.getAppointmentsForPatient("PAT-004").length, 1);
+});
+
 test("patient portal and hospital desk load the same shared appointment service", () => {
   const frontend = path.resolve(__dirname, "../accident-detection/frontend");
   const careHtml = fs.readFileSync(path.join(frontend, "care-portal.html"), "utf8");

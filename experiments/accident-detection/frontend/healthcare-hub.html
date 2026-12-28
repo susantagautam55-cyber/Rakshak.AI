@@ -2,8 +2,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Blank healthcare point-of-view preview hub for the Rakshak.AI synthetic-only research project.">
-  <title>Rakshak.AI — Healthcare POV hub (blank preview)</title>
+  <meta name="description" content="Healthcare services and coordination workspace for Rakshak.AI.">
+  <title>Rakshak.AI | Healthcare Workspace</title>
   <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./css/healthcare-hub.css">
 </head>
@@ -11,64 +11,64 @@
 <main class="page">
   <header class="topbar">
     <div>
-      <p class="eyebrow">Synthetic preview shell</p>
-      <h1>Healthcare ecosystem POV hub</h1>
-      <p class="lead">One blank landing area for patient, doctor, hospital, pharmacy, blood coordination and responder previews. No records are loaded.</p>
+      <p class="eyebrow">Healthcare services</p>
+      <h1>Healthcare Workspace</h1>
+      <p class="lead">Access patient services, clinical review, hospital coordination, pharmacy support, blood services and responder information from one place.</p>
     </div>
-    <nav class="top-links" aria-label="Preview navigation">
-      <a href="./care-portal.html">Care portal</a>
+    <nav class="top-links" aria-label="Workspace navigation">
+      <a href="./care-portal.html">Patient portal</a>
       <a href="./blood-coordination.html">Blood coordination</a>
-      <a href="./index.html">Simulation home</a>
+      <a href="./index.html">Main website</a>
     </nav>
   </header>
 
-  <p class="notice"><strong>Blank preview only:</strong> No patient, staff, provider, pharmacy, hospital, blood request, notice or handoff records are loaded. No accounts, cookies, browser storage, database, live messaging or dispatch are used. This page is a layout shell and does not provide medical advice or emergency service access.</p>
+  <p class="notice"><strong>Development environment:</strong> Some workspaces use sample records and keep activity in the current browser session. Live accounts, hospital systems, pharmacy inventory, message delivery and emergency dispatch are not connected. Do not enter personal or medical information.</p>
 
   <section aria-labelledby="overview-title">
     <div class="section-head">
       <div>
         <p class="eyebrow">Overview</p>
-        <h2 id="overview-title">POV status</h2>
+        <h2 id="overview-title">Service overview</h2>
       </div>
-      <span class="pill">Empty by design</span>
+      <span class="pill">Workspace status</span>
     </div>
 
     <div class="grid">
       <article class="stat-card">
-        <h3>Patient POV</h3>
+        <h3>Patient services</h3>
         <p><strong data-count="patients">0</strong> patient records</p>
-        <p class="muted">No appointments or refill requests loaded.</p>
-        <button class="role-jump" type="button" data-tab-target="tab-patient">Open patient view</button>
+        <p class="muted">Patient requests are available through the patient portal.</p>
+        <button class="role-jump" type="button" data-tab-target="tab-patient">Open patient services</button>
       </article>
       <article class="stat-card">
-        <h3>Doctor POV</h3>
+        <h3>Clinical review</h3>
         <p><strong data-count="doctors">0</strong> clinician records</p>
-        <p class="muted">No review queue entries loaded.</p>
-        <button class="role-jump" type="button" data-tab-target="tab-doctor">Open doctor view</button>
+        <p class="muted">Clinical review is available in the patient portal workspace.</p>
+        <button class="role-jump" type="button" data-tab-target="tab-doctor">Open clinical review</button>
       </article>
       <article class="stat-card">
-        <h3>Hospital POV</h3>
+        <h3>Hospital services</h3>
         <p><strong data-count="hospitals">0</strong> hospital records</p>
-        <p class="muted">No facility or service records loaded.</p>
-        <button class="role-jump" type="button" data-tab-target="tab-hospital">Open hospital view</button>
+        <p class="muted">Appointment coordination is available in the hospital workspace.</p>
+        <button class="role-jump" type="button" data-tab-target="tab-hospital">Open hospital services</button>
       </article>
       <article class="stat-card">
-        <h3>Pharmacy POV</h3>
+        <h3>Pharmacy services</h3>
         <p><strong data-count="pharmacies">0</strong> pharmacy records</p>
-        <p class="muted">No refill or availability records loaded.</p>
-        <button class="role-jump" type="button" data-tab-target="tab-pharmacy">Open pharmacy view</button>
+        <p class="muted">Pharmacy inventory and ordering are not connected.</p>
+        <button class="role-jump" type="button" data-tab-target="tab-pharmacy">Open pharmacy services</button>
       </article>
       <article class="stat-card">
-        <h3>Blood coordination POV</h3>
+        <h3>Blood services</h3>
         <p><strong data-count="bloodRequests">0</strong> blood requests</p>
-        <p class="muted">No queue, roster or delivery records loaded.</p>
-        <button class="role-jump" type="button" data-tab-target="tab-blood">Open blood coordination view</button>
+        <p class="muted">Request coordination is available in Blood Services.</p>
+        <button class="role-jump" type="button" data-tab-target="tab-blood">Open blood services</button>
       </article>
       <article class="stat-card">
-        <h3>Responder / ambulance POV</h3>
+        <h3>Responder services</h3>
         <p><strong data-count="handoffs">0</strong> handoff previews</p>
-        <p class="muted">Read-only preview. No live dispatch or location data.</p>
-        <button class="role-jump" type="button" data-tab-target="tab-responder">Open responder view</button>
+        <p class="muted">Read-only information. Live location and dispatch are not connected.</p>
+        <button class="role-jump" type="button" data-tab-target="tab-responder">Open responder information</button>
       </article>
     </div>
   </section>
@@ -77,12 +77,12 @@
     <div class="section-head">
       <div>
         <p class="eyebrow">Notices</p>
-        <h2 id="notices-title">News and important notices</h2>
+        <h2 id="notices-title">Service notices</h2>
       </div>
-      <span class="pill">Placeholder</span>
+      <span class="pill">Service notices</span>
     </div>
-    <p class="muted">This board is intentionally empty. It does not broadcast alerts or contact anyone.</p>
-    <p id="notice-empty" class="empty"><strong>No notices published</strong><span>No announcements, emergency notices or service updates are loaded in this preview.</span></p>
+    <p class="muted">No service notices are currently published. This board does not send alerts or contact anyone.</p>
+    <p id="notice-empty" class="empty"><strong>No notices published</strong><span>There are no current announcements or service updates.</span></p>
     <ul id="notice-list" class="notice-list"></ul>
   </section>
 
@@ -90,11 +90,11 @@
     <div class="section-head">
       <div>
         <p class="eyebrow">Point of view</p>
-        <h2 id="roles-title">Role views</h2>
+        <h2 id="roles-title">Service workspaces</h2>
       </div>
     </div>
 
-    <div class="role-tabs" role="tablist" aria-label="Healthcare preview roles">
+    <div class="role-tabs" role="tablist" aria-label="Healthcare services">
       <button id="tab-patient" class="tab-btn active" type="button" role="tab" aria-controls="panel-patient" aria-selected="true" tabindex="0">Patient</button>
       <button id="tab-doctor" class="tab-btn" type="button" role="tab" aria-controls="panel-doctor" aria-selected="false" tabindex="-1">Doctor</button>
       <button id="tab-hospital" class="tab-btn" type="button" role="tab" aria-controls="panel-hospital" aria-selected="false" tabindex="-1">Hospital</button>
@@ -104,76 +104,76 @@
     </div>
 
     <section id="panel-patient" class="panel" role="tabpanel" aria-labelledby="tab-patient">
-      <h3>Patient POV</h3>
-      <p class="muted">Blank view for consent, appointments and medicine refill requests.</p>
+      <h3>Patient services</h3>
+      <p class="muted">Review consent preferences and manage appointment or refill requests in the patient portal.</p>
       <div class="empty-grid">
-        <article class="empty"><strong>Appointments</strong><span>No appointment requests loaded.</span></article>
-        <article class="empty"><strong>Medicine refills</strong><span>No refill requests loaded.</span></article>
-        <article class="empty"><strong>Consent and access</strong><span>No sharing settings or access records loaded.</span></article>
+        <article class="empty"><strong>Appointments</strong><span>Appointment requests will appear here when connected.</span></article>
+        <article class="empty"><strong>Medicine refills</strong><span>Refill requests will appear here when connected.</span></article>
+        <article class="empty"><strong>Consent and access</strong><span>Access settings are available in the patient portal.</span></article>
       </div>
-      <p class="panel-link"><a href="./patient-pov.html">Open dedicated patient POV page →</a></p>
+      <p class="panel-link"><a href="./patient-pov.html">Open patient services</a></p>
     </section>
 
     <section id="panel-doctor" class="panel" role="tabpanel" aria-labelledby="tab-doctor" hidden>
-      <h3>Doctor POV</h3>
-      <p class="muted">Blank view for manual review, summaries and access history.</p>
+      <h3>Clinical review</h3>
+      <p class="muted">Review requests and consent-limited information through the clinical workspace.</p>
       <div class="empty-grid">
-        <article class="empty"><strong>Review queue</strong><span>No requests awaiting review.</span></article>
-        <article class="empty"><strong>Clinical summaries</strong><span>No consent-limited summaries loaded.</span></article>
-        <article class="empty"><strong>Access audit</strong><span>No access events recorded.</span></article>
+        <article class="empty"><strong>Review queue</strong><span>No connected review queue is available.</span></article>
+        <article class="empty"><strong>Clinical summaries</strong><span>Clinical summaries are not connected.</span></article>
+        <article class="empty"><strong>Access audit</strong><span>No access history is available.</span></article>
       </div>
-      <p class="panel-link"><a href="./doctor-pov.html">Open dedicated doctor POV page →</a></p>
+      <p class="panel-link"><a href="./doctor-pov.html">Open clinical review</a></p>
     </section>
 
     <section id="panel-hospital" class="panel" role="tabpanel" aria-labelledby="tab-hospital" hidden>
-      <h3>Hospital POV</h3>
-      <p class="muted">The dedicated hospital page includes an isolated, synthetic appointment queue and slot-capacity preview. This hub panel remains empty.</p>
+      <h3>Hospital services</h3>
+      <p class="muted">The hospital workspace supports appointment requests, slot capacity and coordinator actions. Activity stays in the current browser session.</p>
       <div class="empty-grid">
-        <article class="empty"><strong>Facility profile</strong><span>The dedicated preview loads one fictional facility.</span></article>
-        <article class="empty"><strong>Services</strong><span>Fictional outpatient service only.</span></article>
-        <article class="empty"><strong>Appointment workspace</strong><span>Sample requests, coordinator actions and queued notification plans.</span></article>
+        <article class="empty"><strong>Facility profile</strong><span>The workspace currently uses one sample facility.</span></article>
+        <article class="empty"><strong>Services</strong><span>Outpatient service information is shown for reference.</span></article>
+        <article class="empty"><strong>Appointment workspace</strong><span>Appointment requests, coordinator actions and notification status.</span></article>
       </div>
-      <p class="panel-link"><a href="./hospital-pov.html">Open hospital appointment preview →</a></p>
+      <p class="panel-link"><a href="./hospital-pov.html">Open hospital services</a></p>
     </section>
 
     <section id="panel-pharmacy" class="panel" role="tabpanel" aria-labelledby="tab-pharmacy" hidden>
-      <h3>Pharmacy POV</h3>
-      <p class="muted">Blank view for refill requests and medicine availability.</p>
+      <h3>Pharmacy services</h3>
+      <p class="muted">Pharmacy inventory and fulfillment are not connected yet.</p>
       <div class="empty-grid">
-        <article class="empty"><strong>Refill queue</strong><span>No refill requests loaded.</span></article>
-        <article class="empty"><strong>Medicine availability</strong><span>No availability records loaded.</span></article>
-        <article class="empty"><strong>Fulfillment updates</strong><span>No status updates recorded.</span></article>
+        <article class="empty"><strong>Refill queue</strong><span>Refill requests will appear here when connected.</span></article>
+        <article class="empty"><strong>Medicine availability</strong><span>Live medicine availability is not connected.</span></article>
+        <article class="empty"><strong>Fulfillment updates</strong><span>No fulfillment updates are available.</span></article>
       </div>
-      <p class="panel-link"><a href="./pharmacy-pov.html">Open dedicated pharmacy POV page →</a></p>
+      <p class="panel-link"><a href="./pharmacy-pov.html">Open pharmacy services</a></p>
     </section>
 
     <section id="panel-blood" class="panel" role="tabpanel" aria-labelledby="tab-blood" hidden>
-      <h3>Blood coordination POV</h3>
-      <p class="muted">The dedicated blood preview provides an isolated synthetic request lifecycle with primary/backup coordination and manual fallback. This hub panel remains empty.</p>
+      <h3>Blood services</h3>
+      <p class="muted">Blood Services provides request intake, primary and backup coordinator workflows, handover and manual follow-up.</p>
       <div class="empty-grid">
-        <article class="empty"><strong>Request lifecycle</strong><span>Fictional submission, cancellation, acknowledgment and closure.</span></article>
-        <article class="empty"><strong>Primary and backup</strong><span>Simulated delivery, four-minute demo escalation and handover.</span></article>
-        <article class="empty"><strong>Manual fallback</strong><span>Record manual contact outcomes; no calls or live messages.</span></article>
+        <article class="empty"><strong>Request lifecycle</strong><span>Request submission, cancellation, acknowledgment and closure.</span></article>
+        <article class="empty"><strong>Primary and backup</strong><span>Notification status, backup response and staff handover.</span></article>
+        <article class="empty"><strong>Manual fallback</strong><span>Record manual follow-up outcomes. No calls or live messages are sent.</span></article>
       </div>
-      <p class="panel-link"><a href="./blood-pov.html">Open blood coordination overview →</a></p>
+      <p class="panel-link"><a href="./blood-pov.html">Open blood services</a></p>
     </section>
 
     <section id="panel-responder" class="panel" role="tabpanel" aria-labelledby="tab-responder" hidden>
-      <h3>Responder / ambulance POV</h3>
-      <p class="muted">Read-only blank view. No live dispatch, route, location or ambulance assignment capability is present.</p>
+      <h3>Responder services</h3>
+      <p class="muted">Read-only responder information. Live dispatch, route tracking, location sharing and ambulance assignment are not connected.</p>
       <div class="empty-grid">
-        <article class="empty"><strong>Handoff preview</strong><span>No simulated handoff loaded.</span></article>
-        <article class="empty"><strong>Consent-limited emergency card</strong><span>No blood group or allergy details loaded.</span></article>
-        <article class="empty"><strong>Manual review note</strong><span>No review notes recorded.</span></article>
+        <article class="empty"><strong>Handoff preview</strong><span>No handoff records are available.</span></article>
+        <article class="empty"><strong>Consent-limited emergency card</strong><span>No emergency card details are available.</span></article>
+        <article class="empty"><strong>Manual review note</strong><span>No manual review notes are available.</span></article>
       </div>
-      <p class="panel-link"><a href="./responder-pov.html">Open dedicated responder POV page →</a></p>
+      <p class="panel-link"><a href="./responder-pov.html">Open responder information</a></p>
     </section>
   </section>
 
   <section class="related" aria-labelledby="related-title">
-    <h2 id="related-title">Related previews</h2>
-    <p class="muted">Existing separate synthetic preview pages remain available for their own scoped workflows.</p>
-    <nav class="top-links" aria-label="Related previews">
+    <h2 id="related-title">Related services</h2>
+    <p class="muted">Open the related services and management pages.</p>
+    <nav class="top-links" aria-label="Related services">
       <a href="./profile.html">Role access preview</a>
       <a href="./trace-replay.html">Trace replay</a>
       <a href="../../../index.html">Main landing page</a>

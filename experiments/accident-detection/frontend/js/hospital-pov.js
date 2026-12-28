@@ -321,8 +321,8 @@
       const queued = enqueue(notifications);
       requests.splice(0, requests.length, ...updatedRequests);
       render();
-      addAction("Coordinator confirmed " + selectedIds.length + " appointment(s); patient update plans queued: " + queued.queued + ".");
-      setStatus("The selected appointments have been confirmed. Patient updates are queued but have not been sent.");
+      addAction("Coordinator confirmed " + selectedIds.length + " appointment(s). Patient notifications queued: " + queued.queued + ".");
+      setStatus("The selected appointments have been confirmed. Patient notifications are queued but have not been sent.");
     } catch (error) {
       setStatus(error.message);
     }
@@ -339,8 +339,8 @@
       const queued = enqueue([result.notification]);
       requests.splice(0, requests.length, ...result.requests);
       render();
-      addAction("Coordinator cancelled " + requestId + "; patient update plans queued: " + queued.queued + ".");
-      setStatus("The appointment has been cancelled. A patient update is queued but has not been sent.");
+      addAction("Coordinator cancelled appointment " + requestId + ". Patient notifications queued: " + queued.queued + ".");
+      setStatus("The appointment has been cancelled. A patient notification is queued but has not been sent.");
     } catch (error) {
       setStatus(error.message);
     }
@@ -357,8 +357,8 @@
       const queued = enqueue([result.notification]);
       requests.splice(0, requests.length, ...result.requests);
       render();
-      addAction("Coordinator completed " + requestId + "; patient update plans queued: " + queued.queued + ".");
-      setStatus("The appointment has been marked as completed. A patient update is queued but has not been sent.");
+      addAction("Coordinator completed appointment " + requestId + ". Patient notifications queued: " + queued.queued + ".");
+      setStatus("The appointment has been marked as completed. A patient notification is queued but has not been sent.");
     } catch (error) {
       setStatus(error.message);
     }

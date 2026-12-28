@@ -1,8 +1,7 @@
 # Dataset screening checklist
 
 Status: planning template only. No dataset has been selected, downloaded or
-imported. Any candidate requires faculty adviser approval and, where
-applicable, university ethics or IRB review before access or use.
+imported. Any candidate requires faculty adviser review and confirmation of the applicable data-access terms and research ethics requirements before access or use.
 
 Use one completed copy per candidate dataset. Record evidence and rejection
 reasons; do not mark a field as satisfied without supporting documentation.
@@ -38,7 +37,7 @@ reasons; do not mark a field as satisfied without supporting documentation.
 - [ ] The license permits the proposed research use.
 - [ ] The adviser has confirmed the dataset fits the research question.
 - [ ] Grouping fields support a leak-resistant train and test split.
-- [ ] No participant data is accessed before required ethics or IRB approval.
+- [ ] No participant or restricted data is accessed before the responsible institution or ethics committee has confirmed the required review, approval, or written exemption/waiver where applicable.
 - [ ] Storage, access, retention and deletion rules are documented.
 - [ ] Preprocessing is reproducible and does not mix generated fixtures with
   real data without a recorded distinction.

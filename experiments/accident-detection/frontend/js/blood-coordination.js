@@ -94,7 +94,7 @@ function render() {
   element("submit").disabled = !rosterReady();
   element("cancel").disabled = !request || ["closed", "cancelled"].includes(status);
   element("patientStatus").textContent = status;
-  element("staffStatus").textContent = message ? status + " · Alert: " + message.deliveryState + " · Response: " + message.responseState : "No alert assigned to this role.";
+  element("staffStatus").textContent = message ? "Request status: " + status + ". Alert status: " + message.deliveryState + ". Response status: " + message.responseState + "." : "No alert is assigned to this role.";
   const onDuty = dutyRoster().some(person => person.id === recipient && person.availability === "on_duty");
   element("ack").disabled = !onDuty || !message || message.deliveryState !== "delivered" || status !== "submitted";
   const owner = request && request.ownerId === recipient;
@@ -118,7 +118,7 @@ function render() {
   const fallbackOpen = !!request && status === "submitted" && !!request.fallbackReason && !request.fallbackOutcome;
   element("contacted").disabled = !fallbackOpen;
   element("unreachable").disabled = !fallbackOpen;
-  if (request && status === "submitted" && request.fallbackOutcome) element("attentionStatus").textContent += " · Manual contact: " + request.fallbackOutcome + ". Acknowledgment still required.";
+  if (request && status === "submitted" && request.fallbackOutcome) element("attentionStatus").textContent += " Manual contact result: " + request.fallbackOutcome + ". Coordinator acknowledgment is still required.";
   const active = request && request.status === "submitted" ? (request.backupMessage || request.message) : null;
   element("fail").disabled = !active || !["queued", "sent"].includes(active.deliveryState);
   element("retry").disabled = !active || active.deliveryState !== "failed" || active.attempts >= 3;

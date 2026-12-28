@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const { createVisitRequest, updateVisitRequest } = require("./hospital-visit-queue");
 const { getSlotCapacity, listSlotCandidates, confirmSlotRequests } = require("./hospital-slot-capacity");
 
-const slot = { hospitalId: "demo-hospital-1", service: "outpatient", slot: "demo-morning", capacity: 2 };
+const slot = { hospitalId: "demo-hospital-1", service: "outpatient", slot: "demo-2026-01-01T09:00Z", capacity: 2 };
 const visit = id => createVisitRequest({ id, hospitalId: slot.hospitalId, service: slot.service, slot: slot.slot });
 
 test("counts confirmed visits without reserving pending requests", () => {

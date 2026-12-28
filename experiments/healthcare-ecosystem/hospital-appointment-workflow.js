@@ -43,6 +43,7 @@ function createAppointmentUpdate(request, status, createdAt, channels, consentBy
   requireText(request.recipientId, "Synthetic recipient ID");
   const messageTypes = {
     confirmed: "appointment.confirmed",
+    completed: "appointment.completed",
     cancelled: "appointment.cancelled"
   };
   if (!messageTypes[status]) throw new Error("Unsupported appointment notification status");
@@ -131,6 +132,29 @@ function confirmAppointmentBatch({ slot, requests, selectedIds, createdAt, chann
       type: "appointment.batch_confirmed",
       actorRole: "coordinator",
       visitIds: [...selectedIds],
+      createdAt,
+      isSimulated: true
+    },
+    isSimulated: true
+  };
+}
+
+function completeAppointmentRequest({ hospitalId, requestId, requests, createdAt, channels, consentByRecipient }) {
+  requireText(hospitalId, "Hospital ID");
+  requireText(requestId, "Visit ID");
+  if (!Array.isArray(requests)) throw new TypeError("Requests required");
+  const matches = requests.filter(request => request && request.hospitalId === hospitalId && request.id === requestId);
+  if (matches.length !== 1) throw new Error("Visit not found or ID is ambiguous");
+  const original = matches[0];
+  const updated = updateVisitRequest(original, "completed");
+  const notification = createAppointmentUpdate(original, "completed", createdAt, channels, consentByRecipient);
+  return {
+    requests: requests.map(request => request === original ? updated : { ...request }),
+    notification,
+    action: {
+      type: "appointment.completed",
+      actorRole: "coordinator",
+      visitId: requestId,
       createdAt,
       isSimulated: true
     },
@@ -252,6 +276,7 @@ return {
   submitAppointmentRequest,
   planAppointmentRequestAlert,
   confirmAppointmentBatch,
+  completeAppointmentRequest,
   cancelAppointmentRequest,
   cancelAppointmentByPatient,
   enqueueAppointmentNotifications,

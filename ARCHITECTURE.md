@@ -1,5 +1,7 @@
 # Rakshak system architecture
 
+See the [architecture decision register](ARCHITECTURE_DECISIONS.md) for proposed choices, owners and evidence required before acceptance.
+
 Status: proposed target architecture for review. This document is a design proposal, not an implementation, safety case, compliance claim or approval to use real patient information. The current application remains a synthetic, non-production project.
 
 Last reviewed: 28 December 2026.

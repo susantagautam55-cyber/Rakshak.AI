@@ -87,8 +87,10 @@ function cancelPatientRequest(options) {
   if (!request || !request.intake || request.intake.source !== "patient_portal") {
     throw new Error("Patient portal request not found.");
   }
-  if (request.status !== "submitted" || request.ownerId) {
-    throw new Error("This request has already been acknowledged or is no longer open. Contact the organisation directly for a change.");
+  const alertSent = [request.message, request.backupMessage]
+    .some(message => message && ["sent", "delivered"].includes(message.deliveryState));
+  if (request.status !== "submitted" || request.ownerId || alertSent) {
+    throw new Error("An alert has been sent or a coordinator has acknowledged this request. Contact the organisation directly for a change.");
   }
   const now = options.now;
   if (typeof now !== "string" || !Number.isFinite(Date.parse(now))) throw new TypeError("Valid cancellation time required");

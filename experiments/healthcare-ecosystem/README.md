@@ -296,7 +296,7 @@ The in-memory appointment workflow is composed from the existing visit queue, sl
 - Optional visit `recipientId` values are fictional routing identifiers only. Consent is supplied per recipient and channel when a status notification is planned.
 - Request, confirmation and cancellation use separate message templates. The existing notification queue deduplicates plans by recipient, channel and message ID. Request alerts target the coordinator; confirmation and coordinator-cancellation updates target the patient's synthetic recipient ID.
 
-The workflow queues simulated notification plans only. It does not deliver push, SMS or voice messages, create real calendar bookings, authenticate a coordinator or perform atomic concurrent reservations. A notification receipt is not a person's acknowledgment. Before a real pilot, implement authorization, durable audit history, atomic capacity reservation, send-time consent checks and an agreed manual fallback.
+The workflow queues simulated notification plans only. It does not deliver push, SMS or voice messages, create real calendar bookings, authenticate a coordinator or patient, or perform atomic concurrent reservations. Patient ownership checks compare synthetic recipient IDs and are not authentication. A notification receipt is not a person's acknowledgment. Before a real pilot, implement authorization, durable audit history, atomic capacity reservation, send-time consent checks and an agreed manual fallback.
 
 Run the connected tests with:
 

@@ -280,7 +280,7 @@
     }
 
     renderRequestSummary(patientRequestSummary, view.requests);
-    patientRequestSummary.textContent += ` · Preview slots remaining: ${view.requestCapacity.remaining}/${view.requestCapacity.limit}`;
+    patientRequestSummary.textContent += ` · Request capacity remaining: ${view.requestCapacity.remaining}/${view.requestCapacity.limit}`;
     requestForm.querySelector('button[type="submit"]').disabled = view.requestCapacity.remaining === 0;
     renderQueueBreakdown(document.getElementById("patient-queue-breakdown"), view.requestSummary);
     clearElement(patientRequestsList);
@@ -329,7 +329,7 @@
       if (req.followUpNote) {
         const followUp = document.createElement("p");
         followUp.className = "clinician-note";
-        followUp.textContent = `Simulated follow-up: ${req.followUpNote}`;
+        followUp.textContent = `Follow-up note: ${req.followUpNote}`;
         li.appendChild(followUp);
       }
       const timestamp = document.createElement("p");
@@ -438,7 +438,7 @@
     const audit = view.auditSummary;
     const summary = document.createElement("li");
     summary.className = "audit-item";
-    summary.textContent = `Session events: ${audit.total} total · ${audit.retained.allowed} allowed and ${audit.retained.denied} denied in preview · ${audit.omitted} omitted.`;
+    summary.textContent = `Access history: ${audit.total} events. Allowed: ${audit.retained.allowed}. Denied: ${audit.retained.denied}. Older events omitted: ${audit.omitted}.`;
     auditLogList.appendChild(summary);
     if (audit.total > audit.omitted) {
       const actors = document.createElement("li");
@@ -627,13 +627,13 @@
       if (req.followUpNote) {
         const note = document.createElement("p");
         note.className = "clinician-note";
-        note.textContent = `Simulated follow-up: ${req.followUpNote}`;
+        note.textContent = `Follow-up note: ${req.followUpNote}`;
         li.appendChild(note);
       }
 
       if (req.status === "approved") {
         const followUpLabel = document.createElement("label");
-        followUpLabel.textContent = "Simulated follow-up note (optional)";
+        followUpLabel.textContent = "Follow-up note (optional)";
         const followUpInput = document.createElement("input");
         followUpInput.type = "text";
         followUpInput.maxLength = 200;
@@ -665,7 +665,7 @@
     clearElement(responderTriageBox);
     if (view.triageEvent) {
       const fields = [
-        ["Simulated Pattern", view.triageEvent.pattern],
+        ["Pattern", view.triageEvent.pattern],
         ["Automated Dispatch", String(view.triageEvent.automatedDispatch)],
         ["Notice", view.triageEvent.dispatchNote],
         ["Timestamp", view.triageEvent.createdAt],

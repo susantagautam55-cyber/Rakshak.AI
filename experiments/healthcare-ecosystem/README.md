@@ -43,11 +43,11 @@ Kafka events should use a healthcare namespace and a versioned envelope. Publish
 
 ## Interface
 
-The directory is available in the simulated care portal at `experiments/accident-detection/frontend/care-portal.html`. Requests are held in memory for the page session and are not saved to a database. The preview limits requests to 20 and preserves existing requests when the limit is reached.
+The provider directory is available in the patient and care team portal at `experiments/accident-detection/frontend/care-portal.html`. Requests stay in the current browser session and are not saved to a database. The portal accepts up to 20 requests and keeps existing entries when that limit is reached.
 
-The directory supports search by provider name, location, type and service. Pharmacy cards also show a fictional medicine availability list. These entries are static examples, not stock, prescription or dispensing information.
+The directory supports search by provider name, location, type and service. Pharmacy listings include a small sample medicine catalogue. The availability shown there is not live stock information and does not approve prescriptions or dispensing.
 
-The directory should work on mobile and desktop. Show provider type, fictional location and available services. Include loading, empty and error states. Clearly label all content as simulated.
+The directory should work on phones and desktop computers. Provider cards show the service type, location and available services. The page should explain when no providers match a search and when information is unavailable. Any sample data must be identified as such.
 
 ## Before a real pilot
 
@@ -63,9 +63,9 @@ A real pilot requires a defined partner and use case, independent clinical and p
 
 ## Request follow-up
 
-The simulated portal shows request totals by status in the patient and doctor views. The totals cover the full visible queue, not the current filters. A doctor can manually mark an approved appointment or refill request as completed and add an optional follow-up note. This requires doctor consent. Completed requests remain in the history and cannot be completed again.
+The patient and doctor views show request totals by status. The totals cover the full visible queue, not the current filters. A doctor can manually mark an approved appointment or refill request as completed and add an optional follow-up note. This requires doctor consent. Completed requests remain in the history and cannot be completed again.
 
-Completion is a preview status only. It does not book an appointment, dispense medicine, contact a provider or trigger emergency dispatch. The session is in memory and resets on reload.
+Completion changes the request status for the current session. It does not book an appointment, dispense medicine, contact a provider or trigger emergency dispatch. The session resets when the page is reloaded.
 
 ## Queue breakdown
 
@@ -73,7 +73,7 @@ The portal includes an expandable breakdown by request type and provider, includ
 
 ## Directory search
 
-Search also matches fictional medicine names. The availability filter shows pharmacies with at least one fictional medicine in the selected state. It can be combined with provider type and search. This is a static example, not a live inventory check.
+Search also matches medicine names in the sample catalogue. The availability filter shows pharmacies with at least one catalogue item in the selected state. It can be combined with provider type and search. This is a static example, not a live inventory check.
 
 ## Request timelines
 
@@ -279,9 +279,13 @@ Phase 1 is a source-level simulation milestone. Automated regression tests run l
 
 A design-only boundary for future notification delivery adapters, consent rechecking, durable deduplication, receipt handling and manual fallback is documented in [NOTIFICATION_ADAPTER_DESIGN.md](NOTIFICATION_ADAPTER_DESIGN.md). It is not implemented and does not authorize live messaging.
 
-## Blank POV hub
+## Healthcare service pages
 
-The [healthcare POV hub](../accident-detection/frontend/healthcare-hub.html) remains a blank static shell for patient, doctor, pharmacy, blood coordination and responder views. It loads the empty collection shape from `care-hub-store.js` and does not include accounts, browser storage or database access. The dedicated [hospital POV](../accident-detection/frontend/hospital-pov.html) is a separate synthetic appointment preview with fictional fixtures and page-session memory only. The [blood POV entry page](../accident-detection/frontend/blood-pov.html) links to the existing interactive [blood coordination simulation](../accident-detection/frontend/blood-coordination.html). The dedicated [patient](../accident-detection/frontend/patient-pov.html), [doctor](../accident-detection/frontend/doctor-pov.html), [pharmacy](../accident-detection/frontend/pharmacy-pov.html) and [responder](../accident-detection/frontend/responder-pov.html) pages remain blank shells.
+The [healthcare workspace](../accident-detection/frontend/healthcare-hub.html) brings the patient, clinical review, hospital, pharmacy, blood and responder sections together. The [hospital appointment desk](../accident-detection/frontend/hospital-pov.html) uses the appointment service and keeps changes in the current browser session. [Blood Services](../accident-detection/frontend/blood-pov.html) opens the existing [blood coordination workspace](../accident-detection/frontend/blood-coordination.html), which uses the shared request, staff and notification modules.
+
+The patient and clinical review pages link to the [care portal](../accident-detection/frontend/care-portal.html). Pharmacy and responder pages explain which connected services are not available yet. These pages use clear service names and a short development environment notice. They do not imply that a hospital, pharmacy, patient account, messaging provider or emergency service is connected.
+
+All current activity remains in browser memory. No real bookings, patient records, pharmacy stock, blood availability or emergency dispatch are handled by these pages.
 
 ## Future database mapping
 

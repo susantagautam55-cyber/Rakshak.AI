@@ -13,8 +13,8 @@ The next engineering milestone should establish a shared application foundation 
 The central recommendation is:
 
 - Build one backend as a modular monolith first.
-- Use PostgreSQL as the authoritative store for application records, with separate schemas and access boundaries for business domains.
-- Keep Kafka as the asynchronous event backbone for work that should happen after a database transaction.
+- Use PostgreSQL as the authoritative store for the healthcare application, with separate schemas and access boundaries for its business domains. Emergency Core keeps its own data store.
+- Keep Kafka for asynchronous work after a database transaction. Healthcare and Emergency Core use distinct topic namespaces and service identities; the exact broker deployment remains an operational decision.
 - Use an established OpenID Connect identity provider instead of writing a new authentication server.
 - Enforce permissions on the server for every protected operation.
 - Keep Emergency Core isolated from healthcare workflows and preserve human review. Healthcare activity must never directly create an emergency dispatch action.
@@ -31,8 +31,8 @@ The following describes the repository at the time this proposal was prepared. I
 | --- | --- | --- |
 | Public website | Static site published through GitHub Pages | It is a public concept site, not a protected application or API host. |
 | Healthcare portal | Browser-based previews and synthetic modules | It does not have a canonical server-side source of truth. |
-| Patient blood intake | Uses tab-scoped browser session storage | It is not shared across tabs, devices or users and does not prove request ownership. |
-| Appointment previews | More than one preview/service path exists | These paths must not become separate authoritative appointment stores. |
+| Patient blood intake | PR #129 proposes tab-scoped browser session storage; that PR remains open and unmerged | The proposed flow is not durable, cross-tab or cross-device, and it does not prove request ownership. |
+| Appointment previews | More than one preview/service path exists; PR #129 proposes a tab-scoped workflow and remains unmerged | These paths are not authoritative server-backed appointment stores. |
 | Healthcare identity | No canonical authentication or authorization service | Synthetic role labels and recipient IDs are not proof of identity. |
 | Healthcare persistence | No canonical application database | The current healthcare workflows are not durable. |
 | Notification planning | Local simulated plans and tracking | No real staff member is contacted; a planned or delivered message is not an acknowledgment. |
@@ -48,7 +48,7 @@ The foundation-first direction is now reflected in ROADMAP.md on this proposal b
 
 The remaining documents provide useful inputs and guardrails:
 
-- experiments/healthcare-ecosystem/DATABASE_MAPPING.md describes the initial shared PostgreSQL/domain-schema idea. This architecture adds explicit ownership, authorization, migration and operational requirements.
+- experiments/healthcare-ecosystem/DATABASE_MAPPING.md describes candidate healthcare entities and domain ownership. It remains design-only and must follow the schema and isolation boundaries in this document.
 - experiments/healthcare-ecosystem/NOTIFICATION_ADAPTER_DESIGN.md describes consent, idempotency, callback and manual-fallback requirements that remain relevant.
 - experiments/emergency-core/README.md and experiments/emergency-core/storage/README.md describe limitations in the current Kafka and PostgreSQL experiments. Those limitations remain open until separately tested and reviewed.
 - SECURITY.md and SAFETY_CONTRACT.md remain project guardrails. This proposal does not weaken or replace them.
@@ -179,7 +179,7 @@ Patient consent is not a replacement for staff authorization, and staff authoriz
 
 ### 5.1 PostgreSQL as the application source of truth
 
-Use PostgreSQL for durable application records. Start with one managed PostgreSQL cluster for the first integrated application, with separate schemas and database permissions for bounded domains. The UI role or page does not determine the database boundary.
+Use PostgreSQL for durable healthcare application records. Begin with one PostgreSQL database for the initial healthcare modular monolith, with separate schemas and database permissions for bounded domains. Do not select a managed or self-hosted provider here; compare total operating cost, data location, backup and restoration, access controls, maintenance and low-resource development needs during Milestone 0. The UI role or page does not determine the database boundary.
 
 Proposed logical schemas:
 
@@ -194,13 +194,12 @@ Proposed logical schemas:
 | audit | Append-only access and change events |
 | integration | Inbound/outbound integration state and delivery receipts |
 | outbox | Events committed with domain changes |
-| emergency_core | Separate Emergency Core data boundary; no healthcare-controlled dispatch writes |
 
 This is a logical starting point, not a final clinical data model. Table design and retention must follow the selected use case and partner review.
 
 A shared PostgreSQL cluster is not a reason to give every module unrestricted access. Use separate database roles, schema grants, parameterised queries, migrations and clear data ownership. The application should not use the schema-owner or migration account at runtime. Consider PostgreSQL row-level security as an additional control only after its policies, connection-pool behaviour and tests are understood. It does not replace application authorization.
 
-Separate physical databases or clusters may be justified later for Emergency Core, highly sensitive data, independent operators, availability or jurisdictional requirements. Do not create one database per point-of-view page.
+Emergency Core is not a schema inside the healthcare database. It retains a separately owned database and service boundary. The healthcare runtime role must have no connection credentials or grants for Emergency Core storage. For local or CI testing, one disposable PostgreSQL server may host separate healthcare and Emergency Core databases only when they have separate roles, credentials and test data. Any stronger physical separation needed for an operated service must be decided through the threat model and availability review. Do not create one database per point-of-view page.
 
 ### 5.2 Record lifecycle and audit history
 
@@ -280,7 +279,7 @@ Every event should use a documented, versioned envelope containing the minimum r
 - actor reference where required
 - small, purpose-limited payload
 
-Do not put full patient profiles, document contents, access tokens or unnecessary clinical details into Kafka. Prefer opaque references that an authorised service can resolve through its API. Define topic ownership, partitions, retention, access permissions, schema compatibility and replay rules.
+Do not put full patient profiles, document contents, access tokens or unnecessary clinical details into Kafka. Prefer opaque references that an authorised service can resolve through its API. Define topic ownership, partitions, retention, access permissions, schema compatibility and replay rules. Healthcare and Emergency Core must use separate topic namespaces and separately scoped service identities. A healthcare producer must not publish to Emergency Core topics, and an Emergency Core consumer must not gain access to healthcare records. A local or CI broker may be shared only when topic ACLs enforce this separation; production broker topology remains an operational decision.
 
 ### 7.2 Failure handling
 
@@ -497,6 +496,7 @@ These require evidence or partner input rather than guesses:
 8. Which local legal and health-sector requirements apply to the actual operator and data flows?
 9. Which interoperability standard and version, if any, do partner systems require?
 10. What availability, recovery and support commitments can the team realistically operate?
+11. Can the first operated environment safely share Kafka infrastructure across the healthcare and Emergency Core topic boundaries, or is separate broker infrastructure required?
 
 Do not resolve these questions by silently hard-coding assumptions into the application.
 
@@ -523,4 +523,4 @@ Until the implementation and review gates are completed:
 - do not connect the prototype to hospital, pharmacy, blood-service or emergency operations;
 - do not claim regulatory compliance, clinical validation or production security.
 
-The intended next step after review is Milestone 0 repository alignment, followed by the backend and database foundation. Feature expansion should wait until those foundations are demonstrably in place.
+The intended next step after review is Milestone 0 repository alignment, followed by the backend and database foundation. Feature expansion should wait until those foundations are demonstrably in place. The foundation-first direction has been accepted as the roadmap priority; individual provider, hosting and infrastructure choices remain open until evidence is reviewed.

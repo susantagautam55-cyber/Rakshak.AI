@@ -149,7 +149,7 @@
       item.append(heading);
 
       const details = create("p", "appointment-details",
-        facilityName + " · " + request.service + " · " + slotLabel(request.slot));
+        facilityName + ", " + request.service + ", " + slotLabel(request.slot));
       const patient = create("p", "appointment-reference",
         "Patient reference: " + (request.recipientId || "Not provided"));
       item.append(details, patient);
@@ -169,8 +169,7 @@
         controls.append(makeActionButton("Mark completed", "button button-primary", () => completeRequest(request.id)));
       }
       if (request.status === "requested" || request.status === "confirmed") {
-        controls.append(makeActionButton("Coordinator cancel", "button button-secondary", () => coordinatorCancel(request.id)));
-        controls.append(makeActionButton("Record patient cancellation", "button button-secondary", () => patientCancel(request.id)));
+        controls.append(makeActionButton("Cancel appointment", "button button-secondary", () => coordinatorCancel(request.id)));
       }
       if (controls.childNodes.length) item.append(controls);
       list.append(item);
@@ -211,7 +210,7 @@
         create("strong", "", record.plan.template),
         create("span", "", recipientLabel(record.plan.recipientId)),
         create("span", "", record.plan.channel),
-        create("span", "notification-queued", "Queued · not sent")
+        create("span", "notification-queued", "Queued, not sent")
       );
       list.append(item);
     });
@@ -237,7 +236,7 @@
     if (!select) return;
     select.replaceChildren();
     slotDefinitions.forEach(slot => {
-      const option = create("option", "", slot.label + " · " + slot.capacity + " places");
+      const option = create("option", "", slot.label + ", " + slot.capacity + " places");
       option.value = slot.slot;
       select.append(option);
     });
@@ -347,28 +346,6 @@
     }
   }
 
-  function patientCancel(requestId) {
-    try {
-      const request = requests.find(item => item.id === requestId);
-      const result = workflow.cancelAppointmentByPatient({
-        hospitalId, requestId,
-        patientRecipientId: request?.recipientId,
-        coordinatorRecipientId,
-        requests,
-        createdAt: now(),
-        channels: ["in_app"],
-        consentByRecipient: consentByRecipient([coordinatorRecipientId])
-      });
-      const queued = enqueue([result.notification]);
-      requests.splice(0, requests.length, ...result.requests);
-      render();
-      addAction("Patient cancellation recorded for " + requestId + ". Coordinator notifications queued: " + queued.queued + ".");
-      setStatus("The patient cancellation has been recorded. A coordinator notification is queued but has not been sent.");
-    } catch (error) {
-      setStatus(error.message);
-    }
-  }
-
   function completeRequest(requestId) {
     try {
       const request = requests.find(item => item.id === requestId);
@@ -394,5 +371,5 @@
 
   renderSlotsForm();
   render();
-  setStatus("Appointment workspace ready. Changes remain in this browser session and reset when the page is refreshed.");
+  setStatus("The appointment workspace is ready. Changes stay in this browser session and reset when the page is refreshed.");
 }(typeof globalThis === "object" ? globalThis : this));

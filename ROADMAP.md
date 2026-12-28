@@ -1,63 +1,177 @@
 # Rakshak roadmap
 
-This roadmap separates the **current researchable experiment** from Rakshak's broader **long-term connected-care vision**. Items below are intentions, not implemented services or commitments to deploy.
+This roadmap separates Rakshak's platform foundations, its independent research experiments and its longer-term connected-care vision. It describes planned work, not implemented services or permission to use real patient information.
 
-## Current focus: vehicle-impact research preparation
+The current direction is **foundation first**: establish a shared, secure application platform before adding more disconnected healthcare workflows. The target design is documented in [ARCHITECTURE.md](ARCHITECTURE.md). That document is the detailed technical proposal; this roadmap records the approved development direction and milestone order.
 
-The buildable scope today is a non-production vehicle-motion simulation and evaluation harness. The backend accepts only marked-simulated snapshots (`POST /analyze`) and synthetic sequences (`POST /analyze-sequence`). Real-world data collection is paused pending university enrollment, faculty adviser review, and any required ethics or IRB approval. Nothing here detects real crashes or contacts anyone.
+## Current development direction: establish the platform foundation
 
-### Before university guidance
+The next milestone is to align the repository with the proposed architecture, then build the backend, database and identity foundations using synthetic data.
 
-- Keep the scenario generator deterministic, labeled, and explicitly synthetic.
-- Make evaluation reproducible and prevent participant/trip leakage when a suitable dataset is selected.
-- Review dataset license, modality, sampling, labels, unit of observation, and suitability with a faculty adviser before importing it.
-- Do not add physical sensor capture, GPS, participant records, persistent storage, dispatch, or live notification.
-- Keep the repository's existing safety contract and human-review boundary executable.
+This changes the earlier direction that deferred healthcare accounts and database integration. That restriction no longer applies to the synthetic platform foundation described here. It does **not** authorise real patient data, live provider connections, clinical record storage, emergency dispatch or a live healthcare pilot.
 
-### Months 1–3 after adviser engagement
+The first platform scope is deliberately limited:
 
-- Select a public dataset only if reuse terms, labels, and sensor modality fit the research question; document exclusions and limitations.
-- Build a dataset-specific adapter and replay harness with group-wise train/test separation.
-- Establish and report a deterministic local baseline first. A small ML baseline is optional and depends on data quantity and adviser guidance.
-- Freeze metrics, split strategy, and acceptance criteria before inspecting held-out results.
+- One maintainable backend organised as domain modules, rather than immediate microservices.
+- PostgreSQL as the durable source of truth for approved application workflows, with clear domain schemas and database permissions.
+- An established OpenID Connect identity provider, server-side sessions and authorization enforced by the backend.
+- Person accounts separated from organisation memberships, professional verification and service identities.
+- Versioned API contracts and durable audit events.
+- Kafka retained for asynchronous processing, using a transactional outbox and idempotent consumers as the system is integrated.
+- Synthetic test accounts and fictional records until the required reviews and partner arrangements are in place.
 
-### Months 4–5
+The first database is **not** a general electronic medical record system. It will store only the minimum information needed for accounts, organisation membership and the first approved workflow. Broad medical histories, document uploads and clinical data exchange remain out of scope until a specific use case, responsible organisation, lawful basis, retention rules and access controls have been reviewed.
 
-- Only if approved data and a defensible baseline exist, compare an optional Gemini second-opinion stage on the same permitted held-out traces.
-- Report false alarms, recall on staged positives, manual-review workload, failures, latency, token usage, and estimated cost.
-- Preserve offline local behavior. Gemini must not suppress a local candidate for human review; timeout or unavailability must remain visible and go to human review, never silent clearance.
-- Do not send human or sensitive traces to an external model without required institutional and participant approval.
+## Platform implementation sequence
 
-### Months 6–7
+### Milestone 0 — Architecture and repository alignment
 
-- Prepare a faculty-reviewed research proposal and demo with limitations, reproducible results, and open questions.
-- If any participant data is proposed, obtain the university's required IRB/human-subjects determination and approvals before recruitment or collection.
-- Validate the written consent, minimization, access, retention, and deletion plan before any approved collection.
+- Review [ARCHITECTURE.md](ARCHITECTURE.md) and resolve any remaining design questions.
+- Align the README, roadmap, healthcare documentation and Emergency Core documentation with one consistent description of current and target state.
+- Confirm the first synthetic use case, domain ownership, account model, permission matrix and deployment assumptions.
+- Identify duplicate or disconnected preview stores. Decide which are retained as demonstrations, connected later or retired; do not silently treat them as authoritative.
+- Keep existing feature pull requests separate until their changes are reviewed against the agreed architecture.
 
-## Separate Emergency Core simulation
+**Exit criteria:** one agreed architecture baseline and consistent repository documentation. No new feature expansion is required to complete this milestone.
 
-The Kafka-backed synthetic Emergency Core is a separate architecture experiment, not a validated crash detector or live response service. Its deterministic lifecycle, PostgreSQL incident-history adapter and optional candidate consumer use synthetic events only. The consumer is separate from the Kafka worker. A separate optional review consumer and manual review queue are also implemented for simulation; review decisions do not trigger dispatch or replay. The restriction on persistent storage above applies to participant data in the vehicle-impact research experiment; the isolated synthetic storage experiment does not authorize collecting real data.
+### Milestone 1 — Backend and database foundation
 
-Phase 1 source implementation was merged after synthetic CI passed. The automated checks cover synthetic integration paths; they do not replace faculty-supervised research verification. See the [Phase 1 handoff](experiments/emergency-core/PHASE_1_HANDOFF.md) and [review record](experiments/emergency-core/PHASE_1_REVIEW_RECORD.md).
+- Create a dedicated application backend; do not turn the accident-analysis demo API into the healthcare backend by accident.
+- Add configuration handling, health checks, structured logging, migrations and versioned API contracts.
+- Set up disposable PostgreSQL environments for local development and CI.
+- Establish initial domain schemas, least-privilege runtime database roles and migration tooling.
+- Add an outbox table and a versioned event envelope.
+- Test migrations, transaction rollback, validation and denied-by-default API behaviour.
 
-Next: agree the next milestone and its acceptance criteria before expanding scope. Keep the research review tasks for restart, redelivery, partial publication and concurrency open until approved review. Role-specific interfaces and healthcare integrations remain longer-term plans; no live dispatch or patient data is authorized.
+**Exit criteria:** a synthetic application record can be created and retrieved through the API, committed to PostgreSQL and accompanied by an outbox event. The browser never connects directly to the database.
 
-## Long-term vision: connected care
+### Milestone 2 — Identity and organisation access
 
-Rakshak began with a broader concept for connecting patients with clinicians, medicine providers, hospitals, blood donors, and emergency support, with patient-controlled access to health information. The public website is a concept/mockup, not an integrated care service.
+- Select and configure an OpenID Connect provider after evaluating maintenance, hosting, recovery, MFA, accessibility and operating costs.
+- Implement server-side sessions, logout, expiry and revocation.
+- Model person accounts, organisations, memberships and service identities separately.
+- Add server-side permissions with resource and organisation scoping.
+- Create fictional test accounts for patient, coordinator, hospital staff and platform operator roles.
+- Test cross-user and cross-organisation access denial, suspended membership, revoked sessions and privileged actions.
 
-The canonical healthcare exploration is [`experiments/healthcare-ecosystem/`](experiments/healthcare-ecosystem/README.md): pure, in-memory, synthetic-only simulation modules used by the care-portal and blood-coordination previews. The older standalone four-role Express + SQLite demo in `experiments/health-ecosystem/` is retained as a frozen reference demo; it is not the target architecture and its accounts or persistent schema should not be extended.
+**Exit criteria:** every protected API route has automated allowed and denied authorization tests. A frontend role flag cannot grant access.
 
-Potential future areas—each requiring qualified safety, privacy, legal, regulatory, operational, and partner review—include:
+### Milestone 3 — One complete healthcare workflow
 
-- Patient-authorized access to health history and clinician workflows.
-- Medicine ordering and fulfillment through verified, licensed providers.
-- Blood donation and request coordination with authorized organizations.
+The first integrated healthcare workflow is the blood-request coordination path, initially using synthetic data and the agreed minimal fields.
+
+- Connect patient intake and the coordinator workspace to one API and one authoritative database workflow.
+- Implement request creation, organisation routing, ownership, acknowledgment, handover, cancellation and history.
+- Make state visible across separate browser sessions and devices through authenticated server reads.
+- Keep the hospital-slip photo upload out of the first implementation.
+- Preserve an explicit manual fallback and handle lost or delayed network responses without showing false success.
+
+**Exit criteria:** one synthetic patient account can submit a request and a separately authenticated coordinator account can review and update that same durable request. The history can be inspected independently. No real messages are sent.
+
+### Milestone 4 — Reliable asynchronous processing
+
+- Connect the transactional outbox publisher to Kafka.
+- Add idempotent consumers, bounded retries, quarantine/dead-letter handling and replay controls.
+- Test publisher restart, consumer restart, duplicate delivery, lost acknowledgments and broker/database outages.
+- Add queue-age, consumer-lag and failed-work monitoring.
+- Design notification adapters, but keep real delivery disabled until the partner approves recipients, channels, consent and operating procedures.
+
+**Exit criteria:** failures and duplicate events do not create contradictory workflow state or false acknowledgment. The system exposes work that needs operator attention.
+
+### Milestone 5 — Expand healthcare domains
+
+- Connect appointments to the same API and persistence principles, with atomic capacity reservation and concurrency tests.
+- Add verified provider and facility directory management.
+- Add pharmacy workflows only with a defined licensed-provider relationship and agreed scope.
+- Add clinician workflows only with a specific purpose, patient relationship, consent and access policy.
+- Retire or clearly label duplicate preview stores after migration and comparison tests.
+
+**Exit criteria:** each implemented domain has one authoritative service and data store, documented API contracts, access rules and lifecycle tests.
+
+### Milestone 6 — Independent readiness review
+
+- Complete the threat model and the selected OWASP ASVS verification scope.
+- Review applicable privacy, jurisdictional, partner and institutional requirements.
+- Test low-connectivity behaviour, backup restoration, account revocation, incident response and service shutdown.
+- Confirm operational ownership, support responsibilities and approved manual fallback.
+- Obtain the approvals required from the organisations responsible for the service before any limited supervised pilot.
+
+**Exit criteria:** readiness is supported by documented evidence and approval from the responsible organisations. Passing CI or a developer decision alone is not sufficient.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the detailed technical design, open decisions and acceptance tests.
+
+## Separate Emergency Core track
+
+Emergency Core remains a distinct technical and safety boundary. Its deterministic event lifecycle and Kafka architecture are important to Rakshak, but the current implementation is a synthetic experiment, not a live emergency service.
+
+The existing experiment includes a Kafka worker, synthetic topics, PostgreSQL incident-history and review-queue components, and optional consumers. These pieces have useful tests, but they are not yet a production-ready integrated emergency platform.
+
+Outstanding work includes faculty-supervised review of the producer/worker/consumer lifecycle, independent failure injection, restart and redelivery behaviour, partial publication, concurrency, durable idempotency, broker/database recovery, operational monitoring and access control.
+
+- Keep Emergency Core data and permissions separate from healthcare domain data.
+- Healthcare activity must not directly create, approve or trigger an emergency dispatch action.
+- A dispatch-like event remains a review proposal, not an instruction to contact emergency services.
+- Do not connect the synthetic broker or database to real sensors, hospitals, responders or dispatch operations.
+- Keep Kafka from the beginning of the design, but do not claim exactly-once end-to-end processing. Consumers must handle duplicates and conflicting event IDs.
+
+See the [Emergency Core README](experiments/emergency-core/README.md), [storage notes](experiments/emergency-core/storage/README.md), [Phase 1 handoff](experiments/emergency-core/PHASE_1_HANDOFF.md) and [safety contract](SAFETY_CONTRACT.md).
+
+## Separate vehicle-impact research track
+
+The current accident-detection work is a non-production vehicle-motion simulation and evaluation harness. It accepts only explicitly simulated snapshots and generated synthetic sequences. It is not a validated crash detector and does not contact anyone.
+
+Real-world data collection and physical sensor testing remain paused pending university engagement, faculty adviser guidance and the required ethics, privacy and safety review.
+
+### Before approved research guidance
+
+- Keep scenarios deterministic, labelled and explicitly synthetic.
+- Keep the evaluation reproducible and document limitations.
+- Review dataset licence, modality, sampling, labels and suitability before importing any external dataset.
+- Do not add physical sensor capture, GPS, participant records, live notification or dispatch to the current experiment.
+- Preserve the executable [safety contract](SAFETY_CONTRACT.md) and human-review boundary.
+
+### After adviser engagement
+
+- Select a suitable dataset only after its reuse terms, labels and sensor modality are reviewed.
+- Build a dataset-specific adapter and replay harness with group-wise separation to prevent participant or trip leakage.
+- Establish a deterministic baseline before considering an optional machine-learning comparison.
+- Freeze evaluation metrics, data splits and acceptance criteria before examining held-out results.
+- Report false alarms, recall on staged positives, review workload, failures, latency and cost with appropriate uncertainty.
+- Keep external AI advisory only. It must not suppress a candidate for human review or control dispatch.
+
+If research involves people or identifiable participant data, obtain the institution's required ethics or human-participant determination and approvals before recruitment or collection. An IRB review is required only where the relevant institution or jurisdiction requires it; it is not a universal substitute for local legal and privacy obligations. Document consent, minimisation, access, retention and deletion before approved collection.
+
+See the [research brief](RESEARCH_BRIEF.md), [data-collection protocol](DATA_COLLECTION_PROTOCOL.md), [research handoff](RESEARCH_HANDOFF_CHECKLIST.md) and [pilot exit criteria](PILOT_EXIT_CRITERIA.md).
+
+## Longer-term connected-care vision
+
+Rakshak's broader direction includes connecting patients with clinicians, medicine providers, hospitals, blood services and accountable emergency-support organisations.
+
+Potential future areas include:
+
+- Patient-authorised access to health information and clinician workflows.
+- Blood donation and request coordination with authorised organisations.
+- Appointment coordination with participating healthcare facilities.
+- Medicine catalogue and fulfilment workflows with verified, licensed providers.
 - Ambulance or emergency-support coordination with accountable partners.
-- Resilient/offline communication research where lawful and technically validated.
+- Resilient communication for low-connectivity settings where it can be lawfully and technically validated.
+- Interoperability with partner systems using the standard and version those partners actually require.
 
-Do not build accounts, a medical-record database, live provider matching, emergency dispatch, ambulance coordination, or radio messaging as the next milestone. Those ideas require a concrete partner, approved use case, data-minimization design, access/audit/retention controls, and independent review. The accident-detection experiment does not validate these separate product areas.
+These are product areas to assess, not claims that the services exist. Do not build a broad medical-record platform, live provider matching, ambulance dispatch, radio messaging or clinical decision automation simply because they appear in the long-term vision. Each requires a concrete use case, responsible partner, data minimisation, permission model, retention policy, safety review and operational plan.
 
-## Gates before any pilot or live integration
+## Shared rules and gates
 
-Use [`PILOT_EXIT_CRITERIA.md`](PILOT_EXIT_CRITERIA.md) and [`SAFETY_CONTRACT.md`](SAFETY_CONTRACT.md). In brief: independent reviewer input, a defined jurisdiction and approved protocol, representative held-out evidence with uncertainty, hardware validation, documented human override, and approved privacy/security/operational controls are prerequisites. Current synthetic results fail the proposed 0 HIGH/CRITICAL negative-fixture gate and cannot establish real-world readiness.
+These rules apply across the project:
+
+1. Use synthetic data for development and CI until the responsible reviews and approvals are complete.
+2. Keep authentication, organisation membership, professional verification, patient consent and resource authorization as distinct concepts.
+3. Enforce access on the server for every protected operation. A page, role label or hidden button is not a security boundary.
+4. Keep Emergency Core isolated from healthcare actions and preserve human review.
+5. Treat Kafka delivery as at least once. Use durable idempotency and explicit recovery; do not claim end-to-end exactly-once processing.
+6. Separate notification planning, provider delivery, delivery receipts and human acknowledgment.
+7. Do not show success until a durable server-side operation has been confirmed.
+8. Do not claim clinical validation, regulatory compliance, security certification or operational readiness from synthetic tests.
+9. Determine applicable Nepalese, institutional and other jurisdictional requirements from the actual operator, data flows and research setting. Do not assume one country's framework automatically governs every use.
+10. Use [PILOT_EXIT_CRITERIA.md](PILOT_EXIT_CRITERIA.md) and [SAFETY_CONTRACT.md](SAFETY_CONTRACT.md) as existing guardrails, updating them only through reviewed changes.
+
+No milestone in this roadmap authorises a real patient or staff data pilot by itself. Live use requires documented approval from the responsible partner organisations and completion of applicable legal, privacy, safety, security and operational gates.

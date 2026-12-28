@@ -265,6 +265,24 @@ test("hospital workspace rejects personal contact details", () => {
   assert.equal(fake.elements.get("hospital-count-pending").textContent, "2");
 });
 
+test("hospital workspace reports page-only state after a session storage write fails", () => {
+  const context = loadBrowserModules();
+  context.sessionStorage.setItem = () => { throw new Error("quota exceeded"); };
+  const fake = createFakeDocument();
+  context.document = fake.document;
+  const uiPath = path.resolve(root, "../accident-detection/frontend/js/hospital-pov.js");
+  vm.runInContext(fs.readFileSync(uiPath, "utf8"), context, { filename: "hospital-pov.js" });
+
+  fake.elements.get("patient-reference").value = "PAT-004";
+  fake.elements.get("appointment-service").value = "outpatient";
+  fake.elements.get("appointment-slot").value = "slot-2026-12-29T10:00+05:45";
+  fake.elements.get("patient-request-form").listeners.submit({ preventDefault() {} });
+
+  assert.match(fake.elements.get("hospital-action-status").textContent, /only in this page's memory/);
+  assert.match(fake.elements.get("hospital-action-status").textContent, /not shared with the patient portal/);
+  assert.equal(fake.elements.get("hospital-count-pending").textContent, "3");
+});
+
 test("hospital appointment screen uses customer-facing language", () => {
   const html = fs.readFileSync(
     path.resolve(root, "../accident-detection/frontend/hospital-pov.html"),

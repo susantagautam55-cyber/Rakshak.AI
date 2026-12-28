@@ -17,6 +17,7 @@ Read the [vehicle-impact problem statement](PROBLEM_STATEMENT.md), [faculty rese
 - [Roadmap](ROADMAP.md) and [pilot exit criteria](PILOT_EXIT_CRITERIA.md)
 - [System architecture proposal](ARCHITECTURE.md) (target design; pending review)
 - [Access-control matrix](ACCESS_CONTROL_MATRIX.md) (proposed healthcare permissions; pending implementation)
+- [Identity-provider evaluation](IDENTITY_PROVIDER_EVALUATION.md) (candidate comparison; no provider selected)
 - [Safety contract](SAFETY_CONTRACT.md) and [data-collection protocol](DATA_COLLECTION_PROTOCOL.md)
 - [Blank healthcare POV hub](experiments/accident-detection/frontend/healthcare-hub.html)
 - [Canonical healthcare ecosystem modules](experiments/healthcare-ecosystem/README.md)

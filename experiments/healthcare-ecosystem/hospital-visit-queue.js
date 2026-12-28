@@ -1,6 +1,13 @@
+(function exposeHospitalVisitQueue(root, factory) {
+  const directory = typeof module === "object" && module.exports
+    ? require("./provider-directory") : root.RakshakProviderDirectory;
+  const api = factory(directory);
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.RakshakHospitalVisitQueue = api;
+}(typeof globalThis === "object" ? globalThis : this, directory => {
 "use strict";
 
-const { getProvider } = require("./provider-directory");
+const { getProvider } = directory;
 
 const VISIT_STATES = Object.freeze(["requested", "confirmed", "completed", "cancelled"]);
 
@@ -59,4 +66,5 @@ function listPendingHospitalVisits(hospitalId, requests) {
     .map(request => ({ ...request }));
 }
 
-module.exports = { VISIT_STATES, createVisitRequest, updateVisitRequest, summarizeHospitalVisits, listPendingHospitalVisits };
+return { VISIT_STATES, createVisitRequest, updateVisitRequest, summarizeHospitalVisits, listPendingHospitalVisits };
+}));

@@ -289,12 +289,12 @@ A design-only mapping from each feature and POV to future PostgreSQL tables, acc
 
 ## Synthetic hospital appointments
 
-The in-memory appointment workflow is composed from the existing visit queue, slot capacity helper, message contract and notification queue.
+The in-memory appointment workflow is composed from the existing visit queue, slot capacity helper, message contract and notification queue. New appointment requests can create routine-priority alert plans for a synthetic hospital coordinator recipient.
 
 - `hospital-appointment-workflow.js` validates patient-side requests against an offered slot, supports batch confirmation, coordinator cancellation, notification planning and coordinator workload summaries.
 - `hospital-slot-capacity.js` counts confirmed and completed visits against a single date-and-time slot. Pending requests do not reserve confirmed capacity, but they reduce the remaining intake allowance; cancelled requests release capacity.
 - Optional visit `recipientId` values are fictional routing identifiers only. Consent is supplied per recipient and channel when a status notification is planned.
-- Confirmation and cancellation use separate message templates. The existing notification queue deduplicates plans by recipient, channel and message ID.
+- Request, confirmation and cancellation use separate message templates. The existing notification queue deduplicates plans by recipient, channel and message ID. Request alerts target the coordinator; confirmation and coordinator-cancellation updates target the patient's synthetic recipient ID.
 
 The workflow queues simulated notification plans only. It does not deliver push, SMS or voice messages, create real calendar bookings, authenticate a coordinator or perform atomic concurrent reservations. A notification receipt is not a person's acknowledgment. Before a real pilot, implement authorization, durable audit history, atomic capacity reservation, send-time consent checks and an agreed manual fallback.
 

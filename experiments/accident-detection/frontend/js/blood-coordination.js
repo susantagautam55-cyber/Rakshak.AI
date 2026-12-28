@@ -1,3 +1,4 @@
+(function initializeBloodCoordination(root) {
 "use strict";
 
 const api = globalThis.RakshakBloodPreview;
@@ -236,3 +237,4 @@ element("reset").addEventListener("click", () => {
   render();
 });
 render();
+}(typeof globalThis === "object" ? globalThis : this));

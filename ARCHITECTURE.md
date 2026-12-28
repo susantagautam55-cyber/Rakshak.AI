@@ -107,7 +107,7 @@ Suggested domain modules:
 - Clinical review workflows, only within an approved use case.
 - Notification planning and delivery adapters.
 - Audit and operational administration.
-- Emergency Core integration boundary, initially read-only or disabled.
+- Emergency Core integration boundary, disabled by default. If an approved future use case requires sharing an event, use a versioned, minimal one-way contract through a separately controlled gateway. Healthcare receives no Emergency Core database credentials, no access to its internal topics and no ability to dispatch or modify an incident.
 
 Each module owns its validation, commands, queries, permissions and data access. Modules communicate through documented application interfaces and versioned domain events, not by modifying another module's tables directly.
 
@@ -121,12 +121,13 @@ Authentication answers who signed in. Authorization answers what that identity m
 
 - Use an established OpenID Connect provider. Prefer a self-hostable or otherwise replaceable implementation if open-source ownership and deployment control are important.
 - Do not write a custom OAuth or OpenID Connect server.
-- Use the Authorization Code flow with PKCE where applicable. Prefer a backend-for-frontend session pattern: the backend handles the identity exchange and the browser receives only an opaque session cookie.
+- Use the OpenID Connect Authorization Code flow with PKCE. The backend should use a maintained OIDC client library and provider discovery metadata; do not write token validation or cryptography yourself. Validate the issuer, audience, signature, expiry, state, nonce, redirect URI and PKCE exchange. Allow-list exact redirect URIs rather than using wildcards.
+- Prefer a backend-for-frontend session pattern: the backend handles the identity exchange and the browser receives only an opaque, host-only session cookie. Rotate the application session identifier after sign-in and privilege changes.
 - Cookies must be Secure, HttpOnly and appropriately SameSite. State-changing cookie-authenticated requests need CSRF protection.
 - Do not store session identifiers, refresh tokens or long-lived access tokens in localStorage or sessionStorage.
-- Support session expiry, revocation, logout, account disablement and credential recovery.
+- Support session expiry, revocation, logout, account disablement and credential recovery. A disabled account or suspended organisation membership must lose protected access on the next request even if the identity provider has not yet ended every browser session.
 - Require stronger authentication, such as multi-factor authentication, for staff and administrators with access to sensitive queues or account management.
-- Keep identity provider credentials and signing keys outside source control. Define key rotation and incident response before a live deployment.
+- Keep identity provider credentials and signing keys outside source control. Define key rotation and incident response before a live deployment. If the provider is unavailable or token/session validation fails, protected API access fails closed; there is no fallback role switch or client-side authentication mode.
 
 The exact identity provider is deliberately undecided. Compare operational cost, supported standards, account recovery, MFA, backups, accessibility, data location, maintenance burden and hardware requirements before selection. Open-source software has no licence fee in some cases, but hosting, maintenance and security response still cost time and money.
 

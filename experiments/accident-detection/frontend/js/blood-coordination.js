@@ -144,7 +144,9 @@ function render() {
   element("submit").disabled = !rosterReady();
   element("cancel").disabled = !request || ["closed", "cancelled"].includes(status);
   element("patientStatus").textContent = status;
-  element("staffStatus").textContent = message ? "Request status: " + status + ". Alert status: " + message.deliveryState + ". Response status: " + message.responseState + "." : "No alert is assigned to this role.";
+  element("staffStatus").textContent = status === "cancelled"
+    ? "This patient request was cancelled before coordinator acknowledgment. No further coordination action is needed."
+    : message ? "Request status: " + status + ". Alert status: " + message.deliveryState + ". Response status: " + message.responseState + "." : "No alert is assigned to this role.";
   const onDuty = dutyRoster().some(person => person.id === recipient && person.availability === "on_duty");
   element("ack").disabled = !onDuty || !message || message.deliveryState !== "delivered" || status !== "submitted";
   const owner = request && request.ownerId === recipient;

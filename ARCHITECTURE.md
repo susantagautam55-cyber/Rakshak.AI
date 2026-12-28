@@ -13,7 +13,7 @@ The next engineering milestone should establish a shared application foundation 
 The central recommendation is:
 
 - Build one backend as a modular monolith first.
-- Use PostgreSQL as the authoritative store for the healthcare application, with separate schemas and access boundaries for its business domains. Emergency Core keeps its own data store.
+- Use PostgreSQL as the proposed persistence technology for healthcare, with clear ownership and access boundaries for each business domain. The initial recommendation is one healthcare database with domain-owned schemas and roles, while keeping the option of separate physical databases open until Milestone 0 reviews the isolation, operating and recovery trade-offs. Emergency Core keeps its own data store.
 - Keep Kafka for asynchronous work after a database transaction. Healthcare and Emergency Core use distinct topic namespaces and service identities; the exact broker deployment remains an operational decision.
 - Use an established OpenID Connect identity provider instead of writing a new authentication server.
 - Enforce permissions on the server for every protected operation.
@@ -184,7 +184,11 @@ Patient consent is not a replacement for staff authorization, and staff authoriz
 
 ### 5.1 PostgreSQL as the application source of truth
 
-Use PostgreSQL for durable healthcare application records. Begin with one PostgreSQL database for the initial healthcare modular monolith, with separate schemas and database permissions for bounded domains. Do not select a managed or self-hosted provider here; compare total operating cost, data location, backup and restoration, access controls, maintenance and low-resource development needs during Milestone 0. The UI role or page does not determine the database boundary.
+Use PostgreSQL as the proposed relational data store for the healthcare platform. The initial implementation recommendation is one healthcare database for the modular monolith, with a separately owned schema, migration set and least-privilege runtime role for each bounded domain. This is a starting point for review, not a final decision that every healthcare feature must share one physical database.
+
+During Milestone 0, compare this with separate physical PostgreSQL databases for domains such as blood coordination, appointments and pharmacy. The decision must consider data sensitivity, organisational ownership, legal and data-location constraints, independent availability and recovery needs, access administration, deployment and backup complexity, cross-domain transactions, event consistency and the team's ability to operate the systems. The UI role or page does not determine the database boundary.
+
+Emergency Core is outside the healthcare database either way. Do not select a managed or self-hosted provider until total operating cost, data location, backup and restoration, access controls, maintenance and low-resource development needs have been compared.
 
 Proposed logical schemas:
 
@@ -202,7 +206,9 @@ Proposed logical schemas:
 
 This is a logical starting point, not a final clinical data model. Table design and retention must follow the selected use case and partner review.
 
-A shared PostgreSQL cluster is not a reason to give every module unrestricted access. Use separate database roles, schema grants, parameterised queries, migrations and clear data ownership. The application should not use the schema-owner or migration account at runtime. Consider PostgreSQL row-level security as an additional control only after its policies, connection-pool behaviour and tests are understood. It does not replace application authorization.
+If domains initially share one healthcare database or cluster, that is not a reason to give every module unrestricted access. Use separate database roles, schema grants, parameterised queries, migrations and clear data ownership. The application should not use the schema-owner or migration account at runtime. Consider PostgreSQL row-level security as an additional control only after its policies, connection-pool behaviour and tests are understood. It does not replace application authorization.
+
+If separate physical databases are selected, each domain must own its migrations, runtime credentials, backups, restoration tests and operational health. Cross-domain changes must use documented APIs and versioned events rather than direct writes across databases. Do not attempt a distributed transaction just to make separate data stores appear like one local transaction.
 
 Emergency Core is not a schema inside the healthcare database. It retains a separately owned database and service boundary. The healthcare runtime role must have no connection credentials or grants for Emergency Core storage. For local or CI testing, one disposable PostgreSQL server may host separate healthcare and Emergency Core databases only when they have separate roles, credentials and test data. Any stronger physical separation needed for an operated service must be decided through the threat model and availability review. Do not create one database per point-of-view page.
 
@@ -502,6 +508,7 @@ These require evidence or partner input rather than guesses:
 9. Which interoperability standard and version, if any, do partner systems require?
 10. What availability, recovery and support commitments can the team realistically operate?
 11. Can the first operated environment safely share Kafka infrastructure across the healthcare and Emergency Core topic boundaries, or is separate broker infrastructure required?
+12. Should the healthcare domains initially use one PostgreSQL database with separately owned schemas and roles, or separate physical databases for selected domains? What evidence justifies the additional operating and recovery burden?
 
 Do not resolve these questions by silently hard-coding assumptions into the application.
 

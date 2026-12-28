@@ -283,6 +283,7 @@ element("reset").addEventListener("click", () => {
   request = null;
   requests = [];
   notifications = [];
+  sequence = 0;
   receiptSequence = 0;
   clock = Date.parse("2026-12-28T09:00:00+05:45");
   element("role").value = "patient";

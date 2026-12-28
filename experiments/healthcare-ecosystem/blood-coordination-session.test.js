@@ -80,6 +80,7 @@ test("intake refuses a request without an available slip or sample-only confirma
   const storage = createStorage();
   assert.throws(() => submit(storage, { slipAvailable: false }), /request slip/);
   assert.throws(() => submit(storage, { sampleOnly: false }), /Only sample information/);
+  assert.throws(() => submit(storage, { location: "Unlisted facility" }), /listed sample location/);
   assert.equal(sessionApi.readSession(storage, bloodApi).session, null);
 });
 

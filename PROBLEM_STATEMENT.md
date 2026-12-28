@@ -30,7 +30,7 @@ For each fixed evaluation split, report the confusion counts and uncertainty alo
 
 Split by trip, vehicle, or participant—not by overlapping windows from the same recording. Freeze scenario labels, exclusions, split rules, and pass/fail criteria before examining the held-out results. Synthetic sequences are software tests only and must not be mixed into public/field-data performance metrics.
 
-## Data and human-subjects boundary
+## Research ethics and participant-data boundary
 
 First ask a faculty adviser to help identify an appropriately licensed public dataset whose modality and labels fit the question. Crash-test engineering measurements may provide useful context but may not represent ordinary phone-mounted driving traces; inspect each dataset's documentation, license, sampling, labels, and unit of observation before building an adapter or claiming comparability.
 

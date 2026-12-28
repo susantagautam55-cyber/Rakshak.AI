@@ -73,6 +73,50 @@ function createEmptySession(now) {
   };
 }
 
+function cancelPatientRequest(options) {
+  if (!options || !options.storage || !options.bloodApi || !options.queue ||
+      typeof options.requestId !== "string" || !options.requestId.trim()) {
+    throw new TypeError("A request reference and blood session services are required");
+  }
+  const { storage, bloodApi, queue } = options;
+  const loaded = readSession(storage, bloodApi);
+  if (!loaded.available) throw new Error("This browser tab cannot access the saved request.");
+  if (!loaded.valid || !loaded.session) throw new Error("The saved blood workspace could not be read.");
+  const session = loaded.session;
+  const request = session.requests.find(item => item.id === options.requestId);
+  if (!request || !request.intake || request.intake.source !== "patient_portal") {
+    throw new Error("Patient portal request not found.");
+  }
+  if (request.status !== "submitted" || request.ownerId) {
+    throw new Error("This request has already been acknowledged or is no longer open. Contact the organisation directly for a change.");
+  }
+  const now = options.now;
+  if (typeof now !== "string" || !Number.isFinite(Date.parse(now))) throw new TypeError("Valid cancellation time required");
+  const cancelled = {
+    ...bloodApi.cancelBloodRequest(request),
+    cancelledAt: now,
+    history: [...bloodApi.cancelBloodRequest(request).history, "Patient withdrew the request from the portal."]
+  };
+  let notifications = session.notifications;
+  for (const message of [request.message, request.backupMessage]) {
+    if (!message) continue;
+    const key = JSON.stringify([message.id, message.recipientId, "in_app"]);
+    const record = notifications.find(item => item.plan && item.plan.idempotencyKey === key);
+    if (record && ["queued", "sent", "failed"].includes(record.deliveryState)) {
+      notifications = queue.cancelQueuedNotification(notifications, key);
+    }
+  }
+  const nextSession = {
+    ...session,
+    requests: bloodApi.upsertBloodRequest(session.requests, cancelled),
+    notifications,
+    clock: Math.max(session.clock, Date.parse(now)),
+    selectedId: cancelled.id
+  };
+  if (!writeSession(storage, nextSession)) throw new Error("The cancellation could not be saved in this browser tab.");
+  return { request: cancelled, session: nextSession };
+}
+
 function submitPatientRequest(options) {
   if (!options || !options.storage || !options.bloodApi || !options.staffApi ||
       !options.planner || !options.queue) throw new TypeError("Blood request services are required");
@@ -132,5 +176,5 @@ function submitPatientRequest(options) {
   return { request, session: nextSession };
 }
 
-return { SESSION_KEY, STAFF_IDS, validSession, readSession, writeSession, createEmptySession, submitPatientRequest };
+return { SESSION_KEY, STAFF_IDS, validSession, readSession, writeSession, createEmptySession, submitPatientRequest, cancelPatientRequest };
 }));

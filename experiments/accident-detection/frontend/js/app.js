@@ -104,7 +104,7 @@ stopMonitorBtn.onclick = () => {
   simulateBtn.disabled = true;
   simulateBtn.textContent = "Start monitoring to enable event preview";
   monitorState.textContent = "Stopped. No device readings are being collected.";
-  statusText.textContent = "Demo monitoring stopped";
+  statusText.textContent = "Monitoring stopped";
   show(idle);
 };
 

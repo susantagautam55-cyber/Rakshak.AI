@@ -11,6 +11,14 @@
   const list = document.getElementById("blood-request-intake-list");
   const summary = document.getElementById("blood-request-intake-summary");
 
+  function getStorage() {
+    try {
+      return root.sessionStorage;
+    } catch {
+      return null;
+    }
+  }
+
   function coordinatorName(id) {
     if (id === sessionApi.STAFF_IDS.primary) return "Primary coordinator";
     if (id === sessionApi.STAFF_IDS.backup) return "Backup coordinator";
@@ -30,7 +38,7 @@
 
   function render() {
     list.replaceChildren();
-    const loaded = sessionApi.readSession(root.sessionStorage, bloodApi);
+    const loaded = sessionApi.readSession(getStorage(), bloodApi);
     if (!loaded.available) {
       summary.textContent = "This browser tab cannot access session storage. Requests cannot be shared with the coordination workspace.";
       return;
@@ -68,7 +76,7 @@
     const sampleOnly = document.getElementById("blood-request-sample-only").checked;
     try {
       const result = sessionApi.submitPatientRequest({
-        storage: root.sessionStorage,
+        storage: getStorage(),
         bloodApi,
         staffApi,
         planner,

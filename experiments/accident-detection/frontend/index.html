@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Rakshak — Sensor Simulation</title>
+  <title>Rakshak.AI | Accident Detection Workspace</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="../../../favicon.svg" type="image/svg+xml" />
 
@@ -13,27 +13,27 @@
 <div class="app">
 
   <h1>Rakshak</h1>
-  <p><a class="replay-link" href="blood-coordination.html">Healthcare - blood coordination preview</a> · <a class="replay-link" href="care-portal.html">Care portal preview</a> · <a class="replay-link" href="healthcare-hub.html">Healthcare POV hub</a></p>
-  <p class="safety-notice">Simulation only — this demo cannot contact emergency services. If you need help now, call your local emergency number.</p>
-  <p class="status"><a class="replay-link" href="trace-replay.html">Explore generated synthetic traces</a></p>
-  <p class="status" id="statusText">Ready to run a simulated sensor scenario</p>
+  <p><a class="replay-link" href="blood-coordination.html">Blood services</a> · <a class="replay-link" href="care-portal.html">Patient portal</a> · <a class="replay-link" href="healthcare-hub.html">Healthcare workspace</a></p>
+  <p class="safety-notice">Development preview. Sensor readings are generated from the selected scenario. This page does not access device sensors or contact emergency services. For an emergency, contact your local emergency service directly.</p>
+  <p class="status"><a class="replay-link" href="trace-replay.html">Review generated sensor traces</a></p>
+  <p class="status" id="statusText">Ready to start a sensor preview</p>
 
   <section class="card monitor-card" aria-labelledby="monitorHeading">
-    <h2 id="monitorHeading">Demo sensor monitor</h2>
-    <p class="monitor-explanation">This control starts a synthetic signal only. It does not access device sensors, detect real events, or send periodic data to the analysis API.</p>
-    <p id="monitorState" class="monitor-state" role="status" aria-live="polite">Stopped — no readings are being sampled.</p>
+    <h2 id="monitorHeading">Sensor Monitor</h2>
+    <p class="monitor-explanation">Start the monitor to view generated readings. This page does not collect data from the device or run continuous monitoring.</p>
+    <p id="monitorState" class="monitor-state" role="status" aria-live="polite">Stopped. No device readings are being collected.</p>
     <dl class="reading-grid" aria-live="off">
       <div><dt>Sample</dt><dd id="sampleCount">—</dd></div>
       <div><dt>Acceleration</dt><dd id="accelerationReading">—</dd></div>
       <div><dt>Speed</dt><dd id="speedReading">—</dd></div>
       <div><dt>Tilt</dt><dd id="tiltReading">—</dd></div>
     </dl>
-    <button class="btn-primary" id="startMonitorBtn">Start simulated monitoring</button>
+    <button class="btn-primary" id="startMonitorBtn">Start monitor preview</button>
     <button class="btn-secondary" id="stopMonitorBtn" disabled>Stop monitoring</button>
   </section>
 
   <div class="card" id="idle">
-    <label for="scenarioSelect">Simulated sensor scenario</label>
+    <label for="scenarioSelect">Sensor scenario</label>
     <select id="scenarioSelect" aria-describedby="scenarioDescription">
       <option value="collision">Collision-like impact</option>
       <option value="hardBrake">Hard braking</option>
@@ -44,33 +44,33 @@
       Strong impact, abrupt speed loss, and high tilt.
     </p>
     <button class="btn-primary" id="simulateBtn" disabled>
-      Start monitoring to enable event simulation
+      Start monitoring to enable event preview
     </button>
   </div>
 
   <div class="card hidden" id="countdown">
-    <p class="status">Simulated incident sequence</p>
+    <p class="status">Incident sequence</p>
     <div class="countdown" id="timer">10</div>
 
     <button class="btn-secondary" id="cancelSimulationBtn">
-      Cancel simulation
+      Cancel sequence
     </button>
 
     <button class="btn-primary" id="analyzeNowBtn">
-      Run demo analysis now
+      Run assessment
     </button>
   </div>
 
   <div class="card hidden" id="emergency">
-    <p class="status" id="emergencyStatus">Simulation assessment</p>
+    <p class="status" id="emergencyStatus">Assessment result</p>
 
     <div class="timeline" id="timeline">
-      Simulated sensor event<br>
-      Demo assessment<br>
+      Generated sensor event<br>
+      Assessment summary<br>
       No services contacted
     </div>
 
-    <p class="demo-location">Location lookup and patient records are disabled in this demo.</p>
+    <p class="demo-location">Location lookup and patient records are not enabled in this workspace.</p>
 
     <div class="log" id="resultLog"></div>
 

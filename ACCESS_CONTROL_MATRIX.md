@@ -38,21 +38,21 @@ Legend: **Allow** means the actor may perform the action within the listed scope
 | Resource or action | Public | Patient | Blood coordinator | Hospital coordinator | Clinician | Pharmacy staff | Organisation admin | Platform operator | Service identity |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Read public provider directory | Allow | Allow | Allow | Allow | Allow | Allow | Allow | Allow | Conditional |
-| Create own blood request | Deny | Allow | Deny | Deny | Deny | Deny | Deny | Deny | Conditional |
-| Read own blood request | Deny | Conditional | Deny | Deny | Deny | Deny | Deny | Deny | Conditional |
+| Create own blood request | Deny | Allow | Deny | Deny | Deny | Deny | Deny | Deny | Deny |
+| Read own blood request | Deny | Conditional | Deny | Deny | Deny | Deny | Deny | Deny | Deny |
 | Read blood requests for an organisation | Deny | Deny | Conditional | Deny | Deny | Deny | Deny | Deny | Conditional |
-| Acknowledge, route or hand over an organisation blood request | Deny | Deny | Conditional | Deny | Deny | Deny | Deny | Deny | Conditional |
-| Change a blood request's workflow status | Deny | Conditional | Conditional | Deny | Deny | Deny | Deny | Deny | Conditional |
-| Manage hospital appointment slots | Deny | Deny | Deny | Conditional | Deny | Deny | Deny | Deny | Conditional |
-| Create or view own appointment request | Deny | Later | Deny | Deny | Deny | Deny | Deny | Deny | Conditional |
-| Manage appointments for a hospital | Deny | Deny | Deny | Later | Deny | Deny | Deny | Deny | Conditional |
+| Acknowledge, route or hand over an organisation blood request | Deny | Deny | Conditional | Deny | Deny | Deny | Deny | Deny | Deny |
+| Change a blood request's workflow status | Deny | Conditional | Conditional | Deny | Deny | Deny | Deny | Deny | Deny |
+| Manage hospital appointment slots | Deny | Deny | Deny | Later | Deny | Deny | Deny | Deny | Deny |
+| Create or view own appointment request | Deny | Later | Deny | Deny | Deny | Deny | Deny | Deny | Deny |
+| Manage appointments for a hospital | Deny | Deny | Deny | Later | Deny | Deny | Deny | Deny | Deny |
 | Read or update a patient clinical summary | Deny | Conditional | Deny | Deny | Later | Deny | Deny | Deny | Deny |
 | Manage pharmacy catalogue | Deny | Deny | Deny | Deny | Deny | Later | Conditional | Deny | Conditional |
-| Process a refill or dispensing workflow | Deny | Later | Deny | Deny | Later | Later | Deny | Deny | Conditional |
-| Manage organisation memberships | Deny | Deny | Deny | Deny | Deny | Deny | Conditional | Deny | Conditional |
+| Process a refill or dispensing workflow | Deny | Later | Deny | Deny | Later | Later | Deny | Deny | Deny |
+| Manage organisation memberships | Deny | Deny | Deny | Deny | Deny | Deny | Conditional | Deny | Deny |
 | Verify a professional credential or organisation | Deny | Deny | Deny | Deny | Deny | Deny | Deny | Conditional | Deny |
 | Manage own consent choices | Deny | Allow | Deny | Deny | Deny | Deny | Deny | Deny | Deny |
-| Read detailed audit records | Deny | Deny | Deny | Deny | Deny | Deny | Conditional | Conditional | Conditional |
+| Read detailed audit records | Deny | Deny | Deny | Deny | Deny | Deny | Conditional | Conditional | Deny |
 | Access Emergency Core records or dispatch topics | Deny | Deny | Deny | Deny | Deny | Deny | Deny | Deny | Deny |
 
 ### Conditional rules

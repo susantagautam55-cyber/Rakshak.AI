@@ -2,8 +2,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Blank pharmacy point-of-view preview for the Rakshak.AI synthetic-only research project.">
-  <title>Rakshak.AI — Pharmacy POV (blank preview)</title>
+  <meta name="description" content="Pharmacy services and inventory integration status for Rakshak.AI.">
+  <title>Rakshak.AI | Pharmacy Services</title>
   <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./css/healthcare-hub.css">
 </head>
@@ -11,63 +11,67 @@
 <main class="page">
   <header class="topbar">
     <div>
-      <p class="eyebrow">Blank preview</p>
-      <h1>Pharmacy POV</h1>
-      <p class="lead">Refill queue, medicine availability and fulfillment update shell. No records are loaded.</p>
+      <p class="eyebrow">Healthcare services</p>
+      <h1>Pharmacy Services</h1>
+      <p class="lead">Review medicine availability, refill requests and fulfillment status as pharmacy integrations are developed.</p>
     </div>
-    <nav class="top-links" aria-label="Pharmacy preview navigation">
-      <a href="./healthcare-hub.html">Healthcare POV hub</a>
-      <a href="./care-portal.html">Care portal</a>
-      <a href="./index.html">Simulation home</a>
+    <nav class="top-links" aria-label="Pharmacy services navigation">
+      <a href="./healthcare-hub.html">Healthcare workspace</a>
+      <a href="./care-portal.html">Patient portal</a>
+      <a href="./hospital-pov.html">Hospital appointments</a>
     </nav>
   </header>
 
-  <p class="notice"><strong>Blank preview only:</strong> No pharmacy, medicine, staff or refill request records are loaded. No accounts, cookies, browser storage, database, dispensing or ordering integration is used.</p>
+  <p class="notice"><strong>Development environment:</strong> Pharmacy inventory, ordering and dispensing systems are not connected. Any medicine availability shown in the patient portal is sample catalogue information, not live stock. No orders are placed or prescriptions dispensed.</p>
 
   <section class="notices" aria-labelledby="pharmacy-status-title">
     <div class="section-head">
       <div>
-        <p class="eyebrow">Overview</p>
-        <h2 id="pharmacy-status-title">Pharmacy status</h2>
+        <p class="eyebrow">Service overview</p>
+        <h2 id="pharmacy-status-title">Pharmacy connectivity</h2>
       </div>
-      <span class="pill">Empty by design</span>
+      <span class="pill">Integration not connected</span>
     </div>
     <div class="grid">
       <article class="stat-card">
-        <h3>Pharmacies</h3>
-        <p><strong data-count="pharmacies">0</strong> pharmacy records</p>
-        <p class="muted">No fictional pharmacy profiles loaded.</p>
+        <h3>Pharmacy partners</h3>
+        <p><strong data-count="pharmacies">0</strong> connected partners</p>
+        <p class="muted">No pharmacy account is connected.</p>
       </article>
       <article class="stat-card">
         <h3>Refill requests</h3>
-        <p><strong data-count="careRequests">0</strong> request records</p>
-        <p class="muted">No refill requests loaded.</p>
+        <p><strong data-count="careRequests">0</strong> connected requests</p>
+        <p class="muted">No pharmacy fulfillment queue is connected.</p>
       </article>
       <article class="stat-card">
-        <h3>Notices</h3>
-        <p><strong data-count="notices">0</strong> notices</p>
-        <p class="muted">No announcements or availability notices loaded.</p>
+        <h3>Service notices</h3>
+        <p><strong data-count="notices">0</strong> current notices</p>
+        <p class="muted">No availability notices are published.</p>
       </article>
     </div>
   </section>
 
-  <section class="panel" aria-labelledby="pharmacy-sections-title">
-    <h2 id="pharmacy-sections-title">Pharmacy workspace</h2>
-    <p class="muted">Blank sections for future approved data contracts.</p>
+  <section class="panel" aria-labelledby="pharmacy-workspace-title">
+    <h2 id="pharmacy-workspace-title">Pharmacy workspace</h2>
+    <p class="muted">The patient portal includes a small sample medicine catalogue. It does not reflect current pharmacy stock or confirm whether a medicine can be supplied.</p>
     <div class="empty-grid">
-      <article class="empty"><strong>Refill queue</strong><span>No refill requests loaded.</span></article>
-      <article class="empty"><strong>Medicine availability</strong><span>No medicine or availability records loaded.</span></article>
-      <article class="empty"><strong>Fulfillment updates</strong><span>No status updates or history recorded.</span></article>
-      <article class="empty"><strong>Access boundary</strong><span>No prescriptions, patient details or dispensing claims are present in this preview.</span></article>
+      <article class="empty"><strong>Refill requests</strong><span>Live pharmacy review is not connected.</span></article>
+      <article class="empty"><strong>Medicine availability</strong><span>Sample catalogue entries are for interface testing only.</span></article>
+      <article class="empty"><strong>Fulfillment updates</strong><span>No ordering, delivery or dispensing status is available.</span></article>
+      <article class="empty"><strong>Partner access</strong><span>Pharmacy accounts and inventory connections have not been enabled.</span></article>
+    </div>
+    <div class="action-row">
+      <a class="button button-primary" href="./care-portal.html">View patient portal</a>
     </div>
   </section>
 
   <section class="related" aria-labelledby="pharmacy-related-title">
-    <h2 id="pharmacy-related-title">Related previews</h2>
-    <nav class="top-links" aria-label="Related pharmacy previews">
-      <a href="./hospital-pov.html">Hospital POV</a>
-      <a href="./blood-coordination.html">Blood coordination</a>
-      <a href="../../../index.html">Main landing page</a>
+    <h2 id="pharmacy-related-title">Related services</h2>
+    <nav class="top-links" aria-label="Related pharmacy services">
+      <a href="./patient-pov.html">Patient services</a>
+      <a href="./doctor-pov.html">Clinical review</a>
+      <a href="./hospital-pov.html">Hospital appointments</a>
+      <a href="./blood-pov.html">Blood services</a>
     </nav>
   </section>
 </main>

@@ -56,6 +56,14 @@ Run the synthetic tests with `node --test experiments/healthcare-ecosystem/subsc
 
 ## Synthetic hospital visit queue
 
-The hospital visit queue uses the existing provider directory to validate hospital services. It models requested, confirmed, completed and cancelled visits and summarizes counts by hospital. It does not reserve real slots, check capacity, send notifications or store patient details. Slot labels and IDs must be fictional.
+The hospital visit queue uses the existing provider directory to validate hospital services. It models requested, confirmed, completed and cancelled visits and summarizes counts by hospital. It does not reserve real slots, send notifications or store patient details. Slot labels and IDs must be fictional.
 
 Run `node --test experiments/healthcare-ecosystem/hospital-visit-queue.test.js` to check the workflow. This is an administrative prototype, separate from blood request coordination and Emergency Core.
+
+## Synthetic hospital slot capacity
+
+`hospital-slot-capacity.js` calculates available capacity for a fictional hospital, service and slot. Supply a non-negative integer capacity and simulated visit requests. Confirmed visits consume capacity; pending requests do not. Cancelled and completed visits do not consume capacity in this snapshot model. Over-capacity is reported rather than hidden.
+
+The candidate list contains pending requests for the selected slot. It does not automatically confirm them or guarantee availability. Capacity is a planning snapshot, not a transactional booking system. Concurrent booking, historical occupancy and time-zone handling are not implemented.
+
+Run `node --test experiments/healthcare-ecosystem/hospital-slot-capacity.test.js` for the synthetic checks. No live appointments or patient records are used.

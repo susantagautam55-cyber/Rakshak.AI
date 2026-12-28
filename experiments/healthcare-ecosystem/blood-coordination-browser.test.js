@@ -134,3 +134,27 @@ test("manual fallback remains separate from acknowledgment", () => {
   assert.match(elements.get("attentionStatus").textContent, /contacted/);
   assert.match(elements.get("overview").textContent, /submitted/);
 });
+
+test("blood coordination page loads shared modules before its page script", () => {
+  const htmlPath = path.resolve(root, "../accident-detection/frontend/blood-coordination.html");
+  const html = fs.readFileSync(htmlPath, "utf8");
+  const expected = [
+    "message-contract.js",
+    "blood-request-preview.js",
+    "notification-plan.js",
+    "notification-tracking.js",
+    "notification-queue.js",
+    "staff-roster.js",
+    "./js/blood-coordination.js"
+  ];
+  const positions = expected.map(script => html.indexOf(script));
+  assert.ok(positions.every(position => position >= 0));
+  assert.deepEqual(positions, positions.slice().sort((a, b) => a - b));
+
+  const overview = fs.readFileSync(
+    path.resolve(root, "../accident-detection/frontend/blood-pov.html"),
+    "utf8"
+  );
+  assert.match(overview, /blood-coordination\.html/);
+  assert.match(overview, /No real blood slips/);
+});

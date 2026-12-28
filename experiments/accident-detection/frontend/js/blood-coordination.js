@@ -3,11 +3,11 @@
 
 const api = globalThis.RakshakBloodPreview;
 const element = id => document.getElementById(id);
-const primary = "demo-primary";
-const backup = "demo-backup";
+const primary = "STAFF-PRIMARY";
+const backup = "STAFF-BACKUP";
 let request = null;
 let requests = [];
-let clock = Date.parse("2026-01-01T09:00:00Z");
+let clock = Date.parse("2026-12-28T09:00:00+05:45");
 let sequence = 0;
 let receiptSequence = 0;
 let notifications = [];
@@ -17,12 +17,18 @@ const timestamp = () => new Date(clock).toISOString();
 
 function dutyRoster() {
   const rosterApi = globalThis.RakshakStaffRoster;
-  const roster = rosterApi.createStaffRoster("demo-red-cross", [
+  const roster = rosterApi.createStaffRoster("blood-services", [
     { id: primary, role: "coordinator", availability: element("primaryDuty").checked ? "on_duty" : "unavailable" },
     { id: backup, role: "coordinator", availability: element("backupDuty").checked ? "on_duty" : "unavailable" }
   ]);
   return rosterApi.listDutyCoordinators(roster).map(person => ({ ...person, availability: "on_duty" }))
     .concat(roster.members.filter(person => person.availability === "unavailable"));
+}
+
+function staffLabel(id) {
+  if (id === primary) return "Primary coordinator";
+  if (id === backup) return "Backup coordinator";
+  return "Coordinator";
 }
 
 function rosterReady() {
@@ -45,7 +51,7 @@ function cancelAlert(message) {
 }
 
 function recordReceipt(message, state) {
-  const receipt = { id: "demo-receipt-" + (++receiptSequence), state, at: timestamp(), attempt: message.attempts };
+  const receipt = { id: "RECEIPT-" + (++receiptSequence), state, at: timestamp(), attempt: message.attempts };
   notifications = queue.recordProviderReceipt(notifications, notificationKey(message), receipt).records;
 }
 
@@ -73,15 +79,15 @@ function render() {
     picker.appendChild(option);
   }
   picker.value = request ? request.id : "";
-  const staffRoster = globalThis.RakshakStaffRoster.createStaffRoster("demo-red-cross", dutyRoster().map(person => ({ ...person, role: "coordinator" })));
+  const staffRoster = globalThis.RakshakStaffRoster.createStaffRoster("blood-services", dutyRoster().map(person => ({ ...person, role: "coordinator" })));
   const staffLoad = globalThis.RakshakStaffRoster.summarizeStaffWorkload(staffRoster, requests);
-  element("staffWorkload").textContent = staffLoad.members.map(person => person.id + ": " + person.assigned + " owned, " + person.awaitingAcknowledgment + " awaiting acknowledgment (" + person.availability.replaceAll("_", " ") + ")").join(" · ") + " · Unassigned: " + staffLoad.unassigned;
+  element("staffWorkload").textContent = staffLoad.members.map(person => staffLabel(person.id) + ": " + person.assigned + " assigned, " + person.awaitingAcknowledgment + " awaiting acknowledgment. Status: " + person.availability.replaceAll("_", " ")).join(" · ") + " · Unassigned: " + staffLoad.unassigned;
   const workload = api.summarizeBloodQueue(requests, timestamp());
-  element("workload").textContent = "Total: " + workload.total + " · Active: " + workload.active + " · Attention needed: " + workload.attention + " · Awaiting acknowledgment: " + workload.submitted + " · Arrangements ready: " + workload.arrangements_ready + " · Closed: " + workload.closed + " · Cancelled: " + workload.cancelled;
+  element("workload").textContent = "Total requests: " + workload.total + ". Active: " + workload.active + ". Need attention: " + workload.attention + ". Awaiting acknowledgment: " + workload.submitted + ". Arrangements ready: " + workload.arrangements_ready + ". Closed: " + workload.closed + ". Cancelled: " + workload.cancelled;
   const overview = api.summarizeBloodRequest(request, timestamp());
-  element("overview").textContent = "Request: " + overview.status + " · Owner: " + (overview.ownerId || "Unassigned") + " · Attention: " + overview.attention.replaceAll("_", " ");
+  element("overview").textContent = "Request status: " + overview.status + ". Responsible coordinator: " + (overview.ownerId ? staffLabel(overview.ownerId) : "Unassigned") + ". Follow-up: " + overview.attention.replaceAll("_", " ");
   const summary = queue.getDeliverySummary(notifications);
-  element("queueStatus").textContent = "Simulated notification queue: " + Object.entries(summary).map(([state, count]) => state + ": " + count).join(" · ");
+  element("queueStatus").textContent = "Notification queue: " + Object.entries(summary).map(([state, count]) => count + " " + state).join(", ") + ".";
   element("rosterStatus").textContent = rosterReady() ? "Two coordinators available for new requests." : "Insufficient on-duty staff. Use the existing manual process.";
   element("patient").hidden = !isPatient;
   element("staff").hidden = isPatient;
@@ -101,7 +107,7 @@ function render() {
   element("acceptHandover").disabled = !pending || expired || pending.toId !== recipient || !onDuty;
   element("expireHandover").disabled = !expired;
   element("cancelHandover").disabled = !pending || !owner;
-  element("handoverStatus").textContent = pending ? "Pending: " + pending.fromId + " → " + pending.toId + " · Expires " + pending.expiresAt : "No pending handover.";
+  element("handoverStatus").textContent = pending ? "Handover requested from " + staffLabel(pending.fromId) + " to " + staffLabel(pending.toId) + ". Expires at " + pending.expiresAt : "No pending handover.";
   element("ready").disabled = !owner || !onDuty || !!pending || status !== "acknowledged";
   element("close").disabled = !owner || !onDuty || !!pending || status !== "arrangements_ready";
   element("advance").disabled = !request || ["closed", "cancelled"].includes(status);
@@ -120,10 +126,10 @@ function render() {
   element("history").replaceChildren();
   for (const event of request ? request.history : []) {
     const item = document.createElement("li");
-    item.textContent = event;
+    item.textContent = event.replaceAll(primary, "Primary coordinator").replaceAll(backup, "Backup coordinator");
     element("history").appendChild(item);
   }
-  element("messageStatus").textContent = "Demo time: " + timestamp() + (request ? " · Primary: " + request.message.deliveryState + " / " + request.message.responseState + (request.backupMessage ? " · Backup: " + request.backupMessage.deliveryState + " / " + request.backupMessage.responseState : "") : "");
+  element("messageStatus").textContent = "Preview time: " + timestamp() + (request ? " · Primary: " + request.message.deliveryState + " / " + request.message.responseState + (request.backupMessage ? " · Backup: " + request.backupMessage.deliveryState + " / " + request.backupMessage.responseState : "") : "");
 }
 
 element("requestPicker").addEventListener("change", () => {
@@ -137,7 +143,7 @@ element("primaryDuty").addEventListener("change", render);
 element("backupDuty").addEventListener("change", render);
 element("submit").addEventListener("click", () => {
   const assignment = api.selectDutyCoordinators(dutyRoster());
-  request = api.createBloodRequest({ id: "demo-" + (++sequence), ...assignment, createdAt: timestamp() });
+  request = api.createBloodRequest({ id: "BLD-" + String(++sequence).padStart(4, "0"), ...assignment, createdAt: timestamp() });
   queueAlert(request.message);
   element("queueFilter").value = "all";
   render();
@@ -192,15 +198,15 @@ element("unattended").addEventListener("click", () => {
 });
 
 element("contacted").addEventListener("click", () => {
-  request = api.recordFallbackOutcome(request, "contacted", "Simulated manual contact with partner.");
+  request = api.recordFallbackOutcome(request, "contacted", "Manual contact was successful.");
   render();
 });
 element("unreachable").addEventListener("click", () => {
-  request = api.recordFallbackOutcome(request, "unreachable", "Simulated partner contact unsuccessful; follow local procedure.");
+  request = api.recordFallbackOutcome(request, "unreachable", "Manual contact was unsuccessful. Follow the organisation’s usual procedure.");
   render();
 });
 element("fallback").addEventListener("click", () => {
-  request = api.recordManualFallback(request, "Staff must contact the hospital or Red Cross through the existing manual process.");
+  request = api.recordManualFallback(request, "Use the organisation’s usual contact procedure with the hospital or blood service team.");
   render();
 });
 element("fail").addEventListener("click", () => {
@@ -229,7 +235,7 @@ element("reset").addEventListener("click", () => {
   requests = [];
   notifications = [];
   receiptSequence = 0;
-  clock = Date.parse("2026-01-01T09:00:00Z");
+  clock = Date.parse("2026-12-28T09:00:00+05:45");
   element("role").value = "patient";
   element("queueFilter").value = "all";
   element("primaryDuty").checked = true;

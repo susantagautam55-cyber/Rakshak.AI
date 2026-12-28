@@ -2,10 +2,10 @@
   const commonJs = typeof module === "object" && module.exports;
   const visits = commonJs ? require("./hospital-visit-queue") : root.RakshakHospitalVisitQueue;
   const workflow = commonJs ? require("./hospital-appointment-workflow") : root.RakshakHospitalAppointmentWorkflow;
-  const api = factory(visits, workflow);
+  const api = factory(visits, workflow, root);
   if (commonJs) module.exports = api;
   else root.RakshakHospitalAppointmentSession = api;
-}(typeof globalThis === "object" ? globalThis : this, (visits, workflow) => {
+}(typeof globalThis === "object" ? globalThis : this, (visits, workflow, root) => {
 "use strict";
 
 const HOSPITAL_ID = "demo-hospital-1";

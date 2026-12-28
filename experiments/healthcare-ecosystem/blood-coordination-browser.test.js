@@ -42,8 +42,8 @@ class FakeElement {
   }
 }
 
-function loadBloodPreview() {
-  const context = vm.createContext({});
+function loadBloodPreview(storage) {
+  const context = vm.createContext({ sessionStorage: storage });
   context.globalThis = context;
   scripts.forEach(([name, file]) => {
     vm.runInContext(fs.readFileSync(file, "utf8"), context, { filename: name });
@@ -186,4 +186,27 @@ test("blood services screens use customer-facing language", () => {
     assert.doesNotMatch(html, /—/);
     assert.match(html, /Development environment/);
   }
+});
+
+test("blood requests and coordinator updates survive a tab reload", () => {
+  const values = new Map();
+  const storage = {
+    getItem: key => values.get(key) || null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)
+  };
+  const first = loadBloodPreview(storage).elements;
+  first.get("submit").listeners.click();
+  first.get("role").value = "primary";
+  first.get("role").listeners.change();
+  first.get("deliver").listeners.click();
+  first.get("ack").listeners.click();
+  const second = loadBloodPreview(storage).elements;
+  assert.match(second.get("overview").textContent, /acknowledged/);
+  assert.match(second.get("overview").textContent, /Primary coordinator/);
+  second.get("submit").listeners.click();
+  assert.equal(second.get("requestPicker").value, "BLD-0002");
+  second.get("reset").listeners.click();
+  const third = loadBloodPreview(storage).elements;
+  assert.match(third.get("workload").textContent, /Total requests: 0/);
 });

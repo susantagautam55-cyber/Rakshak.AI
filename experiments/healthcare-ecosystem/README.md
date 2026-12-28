@@ -281,7 +281,7 @@ A design-only boundary for future notification delivery adapters, consent rechec
 
 ## Blank POV hub
 
-The [healthcare POV hub](../accident-detection/frontend/healthcare-hub.html) remains a blank static shell for patient, doctor, pharmacy, blood coordination and responder views. It loads the empty collection shape from `care-hub-store.js` and does not include accounts, browser storage or database access. The dedicated [hospital POV](../accident-detection/frontend/hospital-pov.html) is now a separate synthetic appointment preview with fictional fixtures and page-session memory only. The dedicated [patient](../accident-detection/frontend/patient-pov.html), [doctor](../accident-detection/frontend/doctor-pov.html), [pharmacy](../accident-detection/frontend/pharmacy-pov.html), [blood coordination](../accident-detection/frontend/blood-pov.html) and [responder](../accident-detection/frontend/responder-pov.html) pages remain blank shells.
+The [healthcare POV hub](../accident-detection/frontend/healthcare-hub.html) remains a blank static shell for patient, doctor, pharmacy, blood coordination and responder views. It loads the empty collection shape from `care-hub-store.js` and does not include accounts, browser storage or database access. The dedicated [hospital POV](../accident-detection/frontend/hospital-pov.html) is a separate synthetic appointment preview with fictional fixtures and page-session memory only. The [blood POV entry page](../accident-detection/frontend/blood-pov.html) links to the existing interactive [blood coordination simulation](../accident-detection/frontend/blood-coordination.html). The dedicated [patient](../accident-detection/frontend/patient-pov.html), [doctor](../accident-detection/frontend/doctor-pov.html), [pharmacy](../accident-detection/frontend/pharmacy-pov.html) and [responder](../accident-detection/frontend/responder-pov.html) pages remain blank shells.
 
 ## Future database mapping
 
@@ -311,3 +311,15 @@ This is a service-layer experiment and is not yet wired into `care-portal.html`.
 The dedicated hospital POV page loads the same appointment service modules through browser globals in dependency order. Its session-only sample queue supports patient-side sample requests, coordinator confirmation and completion, coordinator cancellation and patient-cancellation simulation. It displays slot capacity and queued notification plans. The page does not connect to the separate care-portal request store, and the two queues must not be synchronized as separate authorities.
 
 The page uses fixed sample slots and synthetic patient references. Refreshing resets its fixtures and actions. It has no login, live identity verification, persistent audit store, real calendar availability or notification delivery. The Pages deployment workflow copies each healthcare module referenced by the hospital page; the deployment regression test checks this relationship.
+
+## Synthetic blood coordination workflow
+
+The existing `blood-coordination.html` page is the interactive synthetic coordinator preview; `blood-pov.html` is its navigation and scope page, not a second queue. The preview reuses `blood-request-preview.js`, `staff-roster.js`, the shared message contract, notification planner and notification queue.
+
+The preview demonstrates a fictional patient request, primary and backup coordinator roles, delivery simulation, coordinator acknowledgment, a controllable four-minute backup escalation, manual fallback outcomes, pending handover/acceptance/expiry, arrangements-ready and close transitions. The demonstration clock is independent of wall-clock time. A notification receipt is not acknowledgment; the coordinator must explicitly acknowledge. If two on-duty coordinators are not available, the preview directs the operator to the manual process.
+
+The blood modules and page script are isolated so their browser globals can be loaded together without sharing top-level lexical declarations. The browser test exercises initial request, delivery, acknowledgment, completion of the coordination workflow, backup escalation and manual fallback. Run it with:
+
+`node --test experiments/healthcare-ecosystem/blood-coordination-browser.test.js`
+
+No real blood slips, photos, patient identifiers, phone numbers, live SMS, push, voice calls or emergency dispatch are supported. The preview does not assess compatibility, guarantee inventory, allocate blood or replace the organization's own verification and paperwork.

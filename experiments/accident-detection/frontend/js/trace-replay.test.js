@@ -148,7 +148,7 @@ test("replay playback starts without running analysis and can be paused", () => 
   elements.playTraceBtn.onclick();
   assert.equal(elements.playTraceBtn.disabled, true);
   assert.equal(elements.pauseTraceBtn.disabled, false);
-  assert.match(elements.traceStatus.textContent, /no event classification is running/);
+  assert.match(elements.traceStatus.textContent, /No event classification is running/);
   assert.equal(pendingFrames.size, 1);
 
   elements.pauseTraceBtn.onclick();
@@ -187,7 +187,7 @@ test("replay explicitly posts the selected simulated trace and shows pattern-onl
   assert.equal(submitted.is_simulated, true);
   assert.equal(submitted.scenario_id, "stagedImpact");
   assert.match(replay.elements.sequenceAnalysisStatus.textContent, /staged_impact_like_pattern/);
-  assert.match(replay.elements.sequenceAnalysisStatus.textContent, /no dispatch/);
+  assert.match(replay.elements.sequenceAnalysisStatus.textContent, /No dispatch/);
   assert.match(replay.elements.sequenceAnalysisFeatures.textContent, /speedDropKph/);
   assert.equal(replay.elements.analyzeTraceBtn.disabled, false);
 });
@@ -200,7 +200,7 @@ test("replay queues unavailable local sequence analysis without claiming a resul
   await replay.elements.analyzeTraceBtn.onclick();
 
   assert.match(replay.elements.sequenceAnalysisStatus.textContent, /analysis unavailable/);
-  assert.match(replay.elements.sequenceAnalysisFeatures.textContent, /retried when connectivity returns/);
+  assert.match(replay.elements.sequenceAnalysisFeatures.textContent, /tried again when connectivity returns/);
   assert.match(replay.elements.sequenceAnalysisFeatures.textContent, /not saved across page reloads/);
   assert.equal(replay.elements.analyzeTraceBtn.disabled, false);
 });

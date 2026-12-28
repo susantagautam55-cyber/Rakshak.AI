@@ -17,11 +17,13 @@ function getSlotCapacity({ hospitalId, service, slot, capacity }, requests) {
     request.hospitalId === hospitalId && request.service === service && request.slot === slot
   );
   const confirmed = matching.filter(request => request.status === "confirmed").length;
+  const completed = matching.filter(request => request.status === "completed").length;
   const pending = matching.filter(request => request.status === "requested").length;
+  const occupied = confirmed + completed;
   return {
-    hospitalId, service, slot, capacity, confirmed, pending,
-    available: Math.max(0, capacity - confirmed),
-    overCapacity: confirmed > capacity,
+    hospitalId, service, slot, capacity, confirmed, completed, occupied, pending,
+    available: Math.max(0, capacity - occupied),
+    overCapacity: occupied > capacity,
     isSimulated: true
   };
 }

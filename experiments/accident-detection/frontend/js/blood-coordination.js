@@ -178,6 +178,7 @@ function render() {
   }
   persistSession();
   element("messageStatus").textContent = "Current workspace time: " + timestamp() + (request ? ". Primary alert status: " + request.message.deliveryState + ". Primary response status: " + request.message.responseState + (request.backupMessage ? ". Backup alert status: " + request.backupMessage.deliveryState + ". Backup response status: " + request.backupMessage.responseState : "") : ".");
+  if (!sessionStorageAvailable) element("messageStatus").textContent += " Changes are kept on this page only because tab storage is unavailable.";
 }
 
 element("requestPicker").addEventListener("change", () => {

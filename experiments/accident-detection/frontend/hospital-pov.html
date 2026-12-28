@@ -2,8 +2,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Synthetic hospital appointment coordination preview for Rakshak.AI.">
-  <title>Rakshak.AI — Hospital Appointment Desk (Synthetic)</title>
+  <meta name="description" content="Hospital appointment management workspace for Rakshak.AI.">
+  <title>Rakshak.AI | Hospital Appointment Desk</title>
   <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./css/healthcare-hub.css">
 </head>
@@ -11,32 +11,32 @@
 <main class="page">
   <header class="topbar">
     <div>
-      <p class="eyebrow">Hospital point of view · Synthetic preview</p>
+      <p class="eyebrow">Hospital operations</p>
       <h1>Hospital Appointment Desk</h1>
-      <p class="lead">A connected demonstration of patient requests, slot capacity, coordinator decisions and notification planning.</p>
+      <p class="lead">Manage incoming appointment requests, review slot availability and record coordinator decisions.</p>
     </div>
     <nav class="top-links" aria-label="Hospital preview navigation">
-      <a href="./healthcare-hub.html">Healthcare POV hub</a>
-      <a href="./care-portal.html">Care portal</a>
-      <a href="./index.html">Simulation home</a>
+      <a href="./healthcare-hub.html">Healthcare workspace</a>
+      <a href="./care-portal.html">Patient portal</a>
+      <a href="./index.html">Overview</a>
     </nav>
   </header>
 
-  <p class="notice"><strong>Simulation only:</strong> This page loads fictional hospital and appointment fixtures. All changes exist only in page memory and reset on refresh. Recipient references are synthetic labels, not accounts or identity checks. Notification plans are queued for demonstration; no push, SMS, voice or email is sent. This is not a booking service or medical advice.</p>
+  <p class="notice"><strong>Development preview:</strong> This workspace uses sample records and keeps changes in the current browser session. Requests are not sent to patients or hospital systems, and notification entries are not delivered. Please do not enter personal or medical information.</p>
 
   <section aria-labelledby="facility-title">
     <div class="section-head">
       <div>
         <p class="eyebrow">Facility</p>
-        <h2 id="facility-title">Demo Valley Hospital</h2>
-        <p class="muted">Demo Valley · Outpatient and general care</p>
+        <h2 id="facility-title">Valley Community Hospital</h2>
+        <p class="muted">Central Valley · Outpatient and general care</p>
       </div>
-      <span class="pill">Fictional facility</span>
+      <span class="pill">Preview environment</span>
     </div>
     <div class="grid">
       <article class="stat-card"><h3>Pending requests</h3><p><strong id="hospital-count-pending">0</strong> awaiting review</p></article>
-      <article class="stat-card"><h3>Confirmed</h3><p><strong id="hospital-count-confirmed">0</strong> sample appointments</p></article>
-      <article class="stat-card"><h3>Completed</h3><p><strong id="hospital-count-completed">0</strong> completed samples</p></article>
+      <article class="stat-card"><h3>Confirmed</h3><p><strong id="hospital-count-confirmed">0</strong> appointments</p></article>
+      <article class="stat-card"><h3>Completed</h3><p><strong id="hospital-count-completed">0</strong> completed appointments</p></article>
       <article class="stat-card"><h3>Cancelled</h3><p><strong id="hospital-count-cancelled">0</strong> cancelled samples</p></article>
       <article class="stat-card"><h3>Queued plans</h3><p><strong id="hospital-count-queued">0</strong> not sent</p></article>
     </div>
@@ -45,30 +45,30 @@
   <section class="panel" aria-labelledby="patient-request-title">
     <div class="section-head">
       <div>
-        <p class="eyebrow">Patient-side simulation</p>
+        <p class="eyebrow">Patient request</p>
         <h2 id="patient-request-title">Submit an appointment request</h2>
       </div>
-      <span class="pill">Synthetic inputs only</span>
+      <span class="pill">Sample reference required</span>
     </div>
     <form id="patient-request-form" class="appointment-form">
-      <label for="patient-reference">Synthetic patient reference</label>
-      <input id="patient-reference" name="patient-reference" type="text" maxlength="48" placeholder="demo-patient-004" pattern="demo-patient-[A-Za-z0-9-]{1,24}" required>
+      <label for="patient-reference">Patient reference</label>
+      <input id="patient-reference" name="patient-reference" type="text" maxlength="48" placeholder="PAT-004" pattern="PAT-[A-Za-z0-9-]{3,8}" required>
       <label for="appointment-service">Hospital service</label>
       <select id="appointment-service" name="appointment-service">
         <option value="outpatient">Outpatient</option>
       </select>
-      <label for="appointment-slot">Offered sample slot</label>
+      <label for="appointment-slot">Appointment time</label>
       <select id="appointment-slot" name="appointment-slot" required></select>
-      <button class="button button-primary" type="submit">Submit sample request</button>
+      <button class="button button-primary" type="submit">Submit request</button>
     </form>
-    <p class="muted">Use a fictional reference such as <code>demo-patient-004</code>. A request is accepted only when the selected sample slot has remaining request capacity.</p>
+    <p class="muted">Use a fictional reference such as <code>PAT-004</code>. A request is accepted only when the selected sample slot has remaining request capacity.</p>
   </section>
 
   <section class="panel" aria-labelledby="slot-capacity-title">
     <div class="section-head">
       <div>
         <p class="eyebrow">Capacity overview</p>
-        <h2 id="slot-capacity-title">Sample appointment slots</h2>
+        <h2 id="slot-capacity-title">Appointment slots</h2>
       </div>
       <span class="pill">In-memory snapshot</span>
     </div>
@@ -80,7 +80,7 @@
         <tbody id="slot-table-body"></tbody>
       </table>
     </div>
-    <p class="muted">Confirmed and completed visits occupy capacity. Pending requests reduce the request allowance but are not confirmed bookings. Cancelled requests release capacity. Slot identifiers are fixed fictional fixtures, not a live calendar.</p>
+    <p class="muted">Confirmed and completed appointments count towards capacity. Pending requests are shown separately, and cancellations release the slot. Availability on this page is not connected to a hospital calendar.</p>
   </section>
 
   <section class="panel" aria-labelledby="appointment-queue-title">
@@ -89,13 +89,13 @@
         <p class="eyebrow">Coordinator workspace</p>
         <h2 id="appointment-queue-title">Incoming appointment queue</h2>
       </div>
-      <span class="pill">Sample queue</span>
+      <span class="pill">Current queue</span>
     </div>
-    <p class="muted">Select one or more pending requests to confirm them. Requests from different sample slots are processed as separate capacity groups.</p>
+    <p class="muted">Select pending requests to confirm them. Each appointment time is checked against its own available capacity.</p>
     <div class="action-row">
       <button id="confirm-selected-appointments" class="button button-primary" type="button">Confirm selected appointments</button>
     </div>
-    <p id="hospital-action-status" class="status-message" role="status" aria-live="polite">Loading synthetic appointment preview…</p>
+    <p id="hospital-action-status" class="status-message" role="status" aria-live="polite">Loading appointment workspace…</p>
     <div id="appointment-list" class="appointment-list"></div>
   </section>
 
@@ -107,8 +107,8 @@
       </div>
       <span class="pill">Not sent</span>
     </div>
-    <p class="muted">These are consent-fixture-based, in-app notification plans queued by the simulated workflow. They do not prove delivery, reading or acknowledgment.</p>
-    <ul id="notification-plan-list" class="notification-plan-list"><li class="empty">No notification plans have been queued.</li></ul>
+    <p class="muted">Status updates appear here as queued notifications. They are not delivered to a phone or email address.</p>
+    <ul id="notification-plan-list" class="notification-plan-list"><li class="empty">No notifications are waiting in the queue.</li></ul>
   </section>
 
   <section class="panel" aria-labelledby="action-history-title">
@@ -118,17 +118,17 @@
         <h2 id="action-history-title">Recent actions</h2>
       </div>
     </div>
-    <ul id="hospital-action-list" class="action-list"><li class="empty">No actions in this preview session.</li></ul>
+    <ul id="hospital-action-list" class="action-list"><li class="empty">No activity has been recorded in this session.</li></ul>
   </section>
 
   <section class="related" aria-labelledby="related-title">
-    <h2 id="related-title">Related previews</h2>
+    <h2 id="related-title">Related pages</h2>
     <nav class="top-links" aria-label="Related healthcare previews">
       <a href="./patient-pov.html">Patient POV</a>
       <a href="./doctor-pov.html">Doctor POV</a>
       <a href="./pharmacy-pov.html">Pharmacy POV</a>
       <a href="./blood-pov.html">Blood coordination</a>
-      <a href="./healthcare-hub.html">Healthcare POV hub</a>
+      <a href="./healthcare-hub.html">Healthcare workspace</a>
       <a href="../../../index.html">Main landing page</a>
     </nav>
   </section>

@@ -3,9 +3,9 @@
 const PROVIDER_TYPES = Object.freeze(["hospital", "clinician", "pharmacy"]);
 
 const providers = [
-  { id: "demo-hospital-1", isSimulated: true, type: "hospital", name: "Demo Valley Hospital", location: "Demo Valley", services: ["outpatient", "general care"] },
-  { id: "demo-clinician-1", isSimulated: true, type: "clinician", name: "Demo General Clinician", location: "Demo Valley", services: ["general care"] },
-  { id: "demo-pharmacy-1", isSimulated: true, type: "pharmacy", name: "Demo Community Pharmacy", location: "Demo Ridge", services: ["medicine information"] }
+  { id: "demo-hospital-1", isSimulated: true, type: "hospital", name: "Valley Community Hospital", location: "Central Valley", services: ["outpatient", "general care"] },
+  { id: "demo-clinician-1", isSimulated: true, type: "clinician", name: "Central Family Clinic", location: "Central Valley", services: ["general care"] },
+  { id: "demo-pharmacy-1", isSimulated: true, type: "pharmacy", name: "Community Pharmacy", location: "North Ridge", services: ["medicine information"] }
 ];
 
 function listProviderLocations() {
@@ -37,8 +37,8 @@ function listProviders(filters = {}) {
 }
 
 const medicineAvailability = [
-  { id: "demo-medicine-1", providerId: "demo-pharmacy-1", name: "Sample Medicine A", status: "available", isSimulated: true },
-  { id: "demo-medicine-2", providerId: "demo-pharmacy-1", name: "Sample Medicine B", status: "unavailable", isSimulated: true }
+  { id: "demo-medicine-1", providerId: "demo-pharmacy-1", name: "Medicine Listing A", status: "available", isSimulated: true },
+  { id: "demo-medicine-2", providerId: "demo-pharmacy-1", name: "Medicine Listing B", status: "unavailable", isSimulated: true }
 ];
 
 function getDirectorySummary(filters = {}) {

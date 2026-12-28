@@ -224,7 +224,7 @@ async function sendData() {
       : "N/A";
 
     emergencyStatus.textContent = `Assessment result: ${analysis.severity}. No services were contacted.`;
-    timeline.textContent = "Simulated sensor event · Analysis complete · No emergency services contacted";
+    timeline.textContent = "Generated sensor event. Assessment complete. No emergency services were contacted.";
     resultLog.textContent = [
       `Reasoning: ${analysis.reasoning}`,
       `Next step: ${analysis.recommendedAction}`,

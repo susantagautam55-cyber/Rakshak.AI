@@ -52,7 +52,7 @@ class FakeElement {
   }
 }
 
-function loadPatientIntake(storage) {
+function loadPatientIntake(storage, confirmResult = true) {
   const loaded = loadBloodPreview(storage);
   const ids = [
     "blood-request-intake-form",
@@ -68,6 +68,7 @@ function loadPatientIntake(storage) {
   elements.get("blood-request-location").value = "Kushma District Hospital";
   elements.get("blood-request-slip").checked = true;
   elements.get("blood-request-sample-only").checked = true;
+  loaded.context.confirm = () => confirmResult;
   loaded.context.document = {
     getElementById(id) {
       return elements.get(id) || null;
@@ -153,6 +154,34 @@ test("patient portal displays request progress and can cancel before acknowledgm
   assert.equal(saved.session.requests[0].status, "cancelled");
   assert.equal(saved.session.notifications[0].deliveryState, "cancelled");
   assert.match(elements.get("blood-request-intake-status").textContent, /was cancelled/);
+});
+
+test("patient portal asks before cancelling a request", () => {
+  const values = new Map();
+  const storage = {
+    getItem: key => values.get(key) || null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)
+  };
+  const session = require("./blood-coordination-session");
+  session.submitPatientRequest({
+    storage,
+    bloodApi: require("./blood-request-preview"),
+    staffApi: require("./staff-roster"),
+    planner: require("./notification-plan"),
+    queue: require("./notification-queue"),
+    now: "2026-12-28T20:30:00+05:45",
+    location: "Kushma District Hospital",
+    slipAvailable: true,
+    sampleOnly: true
+  });
+  const { elements } = loadPatientIntake(storage, false);
+  const cancel = elements.get("blood-request-intake-list").childNodes[0].childNodes
+    .find(node => node.textContent === "Cancel request");
+  assert.ok(cancel);
+  cancel.listeners.click();
+  assert.equal(session.readSession(storage, require("./blood-request-preview")).session.requests[0].status, "submitted");
+  assert.equal(elements.get("blood-request-intake-status").textContent, "");
 });
 
 test("patient portal hides withdrawal after coordinator acknowledgment and explains next step", () => {

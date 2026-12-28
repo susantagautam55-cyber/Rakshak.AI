@@ -255,3 +255,14 @@ test("hospital workspace rejects personal contact details", () => {
   assert.match(fake.elements.get("hospital-action-status").textContent, /patient reference/);
   assert.equal(fake.elements.get("hospital-count-pending").textContent, "2");
 });
+
+test("hospital appointment screen uses customer-facing language", () => {
+  const html = fs.readFileSync(
+    path.resolve(root, "../accident-detection/frontend/hospital-pov.html"),
+    "utf8"
+  );
+  assert.doesNotMatch(html, /demo|fictional|synthetic|simulated/i);
+  assert.doesNotMatch(html, /—/);
+  assert.match(html, /Development preview/);
+  assert.match(html, /do not enter personal or medical information/i);
+});

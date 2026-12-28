@@ -45,7 +45,7 @@
     <h1>Rakshak.AI Care Portal</h1>
   <p><a href="./blood-coordination.html">Blood request coordination</a> · <a href="./healthcare-hub.html">Healthcare workspace</a></p>
     <div class="sim-banner">
-      <strong>Development environment:</strong> This portal uses sample records held in the current browser tab. Hospital appointments and blood requests use separate workspaces in this tab. Blood requests can be submitted through Blood request coordination. It is not connected to patient accounts, hospital systems or emergency services. Sample references do not verify identity. Do not enter real health information.
+      <strong>Development environment:</strong> This portal uses sample records held in the current browser tab. Hospital appointments and blood requests use tab-scoped workspaces. Blood requests submitted here appear in Blood request coordination in the same tab. It is not connected to patient accounts, hospital systems or emergency services. Sample references do not verify identity. Do not enter real health information.
     </div>
 
     <div class="tabs" role="tablist" aria-label="Care portal roles">
@@ -97,6 +97,25 @@
       <button id="provider-clear-filters" class="btn-secondary" type="button">Clear directory filters</button>
       <p id="provider-result-count" class="clinician-note" aria-live="polite"></p>
       <ul id="provider-list" aria-live="polite"></ul>
+
+      <h3>Blood service request</h3>
+      <p class="clinician-note">Submit a sample request for coordinator review. Keep the hospital-issued slip available for in-person review. The slip is not uploaded or verified here.</p>
+      <form id="blood-request-intake-form">
+        <label for="blood-request-location">Collection location
+          <select id="blood-request-location" required>
+            <option value="">Choose a location</option>
+            <option value="Kushma District Hospital">Kushma District Hospital</option>
+            <option value="Other sample facility">Other sample facility</option>
+          </select>
+        </label>
+        <label><input id="blood-request-slip" type="checkbox" required> Hospital-issued request slip is available for in-person review.</label>
+        <label><input id="blood-request-sample-only" type="checkbox" required> I confirm this request uses sample information only and contains no patient details.</label>
+        <button type="submit">Submit blood request</button>
+      </form>
+      <p id="blood-request-intake-status" class="clinician-note" role="status" aria-live="polite"></p>
+      <p id="blood-request-intake-summary" class="clinician-note" aria-live="polite"></p>
+      <ul id="blood-request-intake-list" aria-live="polite"></ul>
+      <p><a href="./blood-coordination.html">Open blood request coordination</a></p>
 
       <h3>Submit request</h3>
       <form id="patient-request-form">
@@ -254,6 +273,9 @@
   <script src="../../healthcare-ecosystem/notification-plan.js"></script>
   <script src="../../healthcare-ecosystem/notification-tracking.js"></script>
   <script src="../../healthcare-ecosystem/notification-queue.js"></script>
+  <script src="../../healthcare-ecosystem/blood-request-preview.js"></script>
+  <script src="../../healthcare-ecosystem/staff-roster.js"></script>
+  <script src="../../healthcare-ecosystem/blood-coordination-session.js"></script>
   <script src="../../healthcare-ecosystem/hospital-visit-queue.js"></script>
   <script src="../../healthcare-ecosystem/hospital-slot-capacity.js"></script>
   <script src="../../healthcare-ecosystem/hospital-appointment-workflow.js"></script>

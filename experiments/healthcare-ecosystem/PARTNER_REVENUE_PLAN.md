@@ -53,3 +53,9 @@ The result estimates monthly revenue, variable and total cost, balance, contribu
 Example: 4 organizations, price 1000, variable cost 200 per organization and fixed cost 2400 gives revenue 4000, total cost 3200, balance 800 and break-even at 3 organizations. All amounts are fictional minor units. Taxes, churn, collection delays and other costs are excluded; include them in a separate model before making decisions.
 
 Run the synthetic tests with `node --test experiments/healthcare-ecosystem/subscription-scenario.test.js`. The helper has no UI, database, payment integration or connection to patient records.
+
+## Synthetic hospital visit queue
+
+The hospital visit queue uses the existing provider directory to validate hospital services. It models requested, confirmed, completed and cancelled visits and summarizes counts by hospital. It does not reserve real slots, check capacity, send notifications or store patient details. Slot labels and IDs must be fictional.
+
+Run `node --test experiments/healthcare-ecosystem/hospital-visit-queue.test.js` to check the workflow. This is an administrative prototype, separate from blood request coordination and Emergency Core.

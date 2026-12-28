@@ -26,13 +26,17 @@ The first database is **not** a general electronic medical record system. It wil
 
 ### Milestone 0 — Architecture and repository alignment
 
-- Review [ARCHITECTURE.md](ARCHITECTURE.md) and resolve any remaining design questions.
+- Review [ARCHITECTURE.md](ARCHITECTURE.md) and resolve the remaining system-boundary and workflow questions.
 - Align the README, roadmap, healthcare documentation and Emergency Core documentation with one consistent description of current and target state.
-- Confirm the first synthetic use case, domain ownership, account model, permission matrix and deployment assumptions.
-- Identify duplicate or disconnected preview stores. Decide which are retained as demonstrations, connected later or retired; do not silently treat them as authoritative.
+- Confirm the first synthetic use case, domain ownership, person and organisation model, data categories and first permission rules in [ACCESS_CONTROL_MATRIX.md](ACCESS_CONTROL_MATRIX.md).
+- Convert the access-control matrix into a list of required allow and deny API tests, including cross-user and cross-organisation checks.
+- Review the identity-provider candidates, license boundaries, maintenance requirements and resource notes in [IDENTITY_PROVIDER_EVALUATION.md](IDENTITY_PROVIDER_EVALUATION.md). Do not select a provider until a synthetic proof of concept passes.
+- Compare hosting and infrastructure assumptions without committing to a provider before cost, data location, operations and recovery requirements are understood.
+- Identify duplicate or disconnected preview stores. Decide which are retained as workflow references, redesigned for the backend or retired; do not silently treat them as authoritative.
 - Keep existing feature pull requests separate until their changes are reviewed against the agreed architecture.
+- Record unresolved decisions, the person or organisation responsible for resolving them, and the evidence needed to close them.
 
-**Exit criteria:** one agreed architecture baseline and consistent repository documentation. No new feature expansion is required to complete this milestone.
+**Exit criteria:** an agreed architecture baseline and consistent repository documentation; an reviewed first access-control matrix; an identity-provider evaluation with no premature vendor selection; and a clear record of remaining deployment choices. No real accounts, patient data or live service integration are enabled by completing this milestone. No new feature expansion is required to complete it.
 
 ### Milestone 1 — Backend and database foundation
 

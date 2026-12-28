@@ -1,0 +1,96 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const sessionApi = require("./blood-coordination-session");
+const bloodApi = require("./blood-request-preview");
+const staffApi = require("./staff-roster");
+const planner = require("./notification-plan");
+const queue = require("./notification-queue");
+
+function createStorage() {
+  const values = new Map();
+  return {
+    getItem: key => values.has(key) ? values.get(key) : null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)
+  };
+}
+
+function submit(storage, overrides = {}) {
+  return sessionApi.submitPatientRequest({
+    storage,
+    bloodApi,
+    staffApi,
+    planner,
+    queue,
+    now: "2026-12-28T20:30:00+05:45",
+    location: "Kushma District Hospital",
+    slipAvailable: true,
+    sampleOnly: true,
+    ...overrides
+  });
+}
+
+test("patient intake creates a request and one queued in-app notice in the shared session", () => {
+  const storage = createStorage();
+  const result = submit(storage);
+  const loaded = sessionApi.readSession(storage, bloodApi);
+
+  assert.equal(result.request.id, "BLD-0001");
+  assert.equal(result.request.intake.source, "patient_portal");
+  assert.equal(result.request.intake.location, "Kushma District Hospital");
+  assert.equal(result.request.intake.slipStatus, "available_for_in_person_review");
+  assert.equal(result.request.status, "submitted");
+  assert.equal(result.request.coordinatorId, sessionApi.STAFF_IDS.primary);
+  assert.equal(result.request.backupId, sessionApi.STAFF_IDS.backup);
+  assert.equal(loaded.valid, true);
+  assert.equal(loaded.session.selectedId, result.request.id);
+  assert.equal(loaded.session.requests.length, 1);
+  assert.equal(loaded.session.notifications.length, 1);
+  assert.equal(loaded.session.notifications[0].deliveryState, "queued");
+  assert.equal(loaded.session.notifications[0].plan.channel, "in_app");
+});
+
+test("new requests keep the sequence and existing coordinator records", () => {
+  const storage = createStorage();
+  submit(storage);
+  const second = submit(storage, { now: "2026-12-28T20:31:00+05:45" });
+  const loaded = sessionApi.readSession(storage, bloodApi);
+
+  assert.equal(second.request.id, "BLD-0002");
+  assert.deepEqual(loaded.session.requests.map(item => item.id), ["BLD-0001", "BLD-0002"]);
+  assert.equal(loaded.session.notifications.length, 2);
+  assert.equal(loaded.session.selectedId, "BLD-0002");
+});
+
+test("intake refuses a request without an available slip or sample-only confirmation", () => {
+  const storage = createStorage();
+  assert.throws(() => submit(storage, { slipAvailable: false }), /request slip/);
+  assert.throws(() => submit(storage, { sampleOnly: false }), /sample information only/);
+  assert.equal(sessionApi.readSession(storage, bloodApi).session, null);
+});
+
+test("intake refuses requests when two coordinators are not marked on duty", () => {
+  const storage = createStorage();
+  const state = sessionApi.createEmptySession("2026-12-28T20:30:00+05:45");
+  state.primaryDuty = false;
+  assert.equal(sessionApi.writeSession(storage, state), true);
+  assert.throws(() => submit(storage), /Two on-duty coordinators required/);
+  assert.equal(sessionApi.readSession(storage, bloodApi).session.requests.length, 0);
+});
+
+test("intake does not claim success when tab storage is unavailable or invalid", () => {
+  const unavailable = { getItem() { throw new Error("blocked"); } };
+  assert.throws(() => submit(unavailable), /cannot retain the request/);
+
+  const invalid = createStorage();
+  invalid.setItem(sessionApi.SESSION_KEY, "{invalid");
+  assert.throws(() => submit(invalid), /saved blood workspace cannot be read/);
+});
+
+test("session validation rejects malformed request records", () => {
+  const malformed = sessionApi.createEmptySession("2026-12-28T20:30:00+05:45");
+  malformed.requests.push({ id: "BLD-0001", isSimulated: false, status: "submitted" });
+  assert.equal(sessionApi.validSession(malformed, bloodApi), false);
+});

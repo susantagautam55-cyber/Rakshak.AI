@@ -37,8 +37,8 @@ function listProviders(filters = {}) {
 }
 
 const medicineAvailability = [
-  { id: "demo-medicine-1", providerId: "demo-pharmacy-1", name: "Medicine Listing A", status: "available", isSimulated: true },
-  { id: "demo-medicine-2", providerId: "demo-pharmacy-1", name: "Medicine Listing B", status: "unavailable", isSimulated: true }
+  { id: "demo-medicine-1", providerId: "demo-pharmacy-1", name: "Sample Medicine A", status: "available", isSimulated: true },
+  { id: "demo-medicine-2", providerId: "demo-pharmacy-1", name: "Sample Medicine B", status: "unavailable", isSimulated: true }
 ];
 
 function getDirectorySummary(filters = {}) {

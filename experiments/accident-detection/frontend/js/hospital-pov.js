@@ -19,46 +19,46 @@
   if (!hospital || hospital.type !== "hospital") return;
 
   const hospitalId = hospital.id;
-  const coordinatorRecipientId = "demo-hospital-coordinator";
+  const coordinatorRecipientId = "STAFF-COORDINATOR-01";
   const slotDefinitions = [
     {
       hospitalId,
       service: "outpatient",
-      slot: "demo-slot-2026-12-29T09:00+05:45",
+      slot: "slot-2026-12-29T09:00+05:45",
       capacity: 2,
-      label: "Demo morning · 09:00 NPT"
+      label: "Morning appointment · 09:00 NPT"
     },
     {
       hospitalId,
       service: "outpatient",
-      slot: "demo-slot-2026-12-29T10:00+05:45",
+      slot: "slot-2026-12-29T10:00+05:45",
       capacity: 3,
-      label: "Demo late morning · 10:00 NPT"
+      label: "Late morning appointment · 10:00 NPT"
     }
   ];
 
   const requests = [
     visits.createVisitRequest({
-      id: "demo-visit-001",
+      id: "APT-001",
       hospitalId,
       service: "outpatient",
       slot: slotDefinitions[0].slot,
-      recipientId: "demo-patient-001"
+      recipientId: "PAT-001"
     }),
     visits.createVisitRequest({
-      id: "demo-visit-002",
+      id: "APT-002",
       hospitalId,
       service: "outpatient",
       slot: slotDefinitions[0].slot,
-      recipientId: "demo-patient-002"
+      recipientId: "PAT-002"
     }),
     visits.updateVisitRequest(
       visits.createVisitRequest({
-        id: "demo-visit-003",
+        id: "APT-003",
         hospitalId,
         service: "outpatient",
         slot: slotDefinitions[1].slot,
-        recipientId: "demo-patient-003"
+        recipientId: "PAT-003"
       }),
       "confirmed"
     )
@@ -79,8 +79,11 @@
   const slotById = slotId => slotDefinitions.find(item => item.slot === slotId);
   const slotLabel = slotId => {
     const definition = slotById(slotId);
-    return definition ? definition.label : "Unknown sample slot";
+    return definition ? definition.label : "Appointment time unavailable";
   };
+  const recipientLabel = recipientId => recipientId === coordinatorRecipientId
+    ? "Hospital coordination desk"
+    : "Patient reference " + recipientId;
   const consentByRecipient = recipientIds => {
     const consent = { [coordinatorRecipientId]: { in_app: true } };
     recipientIds.forEach(id => {
@@ -132,7 +135,7 @@
     list.replaceChildren();
 
     if (requests.length === 0) {
-      list.append(create("p", "empty", "No sample appointment requests."));
+      list.append(create("p", "empty", "No appointment requests have been received."));
       return;
     }
 
@@ -147,7 +150,7 @@
       const details = create("p", "appointment-details",
         hospital.name + " · " + request.service + " · " + slotLabel(request.slot));
       const patient = create("p", "appointment-reference",
-        "Synthetic patient reference: " + (request.recipientId || "not supplied"));
+        "Patient reference: " + (request.recipientId || "Not provided"));
       item.append(details, patient);
 
       const controls = create("div", "appointment-actions");
@@ -166,7 +169,7 @@
       }
       if (request.status === "requested" || request.status === "confirmed") {
         controls.append(makeActionButton("Coordinator cancel", "button button-secondary", () => coordinatorCancel(request.id)));
-        controls.append(makeActionButton("Patient cancel (simulation)", "button button-secondary", () => patientCancel(request.id)));
+        controls.append(makeActionButton("Record patient cancellation", "button button-secondary", () => patientCancel(request.id)));
       }
       if (controls.childNodes.length) item.append(controls);
       list.append(item);
@@ -198,14 +201,14 @@
     if (!list) return;
     list.replaceChildren();
     if (notificationRecords.length === 0) {
-      list.append(create("p", "empty", "No notification plans have been queued."));
+      list.append(create("p", "empty", "No notifications are waiting in the queue."));
       return;
     }
     notificationRecords.slice().reverse().forEach(record => {
       const item = create("li", "notification-plan");
       item.append(
         create("strong", "", record.plan.template),
-        create("span", "", record.plan.recipientId),
+        create("span", "", recipientLabel(record.plan.recipientId)),
         create("span", "", record.plan.channel),
         create("span", "notification-queued", "Queued · not sent")
       );
@@ -218,7 +221,7 @@
     if (!list) return;
     list.replaceChildren();
     if (actionHistory.length === 0) {
-      list.append(create("li", "empty", "No actions in this preview session."));
+      list.append(create("li", "empty", "No activity has been recorded in this session."));
       return;
     }
     actionHistory.forEach(entry => {
@@ -252,12 +255,12 @@
     const patientRef = byId("patient-reference").value.trim();
     const service = byId("appointment-service").value;
     const slot = byId("appointment-slot").value;
-    if (!/^demo-patient-[a-z0-9-]{1,24}$/i.test(patientRef)) {
-      setStatus("Use a fictional reference such as demo-patient-004. Real contact details are not accepted.");
+    if (!/^PAT-[A-Z0-9]{3,8}$/i.test(patientRef)) {
+      setStatus("Enter a patient reference in the format PAT-004. Do not enter a phone number or personal details.");
       return;
     }
     try {
-      const id = "demo-visit-" + String(nextVisitNumber++).padStart(3, "0");
+      const id = "APT-" + String(nextVisitNumber++).padStart(3, "0");
       const result = workflow.submitAppointmentRequest({
         id, hospitalId, service, slot, recipientId: patientRef,
         slotDefinitions, requests
@@ -271,9 +274,9 @@
       const queued = enqueue([alert]);
       requests.splice(0, requests.length, ...result.requests);
       render();
-      addAction("Patient request created: " + id + "; coordinator alert plans queued: " + queued.queued + ".");
+      addAction("Appointment request " + id + " received. Coordinator notifications queued: " + queued.queued + ".");
       byId("patient-reference").value = "";
-      setStatus("Request accepted into the sample queue. A coordinator alert is queued in the preview; no message was sent.");
+      setStatus("Your request has been added to the appointment queue. The coordinator notification is queued but has not been sent.");
     } catch (error) {
       setStatus(error.message);
     }
@@ -319,7 +322,7 @@
       requests.splice(0, requests.length, ...updatedRequests);
       render();
       addAction("Coordinator confirmed " + selectedIds.length + " appointment(s); patient update plans queued: " + queued.queued + ".");
-      setStatus("Selected appointments confirmed. Patient updates are queued in this preview only.");
+      setStatus("The selected appointments have been confirmed. Patient updates are queued but have not been sent.");
     } catch (error) {
       setStatus(error.message);
     }
@@ -337,7 +340,7 @@
       requests.splice(0, requests.length, ...result.requests);
       render();
       addAction("Coordinator cancelled " + requestId + "; patient update plans queued: " + queued.queued + ".");
-      setStatus("Appointment cancelled. Patient update is queued in this preview only.");
+      setStatus("The appointment has been cancelled. A patient update is queued but has not been sent.");
     } catch (error) {
       setStatus(error.message);
     }
@@ -359,7 +362,7 @@
       requests.splice(0, requests.length, ...result.requests);
       render();
       addAction("Patient cancellation simulated for " + requestId + "; coordinator alert plans queued: " + queued.queued + ".");
-      setStatus("Patient cancellation recorded in the preview. Coordinator alert is queued; no message was sent.");
+      setStatus("The patient cancellation has been recorded. A coordinator notification is queued but has not been sent.");
     } catch (error) {
       setStatus(error.message);
     }
@@ -377,7 +380,7 @@
       requests.splice(0, requests.length, ...result.requests);
       render();
       addAction("Coordinator completed " + requestId + "; patient update plans queued: " + queued.queued + ".");
-      setStatus("Appointment marked completed in the sample queue. Patient update is queued.");
+      setStatus("The appointment has been marked as completed. A patient update is queued but has not been sent.");
     } catch (error) {
       setStatus(error.message);
     }

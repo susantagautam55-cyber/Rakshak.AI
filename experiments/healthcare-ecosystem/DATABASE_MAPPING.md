@@ -1,69 +1,103 @@
 # Healthcare feature and database mapping
 
-Status: design proposal only. No database, accounts, persistent patient
-records or live provider integration are implemented. The current POV hub uses
-the empty in-memory shape in `care-hub-store.js`. Any future persistence
-requires roadmap approval, partner review, privacy and security design, and
-recorded retention and access rules.
+Status: design proposal only. No canonical healthcare database, account system or
+persistent patient records are implemented. This document records logical
+ownership for the proposed foundation; it does not define final tables, a
+clinical data model or permission to use real information.
+
+The source of truth for architectural decisions is the root
+[ARCHITECTURE.md](../../ARCHITECTURE.md), with milestone order in
+[ROADMAP.md](../../ROADMAP.md). If this mapping conflicts with either document,
+the architecture and roadmap take precedence.
 
 ## Architectural rule
 
-Use one shared PostgreSQL database with separate schemas and tables, not a
-separate database for each point of view. Each POV is a role-scoped view or
-query over shared records with explicit masking and consent checks. This
-keeps fictional identifiers consistent across patient, doctor, hospital,
-pharmacy, blood coordination and responder views while avoiding duplicate
-clinical-style records.
+Start with one PostgreSQL database for the first healthcare modular monolith.
+Use separate schemas, database roles and module-owned migrations for bounded
+domains. Patient, clinician, hospital, pharmacy and blood-service pages are
+authorised views over domain workflows; they do not each receive a separate
+database.
 
-Emergency Core remains isolated in its own schema. Healthcare records must
-never trigger emergency dispatch, change a review decision or expose live
-location or ambulance assignment data.
+The hosting model (managed service or self-hosted deployment), data location,
+backup service and operating owner remain undecided. Compare operational cost,
+security maintenance, recovery, availability and low-resource development
+before choosing a provider.
 
-## Feature mapping
+Emergency Core is not a schema in the healthcare database. It retains a
+separately owned database and service identity. Healthcare application roles
+must not have credentials or grants to Emergency Core storage. Local or CI
+infrastructure may be shared only with separate disposable databases, roles
+and credentials. Healthcare and Emergency Core event topics also use separate
+namespaces and service permissions. No healthcare workflow may create,
+approve or trigger an emergency dispatch action.
 
-| Feature or POV | Future tables | Purpose | Boundary |
-| --- | --- | --- | --- |
-| Provider directory | `healthcare.providers`, `healthcare.facilities`, `healthcare.provider_services` | Fictional provider and service listings | Reference data only; no real identities or live matching |
-| Pharmacy catalog | `healthcare.pharmacy_catalog` | Fictional medicine availability labels | No stock, prescription or dispensing claim |
-| Patient POV | `healthcare.consent_scopes`, `healthcare.care_requests`, `healthcare.request_events` | Appointment and refill request status, consent state and history | Synthetic identifiers only; no medical history or real patient records |
-| Doctor POV | `healthcare.care_requests`, `healthcare.request_events` plus consent-filtered summary views | Manual review queue and masked summaries | Must check consent before returning summaries; no automatic approval or alert |
-| Hospital POV | `healthcare.facilities`, `healthcare.provider_services`, aggregate views over `healthcare.care_requests` | Facility profile, service listings and request overview | Aggregate counts only; no unrestricted clinical details |
-| Pharmacy POV | `healthcare.pharmacy_catalog`, `healthcare.refill_requests`, `healthcare.request_events` | Refill queue and fictional availability updates | No fulfillment, billing or dispensing integration |
-| Blood coordination POV | `healthcare.blood_requests`, `healthcare.blood_request_events`, `healthcare.staff_roster`, `healthcare.notification_plans`, `healthcare.notification_attempts`, `healthcare.delivery_receipts` | Request queue, duty roster and simulated notification status | No real slips or patient details; delivery is not acknowledgment |
-| Notices board | `healthcare.notices`, `healthcare.notice_audiences`, `healthcare.notice_views` | Role-filtered announcements and important updates | Editorial placeholders only; not an emergency alert or broadcast service |
-| Responder preview | `healthcare.handoffs`, `healthcare.consent_scopes` plus masked read-only view | Simulated handoff and consent-limited emergency card | No dispatch, GPS, routing, assignment or live ambulance coordination |
-| Access and audit | `healthcare.audit_events`, `healthcare.access_events` | Record who viewed or changed a synthetic record | Append-only entries with minimal fields; no sensitive payloads in logs |
-| Emergency Core | Existing `emergency_core` incident history, review queue and outbox | Separate synthetic lifecycle and manual review | Separate schema and decision boundary; no healthcare-triggered dispatch |
+## Proposed logical schemas
 
-## Relationships
+| Schema | Candidate records | Ownership and boundary |
+| --- | --- | --- |
+| `platform` | Person references, external identity links, organisations, memberships, service identities and verification status | Links the OIDC issuer and subject to an application person. Do not store identity-provider passwords or treat email as a stable identity key. Membership and professional verification are separate from login. |
+| `directory` | Facilities, provider profiles, service listings and public contact references | Only reviewed provider information. A listing is not proof of current availability, professional status or stock. |
+| `care` | Patient-controlled request references and consent records needed for an approved workflow | Minimum metadata only. Not a general electronic medical record or unrestricted clinical history. |
+| `appointments` | Appointment requests, slot definitions, reservations and lifecycle events | One API owns slot capacity and reservation transactions. Capacity must be concurrency-safe. |
+| `blood` | Blood requests, coordination assignments, roster references and workflow transitions | The initial end-to-end workflow. No compatibility, stock, donor matching or hospital-slip verification claims. |
+| `pharmacy` | Approved catalogue entries and future refill-request metadata | A catalogue is not inventory; a request is not prescribing, dispensing or fulfilment. |
+| `audit` | Minimal access, denied-access, membership and workflow-change events | Append-only for ordinary application roles; access, retention, export, backup and tamper detection require separate controls. |
+| `integration` | Notification plans, provider attempts, delivery receipts, inbound callbacks and consumer inbox/deduplication state | Delivery is distinct from human acknowledgment. Do not put health details or documents in notification payloads. |
+| `outbox` | Versioned events committed atomically with domain changes | The publisher retries safely; consumers handle duplicate and conflicting events. |
 
-- `care_requests` reference a synthetic patient identifier, a provider or
-  facility identifier and request type.
-- `request_events` and `blood_request_events` reference their parent request
-  and record status changes without duplicating full patient details.
-- `consent_scopes` gate what the doctor, responder and other role views can
-  return.
-- `staff_roster` and notification records belong to the blood coordination
-  workflow and must not expose clinical details.
-- `notices` target roles or audiences, not individual clinical records.
-- `audit_events` reference an actor role and a minimal resource identifier.
+These are proposed schema boundaries, not a demand to create every schema in
+the first migration. Milestone 1 should create only the minimum structures
+required for identity references, organisations, memberships, audit and the
+first synthetic workflow.
 
-## Before any database implementation
+## Domain ownership
 
-- Confirm the milestone is approved in the roadmap and with faculty review.
-- Define synthetic identifier rules and reject real patient or staff data.
-- Define role permissions, consent checks and masking for every POV view.
-- Define retention, deletion, backup and incident response procedures.
-- Keep notification payloads free of clinical details and keep delivery
-  separate from acknowledgment.
-- Keep Emergency Core in its separate schema and preserve its decision
-  boundary.
-- Provide migration, adapter and rollback plans before replacing the empty
-  in-memory store.
+| Workflow or view | Owning schema | Notes |
+| --- | --- | --- |
+| Patient account and organisation membership | `platform` | A person can hold multiple approved memberships without duplicate person accounts. |
+| Provider and facility discovery | `directory` | Public directory information is separated from patient requests. |
+| Patient consent for a defined workflow | `care` | Consent is not a substitute for authentication or staff authorization. |
+| Blood request and coordinator queue | `blood` | Patient and coordinator views read the same persisted request and transition history. |
+| Hospital appointment workflow | `appointments` | Patient and hospital views use one service and one reservation record. |
+| Pharmacy catalogue or approved refill request | `pharmacy` | Build only after a licensed partner and permitted workflow are defined. |
+| Notification delivery tracking | `integration` | A provider receipt does not prove that a staff member read or accepted a request. |
+| Audit history | `audit` | Do not store passwords, tokens, medical notes or document contents in audit events. |
+| Asynchronous event publication | `outbox` | Write the event in the same transaction as the domain change. |
+| Emergency Core incident lifecycle | Separate Emergency Core database | Outside the healthcare database and inaccessible to healthcare runtime roles. |
+
+## Identity and relationship rules
+
+- Store the identity-provider issuer and subject as the external identity key.
+  Do not use a mutable email address as the primary account identifier.
+- Model a person, organisation, membership, professional verification and
+  service identity as different concepts.
+- A doctor may also use patient features through the same person account.
+- A patient relationship and its consent scope do not grant a clinician
+  unrestricted access to other requests or records.
+- Verify organisation membership before granting access to that organisation's
+  queues. A self-selected role in the browser is never proof.
+- Give each runtime module and worker only the database permissions needed for
+  its documented task. Migration credentials must not be used at runtime.
+- Use row-level security only as additional defence after application
+  permissions and connection-pool behavior have been tested.
+
+## Before implementation
+
+- Confirm the first synthetic workflow and its minimum required fields.
+- Review the permission matrix for patient ownership and organisation scope.
+- Define migration, rollback, backup and restoration procedures.
+- Define audit event fields and retention before storing any user information.
+- Keep notification payloads minimal and delivery separate from acknowledgment.
+- Keep hospital-slip upload out of the first backend milestone.
+- Keep Emergency Core in its separately owned data boundary.
+- Test transaction rollback, duplicate requests, concurrent workflow changes
+  and denied cross-user or cross-organisation access.
+- Use synthetic identities and fictional records only.
 
 ## Current implementation
 
-`care-hub-store.js` exposes empty collections matching the domains above. The
-POV hub and dedicated Hospital and Pharmacy pages render empty states only.
-No database driver, connection string, account system or browser storage is
-used.
+The current healthcare portal and domain modules remain preview code. The
+canonical modules use in-memory state; no database driver, connection string,
+server-side account system or canonical API is implemented. PR #129 proposes
+additional tab-scoped appointment and blood workflows, but remains open and
+unmerged. Browser state in those previews is not a durable data store.

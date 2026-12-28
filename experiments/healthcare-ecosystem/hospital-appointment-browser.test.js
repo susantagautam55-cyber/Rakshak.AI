@@ -104,8 +104,14 @@ function textOf(node) {
 }
 
 function loadBrowserModules() {
+  const entries = new Map();
   const context = vm.createContext({});
   context.globalThis = context;
+  context.sessionStorage = {
+    getItem(key) { return entries.has(key) ? entries.get(key) : null; },
+    setItem(key, value) { entries.set(key, String(value)); },
+    removeItem(key) { entries.delete(key); }
+  };
   scripts.forEach(file => {
     const source = fs.readFileSync(path.join(root, file), "utf8");
     vm.runInContext(source, context, { filename: file });

@@ -6,9 +6,10 @@ const { createVisitRequest, updateVisitRequest } = require("./hospital-visit-que
 const { getDeliverySummary } = require("./notification-queue");
 const {
   submitAppointmentRequest,
+  planAppointmentRequestAlert,
   confirmAppointmentBatch,
   cancelAppointmentRequest,
-  enqueueAppointmentUpdates,
+  enqueueAppointmentNotifications,
   getHospitalCoordinatorSummary
 } = require("./hospital-appointment-workflow");
 
@@ -18,7 +19,8 @@ const at = "2026-01-01T09:00:00.000Z";
 const consent = {
   "demo-patient-a": { in_app: true, push: true },
   "demo-patient-b": { in_app: true, push: true },
-  "demo-patient-c": { in_app: true, push: true }
+  "demo-patient-c": { in_app: true, push: true },
+  "demo-hospital-coordinator": { in_app: true, push: true }
 };
 const request = (id, recipientId) => createVisitRequest({
   id, hospitalId, service: slot.service, slot: slot.slot, recipientId
@@ -32,6 +34,16 @@ test("accepts requests only for offered slots with remaining intake capacity", (
   assert.equal(first.request.status, "requested");
   assert.equal(first.capacity.pending, 1);
   assert.equal(first.capacity.requestable, 1);
+  const alert = planAppointmentRequestAlert(first.request, {
+    coordinatorRecipientId: "demo-hospital-coordinator",
+    createdAt: at,
+    channels: ["push"],
+    consentByRecipient: consent
+  });
+  assert.equal(alert.message.type, "appointment.requested");
+  assert.equal(alert.plans[0].recipientId, "demo-hospital-coordinator");
+  const queuedAlert = enqueueAppointmentNotifications([], [alert]);
+  assert.equal(queuedAlert.queued, 1);
 
   const second = submitAppointmentRequest({
     id: "visit-b", hospitalId, service: slot.service, slot: slot.slot,
@@ -67,14 +79,14 @@ test("confirms a batch, plans patient updates and queues them idempotently", () 
   assert.equal(result.action.type, "appointment.batch_confirmed");
   assert.equal(result.action.actorRole, "coordinator");
 
-  const queued = enqueueAppointmentUpdates([], result.notifications);
+  const queued = enqueueAppointmentNotifications([], result.notifications);
   assert.equal(queued.queued, 4);
   assert.equal(queued.duplicates, 0);
   assert.deepEqual(getDeliverySummary(queued.records), {
     queued: 4, sent: 0, delivered: 0, failed: 0, cancelled: 0
   });
 
-  const replay = enqueueAppointmentUpdates(queued.records, result.notifications);
+  const replay = enqueueAppointmentNotifications(queued.records, result.notifications);
   assert.equal(replay.queued, 0);
   assert.equal(replay.duplicates, 4);
   assert.equal(replay.records.length, 4);
@@ -91,7 +103,7 @@ test("cancels a pending or confirmed visit and plans a status notification", () 
   assert.equal(result.notification.message.type, "appointment.cancelled");
   assert.equal(result.notification.plans[0].recipientId, "demo-patient-a");
   assert.equal(result.notification.plans[0].template, "appointment.cancelled");
-  const queued = enqueueAppointmentUpdates([], [result.notification]);
+  const queued = enqueueAppointmentNotifications([], [result.notification]);
   assert.equal(queued.queued, 1);
   assert.equal(getDeliverySummary(queued.records).queued, 1);
   assert.equal(result.action.type, "appointment.cancelled");

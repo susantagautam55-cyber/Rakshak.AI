@@ -1,0 +1,524 @@
+# Rakshak system architecture
+
+Status: proposed target architecture for review. This document is a design proposal, not an implementation, safety case, compliance claim or approval to use real patient information. The current application remains a synthetic, non-production project.
+
+Last reviewed: 28 December 2026.
+
+## 1. Purpose and design direction
+
+Rakshak is intended to connect people with healthcare and emergency-support organisations, with an initial focus on practical coordination in places where connectivity and institutional resources may be limited. The project has explored vehicle-impact review, Emergency Core event handling and healthcare workflows. Those experiments are not yet one integrated service.
+
+The next engineering milestone should establish a shared application foundation before more user-facing workflows are added. The target is a secure, maintainable system that can be extended gradually without pretending that a prototype is ready for clinical or emergency use.
+
+The central recommendation is:
+
+- Build one backend as a modular monolith first.
+- Use PostgreSQL as the authoritative store for application records, with separate schemas and access boundaries for business domains.
+- Keep Kafka as the asynchronous event backbone for work that should happen after a database transaction.
+- Use an established OpenID Connect identity provider instead of writing a new authentication server.
+- Enforce permissions on the server for every protected operation.
+- Keep Emergency Core isolated from healthcare workflows and preserve human review. Healthcare activity must never directly create an emergency dispatch action.
+- Complete one end-to-end workflow, initially blood-request coordination, before expanding every portal.
+- Use synthetic data until the required partner, privacy, security, operational and institutional reviews have been completed.
+
+This is intentionally not a microservices-first design. A modular monolith provides clear code and data ownership while keeping deployment and operations manageable for a small development team. Separate services or physically separate databases can be introduced later when a real isolation, scaling, ownership or availability need justifies the added operational cost.
+
+## 2. Current repository baseline
+
+The following describes the repository at the time this proposal was prepared. It is important to distinguish implemented experiments from the target architecture.
+
+| Area | Current state | Architectural consequence |
+| --- | --- | --- |
+| Public website | Static site published through GitHub Pages | It is a public concept site, not a protected application or API host. |
+| Healthcare portal | Browser-based previews and synthetic modules | It does not have a canonical server-side source of truth. |
+| Patient blood intake | Uses tab-scoped browser session storage | It is not shared across tabs, devices or users and does not prove request ownership. |
+| Appointment previews | More than one preview/service path exists | These paths must not become separate authoritative appointment stores. |
+| Healthcare identity | No canonical authentication or authorization service | Synthetic role labels and recipient IDs are not proof of identity. |
+| Healthcare persistence | No canonical application database | The current healthcare workflows are not durable. |
+| Notification planning | Local simulated plans and tracking | No real staff member is contacted; a planned or delivered message is not an acknowledgment. |
+| Emergency Core | Separate Kafka experiment with PostgreSQL storage components | The worker, storage adapters and consumers are not yet one production-ready system. |
+| Accident analysis API | Local Node/Express simulation backend | It has no healthcare authentication or authorization and must not simply become the healthcare API. |
+| Legacy healthcare demo | Older Express and SQLite application | It is a frozen reference, not the target system. |
+
+The existing unit and CI tests are useful evidence that specific synthetic code paths behave as expected. They do not prove that identity, privacy, concurrency, integration, failure recovery or real-world safety requirements have been met.
+
+### Existing documents that need alignment after this proposal is accepted
+
+- ROADMAP.md currently says accounts and a healthcare database should not be the next milestone. This proposal recommends the opposite for synthetic foundation work. That roadmap statement must be deliberately reviewed and either replaced or retained before implementation begins.
+- experiments/healthcare-ecosystem/DATABASE_MAPPING.md describes a shared PostgreSQL database with domain schemas. This remains a useful starting point, but this document adds ownership, authorization, migration and operational requirements.
+- experiments/healthcare-ecosystem/NOTIFICATION_ADAPTER_DESIGN.md is a useful notification design note. Its consent, idempotency, callback and manual-fallback requirements remain relevant.
+- experiments/emergency-core/README.md and experiments/emergency-core/storage/README.md describe important limitations in the current Kafka and PostgreSQL experiments. Those limitations remain open until separately tested and reviewed.
+- SECURITY.md and SAFETY_CONTRACT.md remain project guardrails. This proposal does not weaken or replace them.
+
+## 3. Target system overview
+
+The public concept site and the authenticated application should be separate deployments. The browser talks only to the application API. The browser must never connect directly to PostgreSQL or Kafka.
+
+~~~mermaid
+flowchart TB
+  People[Patients and authorised staff] --> Browser[Browser application]
+  Public[Public information site] --> Static[Static website hosting]
+  Browser -->|HTTPS| Edge[Reverse proxy and TLS]
+  Edge --> API[Backend API modular monolith]
+  API <-->|OIDC login and identity| Identity[OpenID Connect provider]
+  API --> Domains[Domain modules and policy checks]
+  Domains --> PG[(PostgreSQL)]
+  Domains -->|Same transaction writes event| Outbox[(Transactional outbox)]
+  Outbox --> Publisher[Outbox publisher]
+  Publisher --> Kafka[(Kafka)]
+  Kafka --> Workers[Background workers]
+  Workers --> Adapters[Approved integration adapters]
+  Adapters --> Notify[SMS / push / voice providers]
+  API --> Audit[(Append-only audit records)]
+  Emergency[Emergency Core boundary] --> EDB[(Isolated Emergency Core storage)]
+  Emergency --> EKafka[(Restricted Emergency Core topics)]
+~~~
+
+The diagram is logical rather than a deployment prescription. It does not mean every component must be hosted separately on day one. The important boundaries are that the browser has no direct database or broker access, business records are committed before asynchronous work is published, and Emergency Core has a distinct trust boundary.
+
+### 3.1 Browser and frontend
+
+- Keep the user interface browser-independent. Support modern standards-based browsers rather than embedding Chromium inside the product.
+- Do not create an Electron or embedded-browser application unless a later operational requirement justifies a desktop application.
+- A Progressive Web App may be considered for an installable shell and limited offline public content. It is not permission to cache patient records or staff queues in a browser.
+- Keep public informational pages separate from authenticated patient and staff application routes.
+- Treat every value sent by the browser as untrusted, including hidden form fields, role labels, record IDs and status values.
+- The frontend may hide actions that a user cannot perform for usability, but the server must enforce the actual permission.
+- Never place service credentials, database credentials, private API keys or privileged tokens in frontend code.
+
+GitHub Pages can continue hosting public static content. It must not be treated as the trusted host for a private backend, protected health records or secrets.
+
+### 3.2 Backend application
+
+Start with a Node.js LTS backend organised as a modular monolith. The existing repository uses Node.js and Express, so a dedicated backend can reuse familiar technologies after a focused security and dependency review. The local accident-analysis server is not automatically the healthcare API.
+
+Suggested domain modules:
+
+- Identity integration and account lifecycle.
+- Organisation directory and staff membership.
+- Patient profile references and consent.
+- Provider and facility directory.
+- Blood-request coordination.
+- Appointment coordination.
+- Pharmacy catalogue and, only after partner review, refill workflows.
+- Clinical review workflows, only within an approved use case.
+- Notification planning and delivery adapters.
+- Audit and operational administration.
+- Emergency Core integration boundary, initially read-only or disabled.
+
+Each module owns its validation, commands, queries, permissions and data access. Modules communicate through documented application interfaces and versioned domain events, not by modifying another module's tables directly.
+
+Do not split these modules into separate network services just because they have separate pages or user roles. A later split requires a written reason, owner, deployment plan, failure model and data contract.
+
+## 4. Identity, authentication and authorization
+
+Authentication answers who signed in. Authorization answers what that identity may do to a particular resource. Identity proofing answers how an organisation has verified that a person is who they claim to be. These are different controls and must not be confused.
+
+### 4.1 Identity provider and application sessions
+
+- Use an established OpenID Connect provider. Prefer a self-hostable or otherwise replaceable implementation if open-source ownership and deployment control are important.
+- Do not write a custom OAuth or OpenID Connect server.
+- Use the Authorization Code flow with PKCE where applicable. Prefer a backend-for-frontend session pattern: the backend handles the identity exchange and the browser receives only an opaque session cookie.
+- Cookies must be Secure, HttpOnly and appropriately SameSite. State-changing cookie-authenticated requests need CSRF protection.
+- Do not store session identifiers, refresh tokens or long-lived access tokens in localStorage or sessionStorage.
+- Support session expiry, revocation, logout, account disablement and credential recovery.
+- Require stronger authentication, such as multi-factor authentication, for staff and administrators with access to sensitive queues or account management.
+- Keep identity provider credentials and signing keys outside source control. Define key rotation and incident response before a live deployment.
+
+The exact identity provider is deliberately undecided. Compare operational cost, supported standards, account recovery, MFA, backups, accessibility, data location, maintenance burden and hardware requirements before selection. Open-source software has no licence fee in some cases, but hosting, maintenance and security response still cost time and money.
+
+### 4.2 Person, organisation and membership model
+
+A person may have more than one relationship with Rakshak. For example, a doctor may also use the patient features. Do not create unrelated duplicate user accounts just because the same person has different roles.
+
+Use separate concepts:
+
+- Person account: the authenticated human identity.
+- Organisation: a hospital, blood service, pharmacy or other approved provider.
+- Membership: the relationship between a person and an organisation, including its status and granted permissions.
+- Professional credential: a separately verified claim or registration relevant to a professional role.
+- Patient relationship: the relationship between a person and their own requests or records.
+- Service identity: a non-human identity used by a backend worker or integration.
+
+A successful login does not make someone a doctor, pharmacist, hospital employee or blood-service coordinator. Organisation membership and professional status must be reviewed and verified through a documented process before privileged access is granted. Do not collect national identity documents or professional documents unless a specific approved need, lawful basis, handling process and retention rule have been established.
+
+### 4.3 Authorization model
+
+Use role-based permissions combined with resource relationships and contextual checks. A role alone is not enough.
+
+Examples:
+
+| Actor | Allowed scope example | Must not imply |
+| --- | --- | --- |
+| Patient | Create and view their own requests; manage their own consent | Access to another patient's requests |
+| Blood coordinator | View and update blood requests assigned to their approved organisation | Access to every patient's health record |
+| Hospital coordinator | Manage appointments for their hospital | Authority to act for another hospital |
+| Clinician | View only the records and queues authorised for their clinical relationship and purpose | Unrestricted access because the account is a clinician |
+| Pharmacy staff | Manage approved pharmacy catalogue and authorised refill workflow | Prescribing authority or access to unrelated medical history |
+| Organisation administrator | Manage memberships and settings for their own organisation | Platform-wide access |
+| Platform operator | Limited operational administration under explicit, audited permissions | Automatic access to clinical content |
+| Background worker | Perform only its documented service task | Human login or broad database access |
+
+Required rules:
+
+1. Deny by default.
+2. Check authorization on every API request and every resource access.
+3. Scope organisation-owned records to the active, verified organisation membership.
+4. Check patient ownership and consent independently from staff membership.
+5. Validate the permitted action and permitted fields, not only the record ID.
+6. Treat role changes, membership suspension and consent revocation as security-sensitive events.
+7. Do not trust a user ID, organisation ID, role or permission supplied in a request body.
+8. Keep service accounts separate from human accounts and grant each the minimum permissions required.
+
+Patient consent is not a replacement for staff authorization, and staff authorization is not a replacement for patient consent. Both may be required. Any exceptional or emergency access path must be a separately approved feature with a defined purpose, reason, time limit, audit trail and review process. Do not add a generic "break glass" control without that design.
+
+## 5. Data and persistence architecture
+
+### 5.1 PostgreSQL as the application source of truth
+
+Use PostgreSQL for durable application records. Start with one managed PostgreSQL cluster for the first integrated application, with separate schemas and database permissions for bounded domains. The UI role or page does not determine the database boundary.
+
+Proposed logical schemas:
+
+| Schema | Ownership |
+| --- | --- |
+| platform | Organisations, memberships, service configuration and shared identifiers |
+| directory | Approved facilities, providers and public service listings |
+| care | Patient-controlled request references and approved care workflow metadata |
+| appointments | Appointment requests, slot definitions, reservations and lifecycle events |
+| blood | Blood requests, coordination state, organisation roster references and workflow events |
+| pharmacy | Approved catalogue and future refill workflow metadata |
+| audit | Append-only access and change events |
+| integration | Inbound/outbound integration state and delivery receipts |
+| outbox | Events committed with domain changes |
+| emergency_core | Separate Emergency Core data boundary; no healthcare-controlled dispatch writes |
+
+This is a logical starting point, not a final clinical data model. Table design and retention must follow the selected use case and partner review.
+
+A shared PostgreSQL cluster is not a reason to give every module unrestricted access. Use separate database roles, schema grants, parameterised queries, migrations and clear data ownership. The application should not use the schema-owner or migration account at runtime. Consider PostgreSQL row-level security as an additional control only after its policies, connection-pool behaviour and tests are understood. It does not replace application authorization.
+
+Separate physical databases or clusters may be justified later for Emergency Core, highly sensitive data, independent operators, availability or jurisdictional requirements. Do not create one database per point-of-view page.
+
+### 5.2 Record lifecycle and audit history
+
+For important workflows, store the current state and a durable history of permitted transitions. Do not rely on browser memory or an editable text field as the audit record.
+
+An audit event should capture only what is necessary to explain an action, such as:
+
+- Event identifier and UTC timestamp.
+- Actor or service identity.
+- Organisation context, where applicable.
+- Action and affected resource reference.
+- Outcome, such as allowed or denied.
+- Reason code or approved justification, where required.
+- Correlation identifier for tracing the request.
+
+Do not copy passwords, session tokens, access tokens, full medical notes, document contents or unnecessary personal information into logs. Restrict audit read access. Make application audit records append-only for normal application roles; define retention, export, tamper detection, backup and review procedures before relying on them for accountability.
+
+### 5.3 Data minimisation and document storage
+
+The first integrated workflow should collect the minimum fields needed to coordinate a request. Do not start by creating a broad electronic medical record.
+
+Do not add hospital-slip photo uploads in the first backend milestone. If a later approved workflow genuinely requires documents, use a private object store with opaque object keys, encryption, strict per-record authorization, short-lived download links, file size and type validation, malware scanning or quarantine, access logging, retention and deletion controls. Store document metadata and access policy in PostgreSQL; do not make files public or place them in notification messages.
+
+Define data categories, purposes, retention periods, deletion rules, backup retention and export procedures before any real patient data is accepted.
+
+## 6. API and workflow boundaries
+
+Expose a versioned HTTPS API, initially REST with an OpenAPI description. Use explicit request and response schemas, consistent error responses, pagination, UTC timestamps and documented state transitions.
+
+- Begin with /api/v1.
+- Validate all request bodies, path parameters, query filters and headers at the server boundary.
+- Reject unknown fields on security-sensitive commands.
+- Return only fields the caller is allowed to see.
+- Use database transactions for changes that must be atomic.
+- Use idempotency keys for retryable create or command requests.
+- Do not expose internal database models directly as public API responses.
+- Keep public directory information separate from patient and staff data.
+- Generate API documentation from reviewed contracts and test the contracts in CI.
+
+### 6.1 One authoritative workflow per domain
+
+Every workflow must have one authoritative service and record store.
+
+For appointments, one API owns request creation, slot validation, reservation, confirmation, cancellation and completion. The patient and hospital views are different authorised views of that same workflow. Capacity changes must use database transactions and concurrency controls so two requests cannot reserve the same remaining place.
+
+For blood coordination, one API owns request creation, organisation routing, coordinator ownership, acknowledgment, handover, cancellation and closure. Patient and coordinator views query that same record. A patient-visible status is derived from persisted workflow state, not copied into a second queue.
+
+For pharmacies and clinical features, implement only the catalogue or request scope that has been agreed with the relevant licensed organisation. A catalogue label is not proof of stock; an approved refill request is not proof that a medicine was dispensed.
+
+## 7. Kafka and asynchronous processing
+
+Keep Kafka for asynchronous domain events and background work. It is not the primary database and should not be inserted into every synchronous page interaction.
+
+The required pattern is:
+
+1. The API validates the request and authorizes the actor.
+2. The API commits the domain change and an outbox event in the same PostgreSQL transaction.
+3. A publisher reads pending outbox rows and publishes the event to Kafka.
+4. A consumer processes the event and records an idempotency/inbox result with its own database changes.
+5. The consumer acknowledges or commits its offset only after its durable work succeeds.
+6. Retry, duplicate delivery, poison messages and manual replay are visible and bounded.
+
+Assume at-least-once delivery. Do not claim that Kafka makes the entire application exactly-once. A send may succeed while the acknowledgement is lost, and consumers may see duplicates. Use stable event IDs, idempotent consumers, conflict detection and transactional storage for business effects.
+
+### 7.1 Event envelope
+
+Every event should use a documented, versioned envelope containing the minimum required metadata:
+
+- event_id
+- event_type
+- schema_version
+- occurred_at in UTC
+- producer and domain
+- aggregate_id
+- organisation context where needed
+- correlation_id and causation_id
+- actor reference where required
+- small, purpose-limited payload
+
+Do not put full patient profiles, document contents, access tokens or unnecessary clinical details into Kafka. Prefer opaque references that an authorised service can resolve through its API. Define topic ownership, partitions, retention, access permissions, schema compatibility and replay rules.
+
+### 7.2 Failure handling
+
+Before a live integration is considered, design and test:
+
+- bounded retries with backoff and jitter;
+- durable deduplication and conflicting-event detection;
+- dead-letter or quarantine handling with operator visibility;
+- replay with permission, audit and idempotency protection;
+- consumer restart and rebalance recovery;
+- publisher restart and lost-acknowledgment handling;
+- broker and database outage recovery;
+- queue age and consumer-lag monitoring;
+- schema compatibility and poison-message procedures.
+
+A failed or delayed message must not silently become a successful notification or workflow acknowledgment.
+
+## 8. Notifications and external integrations
+
+Keep notification planning separate from delivery. The API records that a notification is required; a worker checks consent and current recipient routing immediately before sending; a provider adapter sends it; a validated callback or polling process records the provider result.
+
+Delivery states must distinguish at least queued, attempted, provider-accepted, delivered, failed and unknown. A provider receipt is not proof that a person read or acknowledged the message. Only an explicit authorised action by a coordinator can acknowledge ownership.
+
+Do not activate SMS, push, voice calls or automated escalation until a partner has approved recipients, consent, message content, channel order, delivery definitions, retry limits, on-call roster, escalation timings and manual fallback. The currently discussed four-minute backup escalation is a proposed operating rule, not a value to hard-code before the organisation confirms it.
+
+Notifications should contain minimal information. Do not put diagnoses, blood-slip images or detailed health records into SMS, push previews or voice messages. A notification should direct an authorised user to sign in to view permitted details.
+
+## 9. Low-connectivity behaviour
+
+Low-connectivity support must be designed around safe recovery, not simply adding browser storage.
+
+Initial requirements:
+
+- Public information pages should remain lightweight and cacheable.
+- Authenticated API operations should show clear pending, confirmed, failed and unknown states.
+- Retried create commands must reuse an idempotency key so the same request is not accidentally duplicated.
+- The interface must distinguish a locally prepared request from a server-confirmed request.
+- Do not show success until the server has confirmed the durable operation.
+- Provide a documented manual contact path when the service or network is unavailable.
+- Do not cache private patient queues or documents in a service worker by default.
+- Do not store sensitive offline drafts in browser storage until the threat model, encryption, expiry, logout behaviour and shared-device risks have been reviewed.
+
+A future offline mode may require encrypted local storage, explicit data expiry, device controls, conflict resolution, revocation handling and careful shared-device behaviour. Browser storage can be cleared, copied or exposed by a compromised device; it is not a substitute for server persistence.
+
+## 10. Security engineering requirements
+
+Use OWASP ASVS 5.0.0 as the initial application-security verification checklist and maintain a threat model that is updated when new data types, roles, integrations or workflows are introduced. ASVS is a verification framework, not a certificate or proof of safety.
+
+Baseline controls:
+
+- HTTPS everywhere and secure transport between trusted services.
+- Secure cookies, CSRF protection, session rotation and revocation.
+- Server-side authentication and authorization on every protected operation.
+- Organisation and resource isolation tests, including attempts to access another organisation's records.
+- Output encoding, restrictive Content Security Policy and safe DOM handling.
+- Input validation, parameterised database access and bounded request sizes.
+- Rate limits and abuse controls for login, recovery and sensitive operations.
+- Strict CORS allowlists; CORS is not authentication.
+- Safe file-upload design if uploads are later approved.
+- Secrets management and key rotation.
+- Dependency review, lockfiles, software bill of materials and vulnerability response.
+- Least-privilege service accounts for the application, migrations, Kafka producers/consumers and integrations.
+- Security logs for sign-in, privilege changes, denied access, data export and sensitive record actions.
+- Tested backup restoration and an incident-response process.
+
+Threat-model at least: account takeover, patient-to-patient data exposure, cross-organisation access, staff privilege abuse, malicious insiders, session theft, browser compromise, injection, notification spoofing, replay and duplicate events, compromised integration credentials, database backup exposure, Kafka topic exposure, denial of service and accidental disclosure through logs.
+
+Security testing should include positive and negative permission tests. A successful login test is not sufficient. The target is to make every permission boundary demonstrable in automated tests.
+
+## 11. Privacy, interoperability and jurisdiction
+
+The first real-world service area is expected to be Nepal, so applicable Nepalese laws, health-sector rules, partner policies and data-location constraints must be identified before real records are collected. Do not assume that a United States framework automatically governs a Nepal service. Conversely, do not ignore institutional requirements that may apply to university research conducted in another jurisdiction.
+
+NIST SP 800-63-4 can be used as a useful identity and authentication reference, but it is a United States government publication, not a statement that its requirements are Nepalese law. The responsible institution and qualified local advisers must determine applicable requirements.
+
+Keep the internal domain model independent of any one healthcare exchange standard. If a hospital or government partner requires interoperability, add a reviewed adapter using the appropriate HL7 FHIR resources and version agreed with that partner. Do not claim FHIR compliance merely because fields resemble FHIR concepts.
+
+Before any pilot, document:
+- the responsible organisation and data controller/operator roles;
+- purpose and lawful basis for each data category;
+- consent and withdrawal handling where applicable;
+- data access, correction, export and deletion processes;
+- retention and backup deletion periods;
+- cross-border processing and hosting considerations;
+- incident notification and support responsibilities;
+- partner agreements and the operating fallback.
+
+For university research involving people or their identifiable data, obtain the institution's required human-subjects or ethics determination before collection. Do not treat IRB as a universal global law or as a substitute for local healthcare obligations.
+
+## 12. Deployment and operations
+
+Separate environments and credentials for local development, CI, synthetic staging and any future approved production environment.
+
+Target deployment boundaries:
+
+- Static public website: public hosting, no secrets or private data.
+- Authenticated frontend: served from the approved application origin.
+- API: private application network behind a reverse proxy.
+- Identity provider: separately configured, protected and backed up.
+- PostgreSQL: private network, encrypted backups, restricted database roles.
+- Kafka: private network, authenticated clients and topic-level permissions.
+- Workers and notification adapters: separate service identities and limited outbound network access.
+- Monitoring: health, queue age, consumer lag, failed jobs, database health and security events.
+
+Do not expose database or Kafka ports to the public internet. Define service health checks, structured logs, request correlation IDs, metrics, alert ownership and support procedures. Logs and metrics must not contain sensitive patient content.
+
+Before any non-synthetic use, define recovery objectives with the organisation, test backup restoration, document operational ownership, patching, certificate renewal, secret rotation, incident response and service shutdown. Do not invent availability promises before operating capacity and infrastructure have been measured.
+
+Open-source components are preferred where they fit, but "free software" does not mean free hosting, backups, connectivity, support, audits or maintenance. Keep a lightweight local development profile so the project remains testable on modest hardware. CI can run disposable PostgreSQL and Kafka services for integration testing without requiring every developer to keep the full stack running continuously.
+
+## 13. Testing and acceptance gates
+
+CI should gradually add the following test layers:
+
+| Test layer | Required evidence |
+| --- | --- |
+| Unit | Domain rules, state transitions, validation, consent and permission policy |
+| API integration | Real HTTP requests against a disposable PostgreSQL database |
+| Authorization matrix | Allowed and denied cases for every actor, organisation and resource relationship |
+| Concurrency | Two users competing for the same appointment capacity or request transition |
+| Event integration | Outbox publishing, duplicate delivery, consumer restart, lost acknowledgment and replay |
+| Security | Dependency checks, static analysis, secret scanning and targeted dynamic testing |
+| Resilience | Database, broker, identity provider and notification-provider outages |
+| Accessibility and usability | Keyboard navigation, readable error states, low-bandwidth testing and shared-device review |
+| Operational recovery | Backup restore, account revocation, incident handling and service shutdown |
+
+A passing CI workflow proves only the behaviours covered by those tests. It is not a security certification, clinical validation, legal approval or pilot authorisation.
+
+## 14. Proposed implementation sequence
+
+The architecture should be implemented in controlled milestones with explicit exit criteria.
+
+### Milestone 0 — Architecture and repository alignment
+
+- Review and accept or revise this document.
+- Resolve the conflict with ROADMAP.md.
+- Select the first deployment and operational assumptions.
+- Confirm domain ownership, account model, data categories and permission matrix.
+- Decide which prototype workflows remain useful and which are to be retired.
+- Keep PR #129 and other open feature work unmerged until its role in the consolidated architecture is reviewed.
+
+Exit: one agreed architecture baseline, one revised roadmap, and no conflicting description of the canonical healthcare workflow.
+
+### Milestone 1 — Backend and database foundation
+
+- Create a dedicated healthcare/platform backend rather than adding healthcare routes to the accident-analysis experiment.
+- Add environment configuration, health checks, structured logging, migrations and API contracts.
+- Stand up disposable PostgreSQL for local and CI tests.
+- Create initial schemas, runtime database roles and migration tooling.
+- Add an outbox table and an initial event envelope, even if no external delivery is enabled.
+- Add automated tests for configuration, migrations, transaction rollback and denied-by-default API behaviour.
+
+Exit: a synthetic request can be created and read through the API, committed to PostgreSQL, and accompanied by an outbox record. The browser does not access the database directly.
+
+### Milestone 2 — Identity and organisation access
+
+- Select and configure an OIDC provider.
+- Implement server-side sessions and logout/revocation.
+- Add person, organisation, membership and service-identity references.
+- Implement permission checks and organisation scoping.
+- Add synthetic test accounts for patient, coordinator, hospital administrator and platform operator.
+- Test cross-user and cross-organisation denial, suspended memberships, revoked sessions and privileged account controls.
+
+Exit: every protected API route has an automated authorization test. No frontend role flag can grant access.
+
+### Milestone 3 — One complete blood-coordination workflow
+
+- Connect patient intake and coordinator workspace to the same API and PostgreSQL records.
+- Implement request lifecycle, ownership, acknowledgment, handover, cancellation and history.
+- Make updates visible across separate devices and sessions through server reads.
+- Keep the existing no-photo/minimal-data rule unless a reviewed requirement changes it.
+- Keep manual fallback visible and test stale or lost network responses.
+
+Exit: a synthetic request can be submitted by one test account, viewed and handled by a separately authenticated coordinator account, and its durable history can be independently inspected. No real messages are sent.
+
+### Milestone 4 — Reliable asynchronous events
+
+- Connect the transactional outbox publisher to Kafka.
+- Add idempotent consumers, bounded retry and dead-letter handling.
+- Add operational monitoring and failure recovery tests.
+- Implement notification adapters only in a test environment until partner and privacy approval.
+
+Exit: duplicate publication, consumer restart, delayed processing and provider failure do not create contradictory workflow state or false acknowledgment.
+
+### Milestone 5 — Expand other healthcare domains
+
+- Bring appointments onto the same API and persistence model.
+- Add provider directory management and organisation verification.
+- Add pharmacy and clinician features only with defined partner roles, permitted data and workflow boundaries.
+- Retire or clearly archive duplicate preview stores after migration tests.
+
+Exit: each domain has one authoritative service and store, documented APIs, permissions and lifecycle tests.
+
+### Milestone 6 — Independent readiness review
+
+- Complete threat-model review and the selected OWASP ASVS verification scope.
+- Review privacy, jurisdiction, partner procedures and operational responsibilities.
+- Test low-connectivity behaviour, recovery, backups, access revocation and support.
+- Obtain necessary legal, institutional, partner and safety approvals.
+- Run a limited, supervised pilot only after all gates are met.
+
+Exit: documented approval from the organisations responsible for the service. A developer decision or passing CI alone cannot satisfy this gate.
+
+## 15. Decisions intentionally left open
+
+These require evidence or partner input rather than guesses:
+
+1. Which OIDC provider best fits the team's hosting, operating and resource constraints?
+2. Where will the first trusted application environment be hosted, who operates it, and where may data be stored?
+3. Which hospital and blood-service organisation will own the first live workflow and its support process?
+4. What exact fields are necessary for the first blood request, and which organisation verifies the request slip?
+5. What is the approved staff membership and professional verification process?
+6. Which communication channels are accepted by the partner, and what are the real escalation and fallback procedures?
+7. What retention, deletion, backup and incident-notification periods apply?
+8. Which local legal and health-sector requirements apply to the actual operator and data flows?
+9. Which interoperability standard and version, if any, do partner systems require?
+10. What availability, recovery and support commitments can the team realistically operate?
+
+Do not resolve these questions by silently hard-coding assumptions into the application.
+
+## 16. Reference standards and technical documentation
+
+These are engineering references to assess and apply where appropriate. They are not claims of certification or automatic legal applicability.
+
+- [OWASP Application Security Verification Standard (ASVS)](https://asvs.owasp.org/) — use stable version 5.0.0 as the initial security verification baseline; check the official project for later stable releases.
+- [NIST SP 800-63-4 Digital Identity Guidelines](https://csrc.nist.gov/pubs/sp/800/63/4/final) — identity proofing, authentication and federation reference. It is not automatically binding outside its intended jurisdiction.
+- [OpenID Connect specifications](https://openid.net/developers/how-connect-works/) — standard identity layer for authentication and federation.
+- [PostgreSQL row security policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) — optional database-level defence in depth; policies must be tested with the actual runtime roles.
+- [Apache Kafka design and delivery semantics](https://kafka.apache.org/design/) — understand producer, consumer and delivery guarantees before claiming end-to-end exactly-once processing.
+- [HL7 FHIR](https://www.hl7.org/fhir/) — consider only where partner interoperability requirements are defined.
+
+## 17. Current status and non-authorisation
+
+This proposal does not add login, create a database, connect Kafka to healthcare, activate notifications, upload patient documents or change Emergency Core dispatch behaviour.
+
+Until the implementation and review gates are completed:
+
+- use synthetic data only;
+- do not collect or upload real patient or staff information;
+- do not treat a preview, queue, booking or notification plan as a real service;
+- do not connect the prototype to hospital, pharmacy, blood-service or emergency operations;
+- do not claim regulatory compliance, clinical validation or production security.
+
+The intended next step after review is Milestone 0 repository alignment, followed by the backend and database foundation. Feature expansion should wait until those foundations are demonstrably in place.

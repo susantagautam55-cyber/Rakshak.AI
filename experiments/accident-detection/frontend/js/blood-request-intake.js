@@ -101,6 +101,8 @@
         cancel.textContent = "Cancel request";
         cancel.setAttribute("aria-label", "Cancel request " + request.id);
         cancel.addEventListener("click", () => {
+          if (typeof root.confirm === "function" &&
+              !root.confirm("Cancel request " + request.id + "? This cannot be undone in this workspace.")) return;
           try {
             sessionApi.cancelPatientRequest({
               storage: getStorage(),

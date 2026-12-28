@@ -49,4 +49,11 @@ function summarizeHospitalVisits(hospitalId, requests) {
   return { hospitalId, total: ids.size, counts, isSimulated: true };
 }
 
-module.exports = { VISIT_STATES, createVisitRequest, updateVisitRequest, summarizeHospitalVisits };
+function listPendingHospitalVisits(hospitalId, requests) {
+  summarizeHospitalVisits(hospitalId, requests);
+  return requests
+    .filter(request => request.hospitalId === hospitalId && request.status === "requested")
+    .map(request => ({ ...request }));
+}
+
+module.exports = { VISIT_STATES, createVisitRequest, updateVisitRequest, summarizeHospitalVisits, listPendingHospitalVisits };

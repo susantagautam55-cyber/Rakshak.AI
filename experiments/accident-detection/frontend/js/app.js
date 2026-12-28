@@ -87,7 +87,7 @@ startMonitorBtn.onclick = () => {
   stopMonitorBtn.disabled = false;
   simulateBtn.disabled = false;
   simulateBtn.textContent = "Run selected event";
-  statusText.textContent = "Monitoring preview active";
+  statusText.textContent = "Monitoring is active";
   monitorState.textContent = "Active. Displaying generated sensor readings.";
   updateDemoSample();
   monitorInterval = setInterval(updateDemoSample, 1000);
@@ -102,7 +102,7 @@ stopMonitorBtn.onclick = () => {
   startMonitorBtn.disabled = false;
   stopMonitorBtn.disabled = true;
   simulateBtn.disabled = true;
-  simulateBtn.textContent = "Start monitoring to enable event preview";
+  simulateBtn.textContent = "Start monitoring to enable an event sequence";
   monitorState.textContent = "Stopped. No device readings are being collected.";
   statusText.textContent = "Monitoring stopped";
   show(idle);
@@ -132,10 +132,10 @@ simulateBtn.onclick = () => {
   activeCountdown?.cancel();
   timer = 10;
   timerEl.textContent = timer;
-  statusText.textContent = "Running the incident sequence preview";
+  statusText.textContent = "Running the incident sequence";
   show(countdown);
 
-  speak("This is a generated sensor preview. You can cancel or run the local assessment.");
+  speak("These are generated sensor readings. You can cancel the sequence or run the local assessment.");
   vibrate([200,100,200]);
 
   activeCountdown = startCountdown({
@@ -172,7 +172,7 @@ analyzeNowBtn.onclick = () => {
 resetBtn.onclick = () => {
   activeCountdown?.cancel();
   activeCountdown = null;
-  statusText.textContent = monitoringActive ? "Monitoring preview active" : "Ready to start a sensor preview";
+  statusText.textContent = monitoringActive ? "Monitoring preview active" : "Ready to start monitoring";
   show(idle);
 };
 

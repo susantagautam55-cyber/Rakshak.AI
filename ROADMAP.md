@@ -36,7 +36,7 @@ The first database is **not** a general electronic medical record system. It wil
 - Keep existing feature pull requests separate until their changes are reviewed against the agreed architecture.
 - Record unresolved decisions, the person or organisation responsible for resolving them, and the evidence needed to close them.
 
-**Exit criteria:** an agreed architecture baseline and consistent repository documentation; an reviewed first access-control matrix; an identity-provider evaluation with no premature vendor selection; and a clear record of remaining deployment choices. No real accounts, patient data or live service integration are enabled by completing this milestone. No new feature expansion is required to complete it.
+**Exit criteria:** an agreed architecture baseline and consistent repository documentation; a reviewed first access-control matrix; an identity-provider evaluation with no premature vendor selection; and a clear record of remaining deployment choices. No real accounts, patient data or live service integration are enabled by completing this milestone. No new feature expansion is required to complete it.
 
 ### Milestone 1 — Backend and database foundation
 

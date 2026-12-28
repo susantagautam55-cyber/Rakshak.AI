@@ -1,7 +1,13 @@
+(function exposeBloodRequestPreview(root, factory) {
+  const messages = typeof module === "object" && module.exports
+    ? require("./message-contract") : root.RakshakMessageContract;
+  const api = factory(messages);
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.RakshakBloodPreview = api;
+}(typeof globalThis === "object" ? globalThis : this, messages => {
 "use strict";
 
-const { createMessage, updateDelivery, updateResponse, retryDelivery, getEscalationStage } = typeof module === "object" && module.exports
-  ? require("./message-contract") : globalThis.RakshakMessageContract;
+const { createMessage, updateDelivery, updateResponse, retryDelivery, getEscalationStage } = messages;
 
 const REQUEST_STATES = Object.freeze(["submitted", "acknowledged", "arrangements_ready", "closed", "cancelled"]);
 
@@ -173,6 +179,5 @@ function summarizeBloodQueue(requests, now) {
   return counts;
 }
 
-const api = { summarizeBloodQueue, upsertBloodRequest, listBloodQueue, summarizeBloodRequest, recordFallbackOutcome, markUnattendedBloodRequest, expireBloodHandover, acceptBloodHandover, cancelBloodHandover, handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
-if (typeof module === "object" && module.exports) module.exports = api;
-else globalThis.RakshakBloodPreview = api;
+return { summarizeBloodQueue, upsertBloodRequest, listBloodQueue, summarizeBloodRequest, recordFallbackOutcome, markUnattendedBloodRequest, expireBloodHandover, acceptBloodHandover, cancelBloodHandover, handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
+}));

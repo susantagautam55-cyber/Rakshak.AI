@@ -81,8 +81,8 @@ This is an in-memory calculation, not a concurrency-safe booking transaction. A 
 - A patient-side request must match exactly one offered hospital/service/date-time slot. Intake is capped by the unoccupied capacity so the pending queue cannot grow without limit.
 - A request can produce a consent-checked, routine-priority notification plan for a synthetic hospital coordinator recipient.
 - A coordinator can confirm a selected batch only when the full selection fits the slot's remaining capacity.
-- A coordinator can cancel a pending or confirmed request and notify the patient. A patient can cancel their own simulated request and notify the hospital coordinator. Repeated or terminal-state cancellation is rejected.
-- Request, confirmation and cancellation produce separate message templates. Request alerts and patient-cancellation updates target a synthetic coordinator recipient; confirmation and coordinator-cancellation updates target the request's synthetic patient recipient.
+- A coordinator can cancel a pending or confirmed request and notify the patient. A patient can cancel their own simulated request and notify the hospital coordinator. A coordinator can mark a confirmed visit completed and prepare a patient update. Repeated or terminal-state transitions are rejected.
+- Request, confirmation, completion and both cancellation directions produce separate message templates. Request alerts and patient-cancellation updates target a synthetic coordinator recipient; confirmation, completion and coordinator-cancellation updates target the request's synthetic patient recipient.
 - The existing notification planner checks channel consent and creates per-channel idempotency keys. The existing queue deduplicates repeated plans. The workflow queues notification plans only; it does not send a message.
 - The coordinator summary reports status counts, request totals by service, pending requests and capacity for supplied slot definitions.
 
@@ -92,4 +92,4 @@ The prototype does not implement accounts, real authentication or authorization,
 
 Run the connected regression tests with `node --test experiments/healthcare-ecosystem/hospital-appointment-workflow.test.js experiments/healthcare-ecosystem/hospital-slot-capacity.test.js experiments/healthcare-ecosystem/hospital-visit-queue.test.js`.
 
-The appointment helper is currently a service-layer simulation and is not connected to the browser care portal. The portal continues to use its existing session-only request model. There must be one source of appointment state before these components are connected; do not synchronize two independent in-memory queues as if either were authoritative.
+The service layer now powers the dedicated `experiments/accident-detection/frontend/hospital-pov.html` synthetic preview through browser-global adapters. That page owns one page-session appointment queue and resets it on refresh. It is not connected to `care-portal.html`, which retains its separate session-only request model. Do not synchronize the two queues as if either were authoritative; a shared API and one source of truth must be designed before that integration.

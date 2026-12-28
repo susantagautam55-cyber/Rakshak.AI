@@ -100,9 +100,9 @@ No public dataset has passed this provenance and label review yet.
 # 7 · Safety and research readiness
 
 - No human data has been collected.
-- The protocol is a discussion draft, not IRB approval.
+- The protocol is a discussion draft, not approval from a research ethics committee or authority.
 - No induced crash, hard braking, swerving, or phone handling while driving.
-- Any future study needs faculty sponsor, institutional determination, approved consent, and secure handling.
+- Any future study needs a faculty supervisor, the required research ethics review and written approval or clearance, approved consent materials, and secure handling.
 - No participant or public trace is sent to Gemini or emergency services.
 
 ---

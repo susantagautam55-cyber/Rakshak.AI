@@ -1,0 +1,140 @@
+"use strict";
+
+const { updateVisitRequest, summarizeHospitalVisits, listPendingHospitalVisits } = require("./hospital-visit-queue");
+const { getSlotCapacity, confirmSlotRequests } = require("./hospital-slot-capacity");
+const { createMessage } = require("./message-contract");
+const { selectNotificationPlans } = require("./notification-plan");
+const { queueNotification } = require("./notification-queue");
+
+function requireText(value, label) {
+  if (typeof value !== "string" || !value.trim()) throw new TypeError(label + " required");
+}
+
+function getRecipientConsent(consentByRecipient, recipientId) {
+  if (!consentByRecipient || typeof consentByRecipient !== "object" || Array.isArray(consentByRecipient)) {
+    throw new TypeError("Recipient consent map required");
+  }
+  if (!Object.prototype.hasOwnProperty.call(consentByRecipient, recipientId)) {
+    throw new Error("Recipient consent not supplied");
+  }
+  return consentByRecipient[recipientId];
+}
+
+function createAppointmentUpdate(request, status, createdAt, channels, consentByRecipient) {
+  requireText(request.recipientId, "Synthetic recipient ID");
+  const message = createMessage({
+    id: "appointment-" + request.id + "-" + status,
+    type: "appointment.update",
+    recipientId: request.recipientId,
+    createdAt
+  });
+  return {
+    message,
+    plans: selectNotificationPlans(
+      message,
+      channels,
+      getRecipientConsent(consentByRecipient, request.recipientId)
+    )
+  };
+}
+
+function confirmAppointmentBatch({ slot, requests, selectedIds, createdAt, channels, consentByRecipient }) {
+  if (!Array.isArray(requests) || !Array.isArray(selectedIds) || selectedIds.length === 0) {
+    throw new TypeError("Requests and selected visit IDs required");
+  }
+  const selected = new Set(selectedIds);
+  const targets = requests.filter(request =>
+    request && request.hospitalId === slot.hospitalId && selected.has(request.id) &&
+    request.service === slot.service && request.slot === slot.slot
+  );
+  if (targets.length !== selectedIds.length) throw new Error("Selected visits do not match the slot");
+  const notifications = targets.map(request =>
+    createAppointmentUpdate(request, "confirmed", createdAt, channels, consentByRecipient)
+  );
+  const updatedRequests = confirmSlotRequests(slot, requests, selectedIds);
+  return {
+    requests: updatedRequests,
+    notifications,
+    action: {
+      type: "appointment.batch_confirmed",
+      visitIds: [...selectedIds],
+      createdAt,
+      isSimulated: true
+    },
+    isSimulated: true
+  };
+}
+
+function cancelAppointmentRequest({ hospitalId, requestId, requests, createdAt, channels, consentByRecipient }) {
+  requireText(hospitalId, "Hospital ID");
+  requireText(requestId, "Visit ID");
+  if (!Array.isArray(requests)) throw new TypeError("Requests required");
+  const matches = requests.filter(request => request && request.hospitalId === hospitalId && request.id === requestId);
+  if (matches.length !== 1) throw new Error("Visit not found or ID is ambiguous");
+  const original = matches[0];
+  const updated = updateVisitRequest(original, "cancelled");
+  const notification = createAppointmentUpdate(original, "cancelled", createdAt, channels, consentByRecipient);
+  return {
+    requests: requests.map(request => request === original ? updated : { ...request }),
+    notification,
+    action: {
+      type: "appointment.cancelled",
+      visitId: requestId,
+      createdAt,
+      isSimulated: true
+    },
+    isSimulated: true
+  };
+}
+
+function enqueueAppointmentUpdates(records, notifications) {
+  if (!Array.isArray(records) || !Array.isArray(notifications)) {
+    throw new TypeError("Notification records and updates required");
+  }
+  let nextRecords = records;
+  let queued = 0;
+  let duplicates = 0;
+  for (const notification of notifications) {
+    if (!notification || !Array.isArray(notification.plans)) throw new TypeError("Appointment notification required");
+    for (const plan of notification.plans) {
+      const result = queueNotification(nextRecords, plan);
+      nextRecords = result.records;
+      if (result.duplicate) duplicates++;
+      else queued++;
+    }
+  }
+  return { records: nextRecords, queued, duplicates, isSimulated: true };
+}
+
+function getHospitalCoordinatorSummary(hospitalId, requests, slotDefinitions = []) {
+  const summary = summarizeHospitalVisits(hospitalId, requests);
+  if (!Array.isArray(slotDefinitions)) throw new TypeError("Slot definitions required");
+  const byService = {};
+  for (const request of requests.filter(item => item.hospitalId === hospitalId)) {
+    byService[request.service] = (byService[request.service] || 0) + 1;
+  }
+  const seenSlots = new Set();
+  const slots = slotDefinitions.map(slot => {
+    if (!slot || slot.hospitalId !== hospitalId) throw new Error("Slot belongs to another hospital");
+    const key = JSON.stringify([slot.hospitalId, slot.service, slot.slot]);
+    if (seenSlots.has(key)) throw new Error("Duplicate slot definition");
+    seenSlots.add(key);
+    return getSlotCapacity(slot, requests);
+  });
+  return {
+    hospitalId,
+    total: summary.total,
+    counts: summary.counts,
+    byService,
+    pendingRequests: listPendingHospitalVisits(hospitalId, requests),
+    slots,
+    isSimulated: true
+  };
+}
+
+module.exports = {
+  confirmAppointmentBatch,
+  cancelAppointmentRequest,
+  enqueueAppointmentUpdates,
+  getHospitalCoordinatorSummary
+};

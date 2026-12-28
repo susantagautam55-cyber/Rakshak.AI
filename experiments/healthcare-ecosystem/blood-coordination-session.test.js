@@ -115,7 +115,7 @@ test("patient can withdraw an unacknowledged request and cancel its queued notic
   const loaded = sessionApi.readSession(storage, bloodApi);
 
   assert.equal(result.request.status, "cancelled");
-  assert.equal(result.request.cancelledAt, "2026-12-28T20:32:00+05:45");
+  assert.equal(result.request.cancelledAt, "2026-12-28T14:47:00.000Z");
   assert.match(result.request.history.at(-1), /withdrew the request/);
   assert.equal(loaded.session.requests[0].status, "cancelled");
   assert.equal(loaded.session.notifications[0].deliveryState, "cancelled");

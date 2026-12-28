@@ -1,7 +1,7 @@
 "use strict";
 
 const { getProvider } = require("./provider-directory");
-const { summarizeHospitalVisits } = require("./hospital-visit-queue");
+const { summarizeHospitalVisits, updateVisitRequest } = require("./hospital-visit-queue");
 
 function getSlotCapacity({ hospitalId, service, slot, capacity }, requests) {
   if (![hospitalId, service, slot].every(value => typeof value === "string" && value.trim())) {
@@ -34,4 +34,21 @@ function listSlotCandidates(slot, requests) {
   ).map(request => ({ ...request }));
 }
 
-module.exports = { getSlotCapacity, listSlotCandidates };
+function confirmSlotRequests(slot, requests, selectedIds) {
+  const capacity = getSlotCapacity(slot, requests);
+  if (!Array.isArray(selectedIds) || selectedIds.some(id => typeof id !== "string" || !id.trim())) {
+    throw new TypeError("Selected visit IDs required");
+  }
+  if (new Set(selectedIds).size !== selectedIds.length) throw new Error("Duplicate selection");
+  if (capacity.overCapacity || selectedIds.length > capacity.available) throw new Error("Insufficient capacity");
+  const candidates = new Set(listSlotCandidates(slot, requests).map(request => request.id));
+  if (selectedIds.some(id => !candidates.has(id))) throw new Error("Unknown or ineligible visit");
+  const selected = new Set(selectedIds);
+  return requests.map(request =>
+    request.hospitalId === slot.hospitalId && selected.has(request.id)
+      ? updateVisitRequest(request, "confirmed")
+      : { ...request }
+  );
+}
+
+module.exports = { getSlotCapacity, listSlotCandidates, confirmSlotRequests };

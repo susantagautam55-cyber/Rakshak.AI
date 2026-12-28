@@ -62,7 +62,7 @@ Run `node --test experiments/healthcare-ecosystem/hospital-visit-queue.test.js` 
 
 ## Synthetic hospital slot capacity
 
-`hospital-slot-capacity.js` calculates available capacity for a fictional hospital, service and slot. Supply a non-negative integer capacity and simulated visit requests. Confirmed and completed visits count as occupying capacity; pending requests do not. Cancellation releases capacity. A slot identifier must represent one specific date-and-time window, not a reusable label such as every day's morning session. Over-capacity is reported rather than hidden.
+`hospital-slot-capacity.js` calculates available capacity for a fictional hospital, service and slot. Supply a non-negative integer capacity and simulated visit requests. Confirmed and completed visits count as occupying capacity; pending requests do not reserve confirmed capacity, but they reduce the remaining request allowance. Cancellation releases capacity. A slot identifier must represent one specific date-and-time window, not a reusable label such as every day's morning session. Over-capacity is reported rather than hidden.
 
 The candidate list contains pending requests for the selected slot. It does not automatically confirm them or guarantee availability. Capacity is a planning snapshot, not a transactional booking system. Concurrent booking, historical occupancy and time-zone handling are not implemented.
 
@@ -78,6 +78,7 @@ This is an in-memory calculation, not a concurrency-safe booking transaction. A 
 
 `hospital-appointment-workflow.js` connects the visit queue, capacity calculation, notification templates and in-memory notification queue:
 
+- A patient-side request must match exactly one offered hospital/service/date-time slot. Intake is capped by the unoccupied capacity so the pending queue cannot grow without limit.
 - A coordinator can confirm a selected batch only when the full selection fits the slot's remaining capacity.
 - A coordinator can cancel a pending or confirmed request. Repeated or terminal-state cancellation is rejected.
 - Confirmation and cancellation produce separate status-specific message templates for the request's synthetic recipient ID.

@@ -217,7 +217,7 @@ test("hospital POV page runs request, confirmation and cancellation interactions
   elements.get("appointment-service").value = "outpatient";
   elements.get("appointment-slot").value = "slot-2026-12-29T10:00+05:45";
   elements.get("patient-request-form").listeners.submit({ preventDefault() {} });
-  assert.match(elements.get("hospital-action-status").textContent, /Request accepted/);
+  assert.match(elements.get("hospital-action-status").textContent, /request has been added/);
   assert.equal(elements.get("hospital-count-pending").textContent, "3");
   assert.equal(elements.get("hospital-count-queued").textContent, "1");
 
@@ -226,17 +226,17 @@ test("hospital POV page runs request, confirmation and cancellation interactions
   findNodes(appointmentList, node => node.tagName === "input" && node.name === "selected-appointment")
     .forEach(node => { node.checked = selectedIds.has(node.value); });
   elements.get("confirm-selected-appointments").listeners.click();
-  assert.match(elements.get("hospital-action-status").textContent, /Selected appointments confirmed/);
+  assert.match(elements.get("hospital-action-status").textContent, /selected appointments have been confirmed/);
   assert.equal(elements.get("hospital-count-confirmed").textContent, "3");
   assert.equal(elements.get("hospital-count-pending").textContent, "1");
 
-  const patientCancelCard = findNodes(appointmentList, node =>
+  const cancelCard = findNodes(appointmentList, node =>
     node.className === "appointment-card" && textOf(node).includes("APT-001")
   )[0];
-  const patientCancelButton = findNodes(patientCancelCard, node =>
+  const cancelButton = findNodes(cancelCard, node =>
     node.tagName === "button" && node.textContent === "Cancel appointment"
   )[0];
-  patientCancelButton.listeners.click();
+  cancelButton.listeners.click();
   assert.match(elements.get("hospital-action-status").textContent, /The appointment has been cancelled/);
   assert.equal(elements.get("hospital-count-cancelled").textContent, "1");
   assert.ok(Number(elements.get("hospital-count-queued").textContent) >= 4);

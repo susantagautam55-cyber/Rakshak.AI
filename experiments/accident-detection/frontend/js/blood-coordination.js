@@ -75,13 +75,13 @@ function render() {
   for (const entry of entries) {
     const option = document.createElement("option");
     option.value = entry.id;
-    option.textContent = entry.id + " · " + entry.status + " · " + entry.attention.replaceAll("_", " ");
+    option.textContent = entry.id + ", " + entry.status + ", " + entry.attention.replaceAll("_", " ");
     picker.appendChild(option);
   }
   picker.value = request ? request.id : "";
   const staffRoster = globalThis.RakshakStaffRoster.createStaffRoster("blood-services", dutyRoster().map(person => ({ ...person, role: "coordinator" })));
   const staffLoad = globalThis.RakshakStaffRoster.summarizeStaffWorkload(staffRoster, requests);
-  element("staffWorkload").textContent = staffLoad.members.map(person => staffLabel(person.id) + ": " + person.assigned + " assigned, " + person.awaitingAcknowledgment + " awaiting acknowledgment. Status: " + person.availability.replaceAll("_", " ")).join(" · ") + " · Unassigned: " + staffLoad.unassigned;
+  element("staffWorkload").textContent = staffLoad.members.map(person => staffLabel(person.id) + ": " + person.assigned + " assigned, " + person.awaitingAcknowledgment + " awaiting acknowledgment. Status: " + person.availability.replaceAll("_", " ")).join(" ") + " Unassigned requests: " + staffLoad.unassigned + ".";
   const workload = api.summarizeBloodQueue(requests, timestamp());
   element("workload").textContent = "Total requests: " + workload.total + ". Active: " + workload.active + ". Need attention: " + workload.attention + ". Awaiting acknowledgment: " + workload.submitted + ". Arrangements ready: " + workload.arrangements_ready + ". Closed: " + workload.closed + ". Cancelled: " + workload.cancelled;
   const overview = api.summarizeBloodRequest(request, timestamp());
@@ -129,7 +129,7 @@ function render() {
     item.textContent = event.replaceAll(primary, "Primary coordinator").replaceAll(backup, "Backup coordinator");
     element("history").appendChild(item);
   }
-  element("messageStatus").textContent = "Preview time: " + timestamp() + (request ? " · Primary: " + request.message.deliveryState + " / " + request.message.responseState + (request.backupMessage ? " · Backup: " + request.backupMessage.deliveryState + " / " + request.backupMessage.responseState : "") : "");
+  element("messageStatus").textContent = "Current preview time: " + timestamp() + (request ? ". Primary alert status: " + request.message.deliveryState + ". Primary response status: " + request.message.responseState + (request.backupMessage ? ". Backup alert status: " + request.backupMessage.deliveryState + ". Backup response status: " + request.backupMessage.responseState : "") : ".");
 }
 
 element("requestPicker").addEventListener("change", () => {
@@ -177,7 +177,7 @@ element("cancelHandover").addEventListener("click", () => {
 element("handover").addEventListener("click", () => {
   const from = element("role").value === "primary" ? primary : backup;
   const to = from === primary ? backup : primary;
-  request = api.handoverBloodRequest(request, from, to, dutyRoster(), "Simulated shift change", timestamp());
+  request = api.handoverBloodRequest(request, from, to, dutyRoster(), "Coordinator shift change", timestamp());
   render();
 });
 element("ready").addEventListener("click", () => { request = api.markArrangementsReady(request, element("role").value === "primary" ? primary : backup); render(); });

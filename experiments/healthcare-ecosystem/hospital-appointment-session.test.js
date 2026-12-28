@@ -2,6 +2,8 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { createSession, SESSION_KEY } = require("./hospital-appointment-session");
 
 function createMemoryStorage() {
@@ -99,4 +101,29 @@ test("session storage failures are reported and the workspace stays in memory", 
   });
   assert.equal(submitted.request.id, "APT-004");
   assert.equal(session.getAppointmentsForPatient("PAT-004").length, 1);
+});
+
+test("patient portal and hospital desk load the same shared appointment service", () => {
+  const frontend = path.resolve(__dirname, "../accident-detection/frontend");
+  const careHtml = fs.readFileSync(path.join(frontend, "care-portal.html"), "utf8");
+  const hospitalHtml = fs.readFileSync(path.join(frontend, "hospital-pov.html"), "utf8");
+  const careScript = fs.readFileSync(path.join(frontend, "js/care-portal.js"), "utf8");
+  const hospitalScript = fs.readFileSync(path.join(frontend, "js/hospital-pov.js"), "utf8");
+
+  for (const html of [careHtml, hospitalHtml]) {
+    assert.match(html, /hospital-appointment-session\\.js/);
+    assert.match(html, /Development environment/);
+    assert.doesNotMatch(html, /demo|fictional|synthetic|simulated/i);
+  }
+
+  assert.ok(careHtml.indexOf("hospital-appointment-session.js") < careHtml.indexOf("./js/care-portal.js"));
+  assert.ok(hospitalHtml.indexOf("hospital-appointment-session.js") < hospitalHtml.indexOf("./js/hospital-pov.js"));
+  assert.match(careHtml, /id="hospital-appointment-fields"/);
+  assert.match(careHtml, /id="patient-appointments-list"/);
+  assert.match(careScript, /createSession\\(\\)/);
+  assert.match(careScript, /submitAppointmentRequest/);
+  assert.match(careScript, /cancelAppointmentByPatient/);
+  assert.match(hospitalScript, /createSession\\(\\)/);
+  assert.match(hospitalScript, /confirmAppointments/);
+  assert.match(hospitalScript, /cancelAppointmentByCoordinator/);
 });

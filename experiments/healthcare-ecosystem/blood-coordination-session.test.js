@@ -140,7 +140,7 @@ test("patient cannot cancel another intake type or an unknown request", () => {
   }), /not found/);
   assert.throws(() => sessionApi.cancelPatientRequest({
     storage, bloodApi, queue, requestId: "BLD-0001", now: "not-a-time"
-  }), /not found/);
+  }), /Valid cancellation time required/);
 });
 
 test("session validation rejects malformed request records", () => {

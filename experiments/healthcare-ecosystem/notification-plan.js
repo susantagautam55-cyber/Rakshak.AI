@@ -1,7 +1,13 @@
+(function exposeNotificationPlan(root, factory) {
+  const messages = typeof module === "object" && module.exports
+    ? require("./message-contract") : root.RakshakMessageContract;
+  const api = factory(messages);
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.RakshakNotificationPlan = api;
+}(typeof globalThis === "object" ? globalThis : this, messages => {
 "use strict";
 
-const { getMessagePolicy } = typeof module === "object" && module.exports
-  ? require("./message-contract") : globalThis.RakshakMessageContract;
+const { getMessagePolicy } = messages;
 
 const CHANNELS = Object.freeze(["in_app", "push", "sms", "voice"]);
 
@@ -29,6 +35,5 @@ function selectNotificationPlans(message, channels, consent) {
   return channels.map(channel => planNotification(message, channel, consent));
 }
 
-const api = { CHANNELS, planNotification, selectNotificationPlans };
-if (typeof module === "object" && module.exports) module.exports = api;
-else globalThis.RakshakNotificationPlan = api;
+return { CHANNELS, planNotification, selectNotificationPlans };
+}));

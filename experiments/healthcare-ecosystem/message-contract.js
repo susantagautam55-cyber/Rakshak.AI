@@ -1,6 +1,6 @@
 "use strict";
 
-const MESSAGE_TYPES = Object.freeze(["blood.request", "appointment.update", "staff.update", "emergency.candidate"]);
+const MESSAGE_TYPES = Object.freeze(["blood.request", "appointment.update", "appointment.confirmed", "appointment.cancelled", "staff.update", "emergency.candidate"]);
 const DELIVERY_STATES = Object.freeze(["queued", "sent", "delivered", "failed"]);
 const RESPONSE_STATES = Object.freeze(["pending", "acknowledged", "escalated"]);
 
@@ -47,7 +47,7 @@ const PRIORITY_POLICIES = Object.freeze({
 function getMessagePolicy(type) {
   const priorities = {
     "blood.request": "urgent",
-    "appointment.update": "routine",
+    "appointment.update": "routine",\n    "appointment.confirmed": "routine",\n    "appointment.cancelled": "routine",
     "staff.update": "routine",
     "emergency.candidate": "critical"
   };

@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const { createVisitRequest, updateVisitRequest } = require("./hospital-visit-queue");
 const { getDeliverySummary } = require("./notification-queue");
 const {
+  submitAppointmentRequest,
   confirmAppointmentBatch,
   cancelAppointmentRequest,
   enqueueAppointmentUpdates,
@@ -21,6 +22,34 @@ const consent = {
 };
 const request = (id, recipientId) => createVisitRequest({
   id, hospitalId, service: slot.service, slot: slot.slot, recipientId
+});
+
+test("accepts requests only for offered slots with remaining intake capacity", () => {
+  const first = submitAppointmentRequest({
+    id: "visit-a", hospitalId, service: slot.service, slot: slot.slot,
+    recipientId: "demo-patient-a", slotDefinitions: [slot], requests: []
+  });
+  assert.equal(first.request.status, "requested");
+  assert.equal(first.capacity.pending, 1);
+  assert.equal(first.capacity.requestable, 1);
+
+  const second = submitAppointmentRequest({
+    id: "visit-b", hospitalId, service: slot.service, slot: slot.slot,
+    recipientId: "demo-patient-b", slotDefinitions: [slot], requests: first.requests
+  });
+  assert.equal(second.capacity.requestable, 0);
+  assert.throws(() => submitAppointmentRequest({
+    id: "visit-c", hospitalId, service: slot.service, slot: slot.slot,
+    recipientId: "demo-patient-c", slotDefinitions: [slot], requests: second.requests
+  }));
+  assert.throws(() => submitAppointmentRequest({
+    id: "visit-d", hospitalId, service: slot.service, slot: "unknown-slot",
+    recipientId: "demo-patient-c", slotDefinitions: [slot], requests: []
+  }));
+  assert.throws(() => submitAppointmentRequest({
+    id: "visit-d", hospitalId, service: slot.service, slot: slot.slot,
+    recipientId: "demo-patient-c", slotDefinitions: [slot, slot], requests: []
+  }));
 });
 
 test("confirms a batch, plans patient updates and queues them idempotently", () => {

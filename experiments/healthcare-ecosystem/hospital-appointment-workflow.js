@@ -22,9 +22,14 @@ function getRecipientConsent(consentByRecipient, recipientId) {
 
 function createAppointmentUpdate(request, status, createdAt, channels, consentByRecipient) {
   requireText(request.recipientId, "Synthetic recipient ID");
+  const messageTypes = {
+    confirmed: "appointment.confirmed",
+    cancelled: "appointment.cancelled"
+  };
+  if (!messageTypes[status]) throw new Error("Unsupported appointment notification status");
   const message = createMessage({
     id: "appointment-" + request.id + "-" + status,
-    type: "appointment.update",
+    type: messageTypes[status],
     recipientId: request.recipientId,
     createdAt
   });

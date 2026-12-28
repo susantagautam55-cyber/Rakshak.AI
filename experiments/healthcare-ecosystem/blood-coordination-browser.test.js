@@ -210,6 +210,7 @@ test("blood coordination page loads shared modules before its page script", () =
     "notification-tracking.js",
     "notification-queue.js",
     "staff-roster.js",
+    "blood-coordination-session.js",
     "./js/blood-coordination.js"
   ];
   const positions = expected.map(script => html.indexOf(script));

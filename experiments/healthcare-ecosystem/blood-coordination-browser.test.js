@@ -1,0 +1,136 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const root = path.resolve(__dirname);
+const scripts = [
+  ["message-contract.js", path.join(root, "message-contract.js")],
+  ["blood-request-preview.js", path.join(root, "blood-request-preview.js")],
+  ["notification-plan.js", path.join(root, "notification-plan.js")],
+  ["notification-tracking.js", path.join(root, "notification-tracking.js")],
+  ["notification-queue.js", path.join(root, "notification-queue.js")],
+  ["staff-roster.js", path.join(root, "staff-roster.js")]
+];
+
+class FakeElement {
+  constructor(tagName = "div") {
+    this.tagName = tagName;
+    this.textContent = "";
+    this.value = "";
+    this.checked = false;
+    this.disabled = false;
+    this.hidden = false;
+    this.childNodes = [];
+    this.listeners = {};
+  }
+
+  addEventListener(name, callback) {
+    this.listeners[name] = callback;
+  }
+
+  appendChild(node) {
+    this.childNodes.push(node);
+    return node;
+  }
+
+  replaceChildren(...nodes) {
+    this.childNodes = [...nodes];
+  }
+}
+
+function loadBloodPreview() {
+  const context = vm.createContext({});
+  context.globalThis = context;
+  scripts.forEach(([name, file]) => {
+    vm.runInContext(fs.readFileSync(file, "utf8"), context, { filename: name });
+  });
+  const uiPath = path.resolve(root, "../accident-detection/frontend/js/blood-coordination.js");
+  const uiSource = fs.readFileSync(uiPath, "utf8");
+  const ids = [...uiSource.matchAll(/element\("([^"]+)"\)/g)].map(match => match[1]);
+  const elements = new Map([...new Set(ids)].map(id => [id, new FakeElement()]));
+  const document = {
+    getElementById(id) {
+      return elements.get(id) || null;
+    },
+    createElement(tagName) {
+      return new FakeElement(tagName);
+    }
+  };
+  context.document = document;
+  elements.get("role").value = "patient";
+  elements.get("queueFilter").value = "all";
+  elements.get("primaryDuty").checked = true;
+  elements.get("backupDuty").checked = true;
+  vm.runInContext(uiSource, context, { filename: "blood-coordination.js" });
+  return { context, elements };
+}
+
+test("blood coordination scripts expose isolated browser globals", () => {
+  const context = vm.createContext({});
+  context.globalThis = context;
+  scripts.forEach(([name, file]) => {
+    vm.runInContext(fs.readFileSync(file, "utf8"), context, { filename: name });
+  });
+  assert.ok(context.RakshakMessageContract);
+  assert.ok(context.RakshakBloodPreview);
+  assert.ok(context.RakshakNotificationPlan);
+  assert.ok(context.RakshakNotificationTracking);
+  assert.ok(context.RakshakNotificationQueue);
+  assert.ok(context.RakshakStaffRoster);
+});
+
+test("blood request can be delivered, acknowledged, prepared and closed", () => {
+  const { elements } = loadBloodPreview();
+  assert.match(elements.get("rosterStatus").textContent, /Two coordinators available/);
+
+  elements.get("submit").listeners.click();
+  assert.equal(elements.get("patientStatus").textContent, "submitted");
+  assert.match(elements.get("queueStatus").textContent, /queued: 1/);
+
+  elements.get("role").value = "primary";
+  elements.get("role").listeners.change();
+  assert.match(elements.get("staffStatus").textContent, /Alert: queued/);
+  elements.get("deliver").listeners.click();
+  assert.match(elements.get("staffStatus").textContent, /Alert: delivered/);
+  assert.equal(elements.get("ack").disabled, false);
+
+  elements.get("ack").listeners.click();
+  assert.match(elements.get("overview").textContent, /acknowledged/);
+  elements.get("ready").listeners.click();
+  assert.match(elements.get("overview").textContent, /arrangements_ready/);
+  elements.get("close").listeners.click();
+  assert.match(elements.get("overview").textContent, /closed/);
+});
+
+test("unacknowledged requests can alert the backup after the simulated threshold", () => {
+  const { elements } = loadBloodPreview();
+  elements.get("submit").listeners.click();
+  elements.get("advance").listeners.click();
+  assert.equal(elements.get("escalate").disabled, false);
+  elements.get("escalate").listeners.click();
+  assert.match(elements.get("messageStatus").textContent, /Backup: queued/);
+  assert.match(elements.get("queueStatus").textContent, /queued: 2/);
+
+  elements.get("role").value = "backup";
+  elements.get("role").listeners.change();
+  elements.get("deliver").listeners.click();
+  assert.match(elements.get("staffStatus").textContent, /Alert: delivered/);
+  elements.get("ack").listeners.click();
+  assert.match(elements.get("overview").textContent, /acknowledged/);
+  assert.match(elements.get("overview").textContent, /Owner: demo-backup/);
+});
+
+test("manual fallback remains separate from acknowledgment", () => {
+  const { elements } = loadBloodPreview();
+  elements.get("submit").listeners.click();
+  elements.get("fallback").listeners.click();
+  assert.match(elements.get("messageStatus").textContent, /Primary: queued/);
+  assert.equal(elements.get("contacted").disabled, false);
+  elements.get("contacted").listeners.click();
+  assert.match(elements.get("attentionStatus").textContent, /contacted/);
+  assert.match(elements.get("overview").textContent, /submitted/);
+});

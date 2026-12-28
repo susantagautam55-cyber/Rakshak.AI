@@ -151,8 +151,8 @@ function createSession(options = {}) {
     const queued = enqueue([alert]);
     state.requests = result.requests;
     state.nextVisitNumber += 1;
-    persist();
-    return { request: copy(result.request), queued: queued.queued, duplicates: queued.duplicates };
+    const persisted = persist();
+    return { request: copy(result.request), queued: queued.queued, duplicates: queued.duplicates, persisted };
   }
 
   function confirmAppointments(selectedIds) {
@@ -181,8 +181,8 @@ function createSession(options = {}) {
     });
     const queued = enqueue(notifications);
     state.requests = updatedRequests;
-    persist();
-    return { requests: copy(state.requests), queued: queued.queued, duplicates: queued.duplicates };
+    const persisted = persist();
+    return { requests: copy(state.requests), queued: queued.queued, duplicates: queued.duplicates, persisted };
   }
 
   function cancelAppointmentByPatient({ requestId, recipientId }) {
@@ -197,8 +197,8 @@ function createSession(options = {}) {
     });
     const queued = enqueue([result.notification]);
     state.requests = result.requests;
-    persist();
-    return { request: copy(state.requests.find(item => item.id === requestId)), queued: queued.queued };
+    const persisted = persist();
+    return { request: copy(state.requests.find(item => item.id === requestId)), queued: queued.queued, persisted };
   }
 
   function cancelAppointmentByCoordinator(requestId) {
@@ -209,8 +209,8 @@ function createSession(options = {}) {
     });
     const queued = enqueue([result.notification]);
     state.requests = result.requests;
-    persist();
-    return { request: copy(state.requests.find(item => item.id === requestId)), queued: queued.queued };
+    const persisted = persist();
+    return { request: copy(state.requests.find(item => item.id === requestId)), queued: queued.queued, persisted };
   }
 
   function completeAppointment(requestId) {
@@ -221,8 +221,8 @@ function createSession(options = {}) {
     });
     const queued = enqueue([result.notification]);
     state.requests = result.requests;
-    persist();
-    return { request: copy(state.requests.find(item => item.id === requestId)), queued: queued.queued };
+    const persisted = persist();
+    return { request: copy(state.requests.find(item => item.id === requestId)), queued: queued.queued, persisted };
   }
 
   return Object.freeze({

@@ -1,90 +1,164 @@
-<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rakshak.AI — Blood coordination preview</title>
-  <style>
-    body { font-family: system-ui, sans-serif; background: #f1f5f9; color: #172033; margin: 0; }
-    main { max-width: 850px; margin: auto; padding: 24px; }
-    section { background: white; border: 1px solid #cbd5e1; border-radius: 12px; padding: 20px; margin: 16px 0; }
-    button, select { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid #94a3b8; margin: 4px; }
-    button { background: #075985; color: white; cursor: pointer; }
-    button:disabled { opacity: .5; cursor: not-allowed; }
-    .notice { background: #fef3c7; padding: 12px; border-radius: 8px; }
-    .status { font-weight: 600; color: #075985; }
-    a { color: #075985; }
-    [hidden] { display: none; }
-  </style>
+  <meta name="description" content="Blood request coordination workspace for Rakshak.AI.">
+  <title>Rakshak.AI | Blood Request Coordination</title>
+  <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/healthcare-hub.css">
 </head>
 <body>
-<main>
-  <a href="./care-portal.html">Care portal</a> · <a href="./healthcare-hub.html">Healthcare POV hub</a> · <a href="./index.html">Simulation home</a>
-  <h1>Blood coordination</h1>
-  <p class="notice">Fictional demonstration only. No real slips, patient details, notifications or calls are accepted. This is not a live blood service.</p>
-  <label>Preview role
+<main class="page">
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">Blood services</p>
+      <h1>Blood Request Coordination</h1>
+      <p class="lead">Manage incoming requests, coordinator responses, follow-up and handover from one workspace.</p>
+    </div>
+    <nav class="top-links" aria-label="Blood coordination navigation">
+      <a href="./healthcare-hub.html">Healthcare workspace</a>
+      <a href="./blood-pov.html">Blood service overview</a>
+      <a href="./hospital-pov.html">Hospital appointments</a>
+    </nav>
+  </header>
+
+  <p class="notice"><strong>Development preview:</strong> This workspace uses sample requests and a controllable clock. It does not accept medical documents or personal information, contact patients or staff, or send calls and notifications. Continue to use your organisation's existing verification and blood issue procedures.</p>
+
+  <section class="panel" aria-labelledby="workspace-controls-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Workspace view</p>
+        <h2 id="workspace-controls-title">Choose a role</h2>
+      </div>
+      <span class="pill">Current session only</span>
+    </div>
+    <label for="role">View as</label>
     <select id="role">
-      <option value="patient">Patient / relative</option>
+      <option value="patient">Patient or relative</option>
       <option value="primary">Primary coordinator</option>
       <option value="backup">Backup coordinator</option>
     </select>
-  </label>
-  <section>
-    <h2>Duty roster simulation</h2>
-    <p>Availability changes apply to new requests only. Existing ownership is not transferred automatically.</p>
-    <label><input type="checkbox" id="primaryDuty" checked> Primary on duty</label>
-    <label><input type="checkbox" id="backupDuty" checked> Backup on duty</label>
-    <p id="rosterStatus" role="status"></p>
   </section>
-  <section id="patient">
-    <h2>Patient request</h2>
-    <p>Simulate submitting a hospital request slip. No actual upload is available.</p>
-    <button id="submit">Submit fictional request</button>
-    <button id="cancel">Cancel request</button>
-    <p id="patientStatus" role="status"></p>
+
+  <section class="panel" aria-labelledby="roster-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Staff availability</p>
+        <h2 id="roster-title">Coordinator availability</h2>
+      </div>
+    </div>
+    <p class="muted">Availability is used when new requests are assigned. Changing a roster entry does not transfer requests that already have an owner.</p>
+    <label><input type="checkbox" id="primaryDuty" checked> Primary coordinator on duty</label>
+    <label><input type="checkbox" id="backupDuty" checked> Backup coordinator on duty</label>
+    <p id="rosterStatus" class="status-message" role="status"></p>
   </section>
-  <section>
-    <h2>Organization overview</h2>
-    <p id="workload" role="status"></p>
+
+  <section id="patient" class="panel" aria-labelledby="patient-request-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Request intake</p>
+        <h2 id="patient-request-title">Submit a blood request</h2>
+      </div>
+    </div>
+    <p class="muted">Create a request for the coordination team. Document upload is not available in this workspace.</p>
+    <div class="action-row">
+      <button id="submit" class="button button-primary" type="button">Submit request</button>
+      <button id="cancel" class="button button-secondary" type="button">Cancel request</button>
+    </div>
+    <p id="patientStatus" class="status-message" role="status"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="request-overview-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Workload</p>
+        <h2 id="request-overview-title">Request overview</h2>
+      </div>
+    </div>
+    <p id="workload" class="muted" role="status"></p>
     <h3>Coordinator workload</h3>
-    <p id="staffWorkload" role="status"></p>
-    <p>Counts are a planning aid, not automatic assignment or a measure of clinical urgency.</p>
-    <p id="overview" role="status"></p>
-    <label>Queue filter <select id="queueFilter"><option value="all">All requests</option><option value="active">Active requests</option><option value="attention">Needs attention</option></select></label>
-    <label>Open request <select id="requestPicker"><option value="">Select a request</option></select></label>
-    <p>Requests needing attention appear first. Select one to work on it.</p>
-    <p>Simulated request status only. Acknowledgment does not confirm blood availability.</p>
+    <p id="staffWorkload" class="muted" role="status"></p>
+    <p class="muted">These counts help coordinators review current workload. They do not determine staffing or clinical priority.</p>
+    <p id="overview" class="status-message" role="status"></p>
+    <div class="form-grid">
+      <label for="queueFilter">Queue filter
+        <select id="queueFilter">
+          <option value="all">All requests</option>
+          <option value="active">Active requests</option>
+          <option value="attention">Needs attention</option>
+        </select>
+      </label>
+      <label for="requestPicker">Open request
+        <select id="requestPicker"><option value="">Select a request</option></select>
+      </label>
+    </div>
+    <p class="muted">Requests needing attention appear first. Select a request to review its current status and history.</p>
+    <p class="muted">A coordinator's acknowledgment confirms that someone has taken responsibility. It does not confirm that blood is available.</p>
   </section>
-  <section id="staff" hidden>
-    <h2>Coordinator queue</h2>
-    <p id="staffStatus" role="status"></p>
-    <button id="ack">Acknowledge</button>
-    <p id="handoverStatus" role="status"></p>
-    <button id="acceptHandover">Accept handover</button>
-    <button id="expireHandover">Expire overdue handover</button>
-    <button id="cancelHandover">Cancel pending handover</button>
-    <button id="handover">Hand over to other on-duty coordinator</button>
-    <button id="ready">Mark arrangements ready</button>
-    <button id="close">Close request</button>
+
+  <section id="staff" class="panel" aria-labelledby="coordinator-queue-title" hidden>
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Coordinator actions</p>
+        <h2 id="coordinator-queue-title">Assigned request</h2>
+      </div>
+    </div>
+    <p id="staffStatus" class="status-message" role="status"></p>
+    <div class="action-row">
+      <button id="ack" class="button button-primary" type="button">Acknowledge request</button>
+      <button id="ready" class="button button-primary" type="button">Mark arrangements ready</button>
+      <button id="close" class="button button-secondary" type="button">Close request</button>
+    </div>
+    <h3>Coordinator handover</h3>
+    <p id="handoverStatus" class="muted" role="status"></p>
+    <div class="action-row">
+      <button id="handover" class="button button-secondary" type="button">Request handover</button>
+      <button id="acceptHandover" class="button button-secondary" type="button">Accept handover</button>
+      <button id="expireHandover" class="button button-secondary" type="button">Record expired handover</button>
+      <button id="cancelHandover" class="button button-secondary" type="button">Cancel handover</button>
+    </div>
   </section>
-  <section>
-    <h2>Simulation controls</h2>
-    <p>Advance the demo clock to exercise the proposed four-minute escalation. No actual messages are sent.</p>
-    <button id="advance">Advance 4 minutes</button>
-    <button id="escalate">Escalate to backup</button>
-    <button id="unattended">Flag unattended request</button>
-    <button id="fallback">Record manual fallback</button>
-    <button id="contacted">Record manual contact made</button>
-    <button id="unreachable">Record manual contact unsuccessful</button>
-    <button id="fail">Simulate delivery failure</button>
-    <button id="retry">Queue retry</button>
-    <button id="deliver">Simulate delivery</button>
-    <button id="reset">Reset preview</button>
-    <p id="attentionStatus" role="status"></p>
-    <p id="messageStatus" role="status"></p>
-    <p id="queueStatus" role="status"></p>
-    <h3>Request history</h3>
-    <ol id="history"></ol>
+
+  <section class="panel" aria-labelledby="response-controls-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Response management</p>
+        <h2 id="response-controls-title">Escalation and follow-up</h2>
+      </div>
+    </div>
+    <p class="muted">Move the preview clock forward to check when a backup coordinator should be notified. No real timer or contact attempt is started.</p>
+    <div class="action-row">
+      <button id="advance" class="button button-secondary" type="button">Advance time by 4 minutes</button>
+      <button id="escalate" class="button button-primary" type="button">Notify backup coordinator</button>
+      <button id="unattended" class="button button-secondary" type="button">Send for manual review</button>
+    </div>
+    <h3>Manual follow-up</h3>
+    <p class="muted">Use this record when the organisation needs to follow its usual contact procedure.</p>
+    <div class="action-row">
+      <button id="fallback" class="button button-secondary" type="button">Record manual follow-up</button>
+      <button id="contacted" class="button button-secondary" type="button">Record successful contact</button>
+      <button id="unreachable" class="button button-secondary" type="button">Record unsuccessful contact</button>
+    </div>
+    <h3>Notification status</h3>
+    <div class="action-row">
+      <button id="fail" class="button button-secondary" type="button">Record delivery failure</button>
+      <button id="retry" class="button button-secondary" type="button">Queue retry</button>
+      <button id="deliver" class="button button-secondary" type="button">Record delivery</button>
+    </div>
+    <p id="attentionStatus" class="status-message" role="status"></p>
+    <p id="messageStatus" class="muted" role="status"></p>
+    <p id="queueStatus" class="muted" role="status"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="history-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Request record</p>
+        <h2 id="history-title">Request history</h2>
+      </div>
+      <button id="reset" class="button button-secondary" type="button">Reset workspace</button>
+    </div>
+    <ol id="history" class="action-list"></ol>
   </section>
 </main>
 <script src="../../healthcare-ecosystem/message-contract.js"></script>

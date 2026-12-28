@@ -60,6 +60,10 @@ test("cancels a pending or confirmed visit and plans a status notification", () 
   assert.equal(requests[0].status, "confirmed");
   assert.equal(result.notification.message.type, "appointment.cancelled");
   assert.equal(result.notification.plans[0].recipientId, "demo-patient-a");
+  assert.equal(result.notification.plans[0].template, "appointment.cancelled");
+  const queued = enqueueAppointmentUpdates([], [result.notification]);
+  assert.equal(queued.queued, 1);
+  assert.equal(getDeliverySummary(queued.records).queued, 1);
   assert.equal(result.action.type, "appointment.cancelled");
   assert.throws(() => cancelAppointmentRequest({
     hospitalId, requestId: "visit-a", requests: result.requests,

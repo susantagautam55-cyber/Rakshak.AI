@@ -1,5 +1,7 @@
 # Rakshak roadmap
 
+See the [architecture decision register](ARCHITECTURE_DECISIONS.md) for proposed choices, owners and evidence required before acceptance.
+
 This roadmap separates Rakshak's platform foundations, its independent research experiments and its longer-term connected-care vision. It describes planned work, not implemented services or permission to use real patient information.
 
 The current direction is **foundation first**: establish a shared, secure application platform before adding more disconnected healthcare workflows. The target design is documented in [ARCHITECTURE.md](ARCHITECTURE.md). That document is the detailed technical proposal; this roadmap records the approved development direction and milestone order.

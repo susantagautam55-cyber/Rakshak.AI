@@ -8,6 +8,7 @@ const {
   submitAppointmentRequest,
   planAppointmentRequestAlert,
   confirmAppointmentBatch,
+  completeAppointmentRequest,
   cancelAppointmentRequest,
   cancelAppointmentByPatient,
   enqueueAppointmentNotifications,
@@ -110,6 +111,25 @@ test("cancels a pending or confirmed visit and plans a status notification", () 
   assert.equal(result.action.type, "appointment.cancelled");
   assert.equal(result.action.actorRole, "coordinator");
   assert.throws(() => cancelAppointmentRequest({
+    hospitalId, requestId: "visit-a", requests: result.requests,
+    createdAt: at, channels: ["in_app"], consentByRecipient: consent
+  }));
+});
+
+test("coordinator completes a confirmed visit and queues a patient update", () => {
+  const requests = [updateVisitRequest(request("visit-a", "demo-patient-a"), "confirmed")];
+  const result = completeAppointmentRequest({
+    hospitalId, requestId: "visit-a", requests,
+    createdAt: at, channels: ["in_app"], consentByRecipient: consent
+  });
+  assert.equal(result.requests[0].status, "completed");
+  assert.equal(requests[0].status, "confirmed");
+  assert.equal(result.notification.message.type, "appointment.completed");
+  assert.equal(result.notification.plans[0].recipientId, "demo-patient-a");
+  const queued = enqueueAppointmentNotifications([], [result.notification]);
+  assert.equal(queued.queued, 1);
+  assert.equal(result.action.actorRole, "coordinator");
+  assert.throws(() => completeAppointmentRequest({
     hospitalId, requestId: "visit-a", requests: result.requests,
     createdAt: at, channels: ["in_app"], consentByRecipient: consent
   }));

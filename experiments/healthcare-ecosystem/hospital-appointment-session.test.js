@@ -1,0 +1,102 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { createSession, SESSION_KEY } = require("./hospital-appointment-session");
+
+function createMemoryStorage() {
+  const entries = new Map();
+  return {
+    getItem(key) { return entries.has(key) ? entries.get(key) : null; },
+    setItem(key, value) { entries.set(key, String(value)); },
+    removeItem(key) { entries.delete(key); }
+  };
+}
+
+test("patient and hospital workspaces read the same tab-scoped appointment queue", () => {
+  const storage = createMemoryStorage();
+  const patientWorkspace = createSession({ storage, now: () => "2026-12-28T15:00:00.000Z" });
+  const submitted = patientWorkspace.submitAppointmentRequest({
+    recipientId: "PAT-004", slot: "slot-2026-12-29T10:00+05:45"
+  });
+  assert.equal(submitted.request.id, "APT-004");
+  assert.equal(submitted.request.status, "requested");
+  assert.equal(submitted.queued, 1);
+
+  const hospitalWorkspace = createSession({ storage });
+  const snapshot = hospitalWorkspace.getSnapshot();
+  assert.equal(snapshot.requests.find(item => item.id === "APT-004").recipientId, "PAT-004");
+  assert.equal(snapshot.notificationRecords.length, 1);
+  assert.equal(snapshot.notificationRecords[0].deliveryState, "queued");
+  assert.deepEqual(patientWorkspace.getAppointmentsForPatient("PAT-004").map(item => item.id), ["APT-004"]);
+
+  const confirmed = hospitalWorkspace.confirmAppointments(["APT-004"]);
+  assert.equal(confirmed.requests.find(item => item.id === "APT-004").status, "confirmed");
+  assert.equal(confirmed.queued, 1);
+
+  const refreshedPatientWorkspace = createSession({ storage });
+  assert.equal(refreshedPatientWorkspace.getAppointmentsForPatient("PAT-004")[0].status, "confirmed");
+  assert.equal(refreshedPatientWorkspace.getSnapshot().notificationRecords.length, 2);
+});
+
+test("patient cancellation updates the shared queue and releases slot capacity", () => {
+  const storage = createMemoryStorage();
+  const session = createSession({ storage });
+  const first = session.submitAppointmentRequest({ recipientId: "PAT-004", slot: "slot-2026-12-29T10:00+05:45" });
+  const second = session.submitAppointmentRequest({ recipientId: "PAT-005", slot: "slot-2026-12-29T10:00+05:45" });
+  assert.equal(first.request.status, "requested");
+  assert.equal(second.request.status, "requested");
+  assert.throws(() => session.submitAppointmentRequest({
+    recipientId: "PAT-006", slot: "slot-2026-12-29T10:00+05:45"
+  }), /No request capacity/);
+  assert.throws(() => session.cancelAppointmentByPatient({
+    requestId: first.request.id, recipientId: "PAT-005"
+  }), /does not own/);
+
+  const cancelled = session.cancelAppointmentByPatient({ requestId: first.request.id, recipientId: "PAT-004" });
+  assert.equal(cancelled.request.status, "cancelled");
+  const replacement = session.submitAppointmentRequest({
+    recipientId: "PAT-006", slot: "slot-2026-12-29T10:00+05:45"
+  });
+  assert.equal(replacement.request.id, "APT-006");
+  assert.equal(session.getCoordinatorSummary().slots[1].requestable, 0);
+});
+
+test("coordinator cancellation and completion operate on the shared records", () => {
+  const session = createSession({ storage: createMemoryStorage() });
+  const submitted = session.submitAppointmentRequest({ recipientId: "PAT-004", slot: "slot-2026-12-29T10:00+05:45" });
+  const cancelled = session.cancelAppointmentByCoordinator(submitted.request.id);
+  assert.equal(cancelled.request.status, "cancelled");
+  const another = session.submitAppointmentRequest({ recipientId: "PAT-005", slot: "slot-2026-12-29T10:00+05:45" });
+  session.confirmAppointments([another.request.id]);
+  const completed = session.completeAppointment(another.request.id);
+  assert.equal(completed.request.status, "completed");
+});
+
+test("invalid or stale browser-session data is discarded safely", () => {
+  const storage = createMemoryStorage();
+  storage.setItem(SESSION_KEY, JSON.stringify({
+    version: 1,
+    requests: [{ id: "APT-004", isSimulated: false }],
+    notificationRecords: [],
+    nextVisitNumber: 5
+  }));
+  const session = createSession({ storage });
+  assert.deepEqual(session.getSnapshot().requests.map(item => item.id), ["APT-001", "APT-002", "APT-003"]);
+  assert.equal(session.isSharedSessionAvailable(), true);
+});
+
+test("session storage failures are reported and the workspace stays in memory", () => {
+  const session = createSession({
+    storage: {
+      getItem() { throw new Error("blocked"); },
+      setItem() { throw new Error("blocked"); }
+    }
+  });
+  assert.equal(session.isSharedSessionAvailable(), false);
+  const submitted = session.submitAppointmentRequest({
+    recipientId: "PAT-004", slot: "slot-2026-12-29T10:00+05:45"
+  });
+  assert.equal(submitted.request.id, "APT-004");
+  assert.equal(session.getAppointmentsForPatient("PAT-004").length, 1);
+});

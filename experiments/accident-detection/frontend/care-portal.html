@@ -45,7 +45,7 @@
     <h1>Rakshak.AI Care Portal</h1>
   <p><a href="./blood-coordination.html">Blood services</a> · <a href="./healthcare-hub.html">Healthcare workspace</a></p>
     <div class="sim-banner">
-      <strong>Development environment:</strong> This portal uses sample records held in the current browser session. It is not connected to a patient record system or emergency service. Do not enter real health information.
+      <strong>Development environment:</strong> This portal uses sample records held in the current browser tab. Hospital appointment requests are shared with the hospital desk in this tab only. It is not connected to patient accounts, hospital systems or emergency services. Sample references do not verify identity. Do not enter real health information.
     </div>
 
     <div class="tabs" role="tablist" aria-label="Care portal roles">
@@ -106,15 +106,26 @@
             <option value="appointment">Hospital Appointment</option>
           </select>
         </label>
-        <label>Item / Clinic
-          <input id="request-item" type="text" maxlength="200" placeholder="e.g., Sample Clinic or Prescription B" required>
-        </label>
-        <label>Details / Preferred Time or Area
-          <input id="request-detail" type="text" maxlength="200" placeholder="e.g., Tomorrow 10:00 AM or North Zone" required>
-        </label>
-        <label id="medicine-selection-label" hidden>Medicine (optional)
-          <select id="medicine-selection"><option value="">No catalog item selected</option></select>
-        </label>
+        <div id="standard-request-fields">
+          <label>Item / Clinic
+            <input id="request-item" type="text" maxlength="200" placeholder="e.g., Sample Clinic or Prescription B" required>
+          </label>
+          <label>Details / Preferred Time or Area
+            <input id="request-detail" type="text" maxlength="200" placeholder="e.g., North Zone or a preferred visit time" required>
+          </label>
+          <label id="medicine-selection-label" hidden>Medicine (optional)
+            <select id="medicine-selection"><option value="">No catalog item selected</option></select>
+          </label>
+        </div>
+        <div id="hospital-appointment-fields" hidden>
+          <label for="appointment-patient-reference">Patient reference
+            <input id="appointment-patient-reference" type="text" maxlength="12" pattern="PAT-[A-Za-z0-9-]{3,8}" placeholder="PAT-004" autocomplete="off">
+          </label>
+          <label for="appointment-slot">Appointment time
+            <select id="appointment-slot"></select>
+          </label>
+          <p class="clinician-note">Choose Valley Community Hospital in the provider directory. The reference is a sample identifier, not identity verification.</p>
+        </div>
         <p id="provider-selection-status" class="clinician-note" aria-live="polite">Choose a listed provider or enter the service manually.</p>
         <button id="clear-provider-selection" type="button" class="btn-secondary" disabled>Clear provider selection</button>
         <button type="submit">Submit request</button>
@@ -167,6 +178,11 @@
       <label>Sort requests <select id="patient-request-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="recentlyUpdated">Recently updated</option></select></label>
       <button id="patient-clear-filters" class="btn-secondary" type="button">Clear request filters</button>
       <ul id="patient-requests-list"></ul>
+
+      <h3>My hospital appointments</h3>
+      <p id="appointment-session-status" class="clinician-note" aria-live="polite"></p>
+      <p id="patient-appointments-summary" class="clinician-note" aria-live="polite"></p>
+      <ul id="patient-appointments-list"></ul>
 
       <h3>Access Audit Log</h3>
       <ul id="audit-log-list"></ul>
@@ -234,6 +250,14 @@
   </div>
 
   <script src="../../healthcare-ecosystem/provider-directory.js"></script>
+  <script src="../../healthcare-ecosystem/message-contract.js"></script>
+  <script src="../../healthcare-ecosystem/notification-plan.js"></script>
+  <script src="../../healthcare-ecosystem/notification-tracking.js"></script>
+  <script src="../../healthcare-ecosystem/notification-queue.js"></script>
+  <script src="../../healthcare-ecosystem/hospital-visit-queue.js"></script>
+  <script src="../../healthcare-ecosystem/hospital-slot-capacity.js"></script>
+  <script src="../../healthcare-ecosystem/hospital-appointment-workflow.js"></script>
+  <script src="../../healthcare-ecosystem/hospital-appointment-session.js"></script>
   <script src="./js/care-portal-store.js"></script>
   <script src="./js/care-portal.js"></script>
 </body>

@@ -1,72 +1,22 @@
 "use strict";
 
-(function initializeHospitalPreview(root) {
+(function initializeHospitalWorkspace(root) {
   const required = [
     "RakshakProviderDirectory",
-    "RakshakMessageContract",
-    "RakshakNotificationPlan",
-    "RakshakNotificationQueue",
-    "RakshakHospitalVisitQueue",
-    "RakshakHospitalSlotCapacity",
-    "RakshakHospitalAppointmentWorkflow"
+    "RakshakHospitalAppointmentWorkflow",
+    "RakshakHospitalAppointmentSession"
   ];
   if (required.some(key => !root[key])) return;
 
   const directory = root.RakshakProviderDirectory;
-  const visits = root.RakshakHospitalVisitQueue;
-  const workflow = root.RakshakHospitalAppointmentWorkflow;
-  const hospital = directory.getProvider("demo-hospital-1");
+  const appointmentSession = root.RakshakHospitalAppointmentSession.createSession();
+  const hospital = directory.getProvider(appointmentSession.HOSPITAL_ID);
   if (!hospital || hospital.type !== "hospital") return;
 
   const hospitalId = hospital.id;
-  const facilityName = "Valley Community Hospital";
-  const coordinatorRecipientId = "STAFF-COORDINATOR-01";
-  const slotDefinitions = [
-    {
-      hospitalId,
-      service: "outpatient",
-      slot: "slot-2026-12-29T09:00+05:45",
-      capacity: 2,
-      label: "Morning appointment · 09:00 NPT"
-    },
-    {
-      hospitalId,
-      service: "outpatient",
-      slot: "slot-2026-12-29T10:00+05:45",
-      capacity: 3,
-      label: "Late morning appointment · 10:00 NPT"
-    }
-  ];
-
-  const requests = [
-    visits.createVisitRequest({
-      id: "APT-001",
-      hospitalId,
-      service: "outpatient",
-      slot: slotDefinitions[0].slot,
-      recipientId: "PAT-001"
-    }),
-    visits.createVisitRequest({
-      id: "APT-002",
-      hospitalId,
-      service: "outpatient",
-      slot: slotDefinitions[0].slot,
-      recipientId: "PAT-002"
-    }),
-    visits.updateVisitRequest(
-      visits.createVisitRequest({
-        id: "APT-003",
-        hospitalId,
-        service: "outpatient",
-        slot: slotDefinitions[1].slot,
-        recipientId: "PAT-003"
-      }),
-      "confirmed"
-    )
-  ];
-
-  let notificationRecords = [];
-  let nextVisitNumber = 4;
+  const coordinatorRecipientId = appointmentSession.COORDINATOR_ID;
+  const slotDefinitions = appointmentSession.getSlotDefinitions();
+  let snapshot = appointmentSession.getSnapshot();
   const actionHistory = [];
 
   const byId = id => document.getElementById(id);
@@ -83,18 +33,14 @@
     return definition ? definition.label : "Appointment time unavailable";
   };
   const recipientLabel = recipientId => recipientId === coordinatorRecipientId
-    ? "Hospital coordination desk"
-    : "Patient reference " + recipientId;
-  const consentByRecipient = recipientIds => {
-    const consent = { [coordinatorRecipientId]: { in_app: true } };
-    recipientIds.forEach(id => {
-      if (id) consent[id] = { in_app: true };
-    });
-    return consent;
-  };
+    ? "Hospital coordination desk" : "Patient reference " + recipientId;
   const setStatus = message => {
     const status = byId("hospital-action-status");
     if (status) status.textContent = message;
+  };
+  const refreshSnapshot = () => {
+    snapshot = appointmentSession.getSnapshot();
+    return snapshot;
   };
   const addAction = message => {
     actionHistory.unshift({ message, at: now() });
@@ -102,20 +48,14 @@
     renderActions();
   };
 
-  function enqueue(notifications) {
-    const result = workflow.enqueueAppointmentNotifications(notificationRecords, notifications);
-    notificationRecords = result.records;
-    return result;
-  }
-
   function renderSummary() {
-    const summary = workflow.getHospitalCoordinatorSummary(hospitalId, requests, slotDefinitions);
+    const summary = appointmentSession.getCoordinatorSummary();
     const values = {
       pending: summary.counts.requested,
       confirmed: summary.counts.confirmed,
       completed: summary.counts.completed,
       cancelled: summary.counts.cancelled,
-      queued: notificationRecords.filter(item => item.deliveryState === "queued").length
+      queued: snapshot.notificationRecords.filter(item => item.deliveryState === "queued").length
     };
     Object.entries(values).forEach(([key, value]) => {
       const node = byId("hospital-count-" + key);
@@ -134,26 +74,22 @@
     const list = byId("appointment-list");
     if (!list) return;
     list.replaceChildren();
-
-    if (requests.length === 0) {
+    if (snapshot.requests.length === 0) {
       list.append(create("p", "empty", "No appointment requests have been received."));
       return;
     }
-
-    requests.forEach(request => {
+    snapshot.requests.forEach(request => {
       const item = create("article", "appointment-card");
       const heading = create("div", "appointment-card-heading");
-      const reference = create("strong", "", request.id);
-      const state = create("span", "appointment-status status-" + request.status, request.status);
-      heading.append(reference, state);
+      heading.append(
+        create("strong", "", request.id),
+        create("span", "appointment-status status-" + request.status, request.status)
+      );
       item.append(heading);
-
-      const details = create("p", "appointment-details",
-        facilityName + ", " + request.service + ", " + slotLabel(request.slot));
-      const patient = create("p", "appointment-reference",
-        "Patient reference: " + (request.recipientId || "Not provided"));
-      item.append(details, patient);
-
+      item.append(
+        create("p", "appointment-details", hospital.name + ", " + request.service + ", " + slotLabel(request.slot)),
+        create("p", "appointment-reference", "Patient reference: " + request.recipientId)
+      );
       const controls = create("div", "appointment-actions");
       if (request.status === "requested") {
         const selectionLabel = create("label", "appointment-select");
@@ -180,17 +116,12 @@
     const body = byId("slot-table-body");
     if (!body) return;
     body.replaceChildren();
-    const summary = workflow.getHospitalCoordinatorSummary(hospitalId, requests, slotDefinitions);
+    const summary = appointmentSession.getCoordinatorSummary();
     summary.slots.forEach(slot => {
       const row = create("tr");
       [
         slotDefinitions.find(item => item.slot === slot.slot)?.label || slot.slot,
-        slot.service,
-        slot.capacity,
-        slot.occupied,
-        slot.pending,
-        slot.available,
-        slot.requestable
+        slot.service, slot.capacity, slot.occupied, slot.pending, slot.available, slot.requestable
       ].forEach(value => row.append(create("td", "", value)));
       body.append(row);
     });
@@ -200,17 +131,17 @@
     const list = byId("notification-plan-list");
     if (!list) return;
     list.replaceChildren();
-    if (notificationRecords.length === 0) {
-      list.append(create("p", "empty", "No notifications are waiting in the queue."));
+    if (snapshot.notificationRecords.length === 0) {
+      list.append(create("li", "empty", "No notifications are waiting in the queue."));
       return;
     }
-    notificationRecords.slice().reverse().forEach(record => {
+    snapshot.notificationRecords.slice().reverse().forEach(record => {
       const item = create("li", "notification-plan");
       item.append(
-        create("strong", "", record.plan.template),
+        create("strong", "", record.plan.template.replaceAll(".", " ")),
         create("span", "", recipientLabel(record.plan.recipientId)),
-        create("span", "", record.plan.channel),
-        create("span", "notification-queued", "Queued, not sent")
+        create("span", "", record.plan.channel.replaceAll("_", " ")),
+        create("span", "notification-queued", record.deliveryState === "queued" ? "Queued, not sent" : record.deliveryState)
       );
       list.append(item);
     });
@@ -243,6 +174,7 @@
   }
 
   function render() {
+    refreshSnapshot();
     renderSummary();
     renderRequests();
     renderSlots();
@@ -255,28 +187,18 @@
     const patientRef = byId("patient-reference").value.trim();
     const service = byId("appointment-service").value;
     const slot = byId("appointment-slot").value;
-    if (!/^PAT-[A-Z0-9]{3,8}$/i.test(patientRef)) {
-      setStatus("Enter a patient reference in the format PAT-004. Do not enter a phone number or personal details.");
+    if (!/^PAT-[A-Z0-9-]{3,8}$/i.test(patientRef)) {
+      setStatus("Enter a sample patient reference such as PAT-004. Do not enter a phone number or personal details.");
       return;
     }
     try {
-      const id = "APT-" + String(nextVisitNumber++).padStart(3, "0");
-      const result = workflow.submitAppointmentRequest({
-        id, hospitalId, service, slot, recipientId: patientRef,
-        slotDefinitions, requests
+      const result = appointmentSession.submitAppointmentRequest({
+        hospitalId, service, slot, recipientId: patientRef
       });
-      const alert = workflow.planAppointmentRequestAlert(result.request, {
-        coordinatorRecipientId,
-        createdAt: now(),
-        channels: ["in_app"],
-        consentByRecipient: consentByRecipient([coordinatorRecipientId])
-      });
-      const queued = enqueue([alert]);
-      requests.splice(0, requests.length, ...result.requests);
       render();
-      addAction("Appointment request " + id + " received. Coordinator notifications queued: " + queued.queued + ".");
+      addAction("Appointment " + result.request.id + " was added. Coordinator notifications queued: " + result.queued + ".");
       byId("patient-reference").value = "";
-      setStatus("Your request has been added to the appointment queue. The coordinator notification is queued but has not been sent.");
+      setStatus("The request has been added to the shared appointment queue. The coordinator notification is queued but has not been sent.");
     } catch (error) {
       setStatus(error.message);
     }
@@ -289,39 +211,10 @@
       setStatus("Select at least one pending appointment.");
       return;
     }
-
     try {
-      const grouped = new Map();
-      selectedIds.forEach(id => {
-        const request = requests.find(item => item.id === id);
-        if (!request) throw new Error("Selected appointment was not found.");
-        const definition = slotById(request.slot);
-        if (!definition) throw new Error("The appointment slot is not available.");
-        if (!grouped.has(definition.slot)) grouped.set(definition.slot, { definition, ids: [] });
-        grouped.get(definition.slot).ids.push(id);
-      });
-
-      let updatedRequests = requests;
-      const notifications = [];
-      grouped.forEach(group => {
-        const recipients = updatedRequests
-          .filter(item => group.ids.includes(item.id))
-          .map(item => item.recipientId);
-        const result = workflow.confirmAppointmentBatch({
-          slot: group.definition,
-          requests: updatedRequests,
-          selectedIds: group.ids,
-          createdAt: now(),
-          channels: ["in_app"],
-          consentByRecipient: consentByRecipient(recipients)
-        });
-        updatedRequests = result.requests;
-        notifications.push(...result.notifications);
-      });
-      const queued = enqueue(notifications);
-      requests.splice(0, requests.length, ...updatedRequests);
+      const result = appointmentSession.confirmAppointments(selectedIds);
       render();
-      addAction("Coordinator confirmed " + selectedIds.length + " appointment(s). Patient notifications queued: " + queued.queued + ".");
+      addAction("Coordinator confirmed " + selectedIds.length + " appointment(s). Patient notifications queued: " + result.queued + ".");
       setStatus("The selected appointments have been confirmed. Patient notifications are queued but have not been sent.");
     } catch (error) {
       setStatus(error.message);
@@ -330,16 +223,9 @@
 
   function coordinatorCancel(requestId) {
     try {
-      const request = requests.find(item => item.id === requestId);
-      const result = workflow.cancelAppointmentRequest({
-        hospitalId, requestId, requests,
-        createdAt: now(), channels: ["in_app"],
-        consentByRecipient: consentByRecipient([request?.recipientId])
-      });
-      const queued = enqueue([result.notification]);
-      requests.splice(0, requests.length, ...result.requests);
+      const result = appointmentSession.cancelAppointmentByCoordinator(requestId);
       render();
-      addAction("Coordinator cancelled appointment " + requestId + ". Patient notifications queued: " + queued.queued + ".");
+      addAction("Coordinator cancelled appointment " + requestId + ". Patient notifications queued: " + result.queued + ".");
       setStatus("The appointment has been cancelled. A patient notification is queued but has not been sent.");
     } catch (error) {
       setStatus(error.message);
@@ -348,16 +234,9 @@
 
   function completeRequest(requestId) {
     try {
-      const request = requests.find(item => item.id === requestId);
-      const result = workflow.completeAppointmentRequest({
-        hospitalId, requestId, requests,
-        createdAt: now(), channels: ["in_app"],
-        consentByRecipient: consentByRecipient([request?.recipientId])
-      });
-      const queued = enqueue([result.notification]);
-      requests.splice(0, requests.length, ...result.requests);
+      const result = appointmentSession.completeAppointment(requestId);
       render();
-      addAction("Coordinator completed appointment " + requestId + ". Patient notifications queued: " + queued.queued + ".");
+      addAction("Coordinator completed appointment " + requestId + ". Patient notifications queued: " + result.queued + ".");
       setStatus("The appointment has been marked as completed. A patient notification is queued but has not been sent.");
     } catch (error) {
       setStatus(error.message);
@@ -368,8 +247,9 @@
   if (form) form.addEventListener("submit", patientRequest);
   const confirmButton = byId("confirm-selected-appointments");
   if (confirmButton) confirmButton.addEventListener("click", confirmSelected);
-
   renderSlotsForm();
   render();
-  setStatus("The appointment workspace is ready. Changes stay in this browser session and reset when the page is refreshed.");
+  setStatus(appointmentSession.isSharedSessionAvailable()
+    ? "The appointment desk is ready. Changes are shared with the patient portal in this browser tab."
+    : "The appointment desk is ready, but browser storage is unavailable. Changes will stay on this page only.");
 }(typeof globalThis === "object" ? globalThis : this));

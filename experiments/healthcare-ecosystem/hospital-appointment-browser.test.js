@@ -15,7 +15,8 @@ const scripts = [
   "notification-queue.js",
   "hospital-visit-queue.js",
   "hospital-slot-capacity.js",
-  "hospital-appointment-workflow.js"
+  "hospital-appointment-workflow.js",
+  "hospital-appointment-session.js"
 ];
 
 
@@ -122,7 +123,8 @@ test("appointment modules expose browser globals in dependency order", () => {
     "RakshakNotificationQueue",
     "RakshakHospitalVisitQueue",
     "RakshakHospitalSlotCapacity",
-    "RakshakHospitalAppointmentWorkflow"
+    "RakshakHospitalAppointmentWorkflow",
+    "RakshakHospitalAppointmentSession"
   ].forEach(name => assert.ok(context[name], name + " must be available"));
 
   const workflow = context.RakshakHospitalAppointmentWorkflow;
@@ -194,6 +196,7 @@ test("hospital POV page loads shared service modules before its UI", () => {
     "hospital-visit-queue.js",
     "hospital-slot-capacity.js",
     "hospital-appointment-workflow.js",
+    "hospital-appointment-session.js",
     "./js/hospital-pov.js"
   ].map(script => html.indexOf(script));
   assert.ok(positions.every(position => position >= 0));

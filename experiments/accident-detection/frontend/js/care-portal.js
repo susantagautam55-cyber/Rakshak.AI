@@ -2,6 +2,7 @@
 
 (function initCarePortal() {
   const store = window.RakshakCarePortalStore.createCarePortalStore();
+  const appointmentSession = window.RakshakHospitalAppointmentSession.createSession();
   let activeRole = "patient";
   let selectedProviderId = null;
   const requestDrafts = new Map();
@@ -9,6 +10,18 @@
   const followUpDrafts = new Map();
   const medicineSelection = document.getElementById("medicine-selection");
   const medicineLabel = document.getElementById("medicine-selection-label");
+
+  function syncRequestFormMode() {
+    const provider = selectedProviderId
+      ? window.RakshakProviderDirectory.getProvider(selectedProviderId) : null;
+    const hospitalAppointment = requestType.value === "appointment" && provider && provider.type === "hospital";
+    standardRequestFields.hidden = Boolean(hospitalAppointment);
+    hospitalAppointmentFields.hidden = !hospitalAppointment;
+    requestItem.required = !hospitalAppointment;
+    requestDetail.required = !hospitalAppointment;
+    appointmentPatientReference.required = Boolean(hospitalAppointment);
+    appointmentSlot.required = Boolean(hospitalAppointment);
+  }
 
   function resetMedicineSelection() {
     medicineSelection.replaceChildren();
@@ -42,6 +55,13 @@
   const requestType = document.getElementById("request-type");
   const requestItem = document.getElementById("request-item");
   const requestDetail = document.getElementById("request-detail");
+  const standardRequestFields = document.getElementById("standard-request-fields");
+  const hospitalAppointmentFields = document.getElementById("hospital-appointment-fields");
+  const appointmentPatientReference = document.getElementById("appointment-patient-reference");
+  const appointmentSlot = document.getElementById("appointment-slot");
+  const patientAppointmentsList = document.getElementById("patient-appointments-list");
+  const patientAppointmentsSummary = document.getElementById("patient-appointments-summary");
+  const appointmentSessionStatus = document.getElementById("appointment-session-status");
   const patientRequestsList = document.getElementById("patient-requests-list");
   const patientRequestMedicine = document.getElementById("patient-request-medicine");
   const patientRequestSort = document.getElementById("patient-request-sort");
@@ -160,7 +180,9 @@
         } else {
           providerSelectionStatus.textContent = `Selected: ${provider.name}. Enter the request details below.`;
         }
-        requestDetail.focus();
+        syncRequestFormMode();
+        if (provider.type === "hospital") appointmentPatientReference.focus();
+        else requestDetail.focus();
       });
       item.appendChild(selectButton);
       providerList.appendChild(item);
@@ -262,8 +284,67 @@
     element.textContent = `Total: ${requests.length} · Pending: ${counts.pending} · Approved: ${counts.approved} · Completed: ${counts.completed} · Declined: ${counts.declined} · Cancelled: ${counts.cancelled}`;
   }
 
+  function renderAppointmentRequests() {
+    clearElement(patientAppointmentsList);
+    const reference = appointmentPatientReference.value.trim();
+    appointmentSessionStatus.textContent = appointmentSession.isSharedSessionAvailable()
+      ? "Appointment updates are shared with the hospital desk in this browser tab."
+      : "This browser cannot keep a shared tab session. Appointment changes may not appear on the hospital desk.";
+    if (!/^PAT-[A-Z0-9-]{3,8}$/i.test(reference)) {
+      patientAppointmentsSummary.textContent = "Enter a sample patient reference such as PAT-004 to view its appointments.";
+      return;
+    }
+    const appointments = appointmentSession.getAppointmentsForPatient(reference);
+    patientAppointmentsSummary.textContent = appointments.length
+      ? appointments.length + " appointment(s) for " + reference.toUpperCase() + "."
+      : "No hospital appointments are listed for " + reference.toUpperCase() + ".";
+    if (!appointments.length) {
+      const empty = document.createElement("li");
+      empty.textContent = "Appointments submitted through this portal will appear here and in the hospital desk.";
+      patientAppointmentsList.appendChild(empty);
+      return;
+    }
+    const slots = appointmentSession.getSlotDefinitions();
+    appointments.forEach(appointment => {
+      const item = document.createElement("li");
+      item.className = "card-item";
+      const heading = document.createElement("div");
+      heading.className = "item-header";
+      const title = document.createElement("strong");
+      title.textContent = appointment.id + " · " + appointment.service;
+      heading.appendChild(title);
+      const statusLabel = appointment.status === "requested" ? "pending" :
+        appointment.status === "confirmed" ? "approved" :
+        appointment.status === "completed" ? "completed" : "cancelled";
+      heading.appendChild(createTag(appointment.status.toUpperCase(), "badge badge-" + statusLabel));
+      const slot = slots.find(entry => entry.slot === appointment.slot);
+      const details = document.createElement("p");
+      details.textContent = "Valley Community Hospital · " + (slot ? slot.label : "Appointment time unavailable");
+      item.appendChild(heading);
+      item.appendChild(details);
+      if (appointment.status === "requested" || appointment.status === "confirmed") {
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "btn-secondary";
+        cancel.textContent = "Cancel appointment";
+        cancel.addEventListener("click", () => {
+          if (!window.confirm("Cancel this appointment request?")) return;
+          try {
+            appointmentSession.cancelAppointmentByPatient({ requestId: appointment.id, recipientId: reference });
+            renderAppointmentRequests();
+          } catch (error) {
+            patientAppointmentsSummary.textContent = error.message;
+          }
+        });
+        item.appendChild(cancel);
+      }
+      patientAppointmentsList.appendChild(item);
+    });
+  }
+
   function renderPatientPanel() {
     const view = store.getPatientView();
+    renderAppointmentRequests();
     const pendingIds = new Set(view.requests.filter(request => request.status === "pending").map(request => request.id));
     for (const id of requestDrafts.keys()) {
       if (!pendingIds.has(id)) requestDrafts.delete(id);
@@ -783,10 +864,25 @@
     event.preventDefault();
     const item = requestItem.value.trim();
     const detail = requestDetail.value.trim();
-    if (!item || !detail) {
-      return;
-    }
+    const selectedProvider = selectedProviderId
+      ? window.RakshakProviderDirectory.getProvider(selectedProviderId) : null;
+    const usesHospitalQueue = requestType.value === "appointment" &&
+      selectedProvider && selectedProvider.type === "hospital";
     try {
+      if (usesHospitalQueue) {
+        const result = appointmentSession.submitAppointmentRequest({
+          hospitalId: selectedProvider.id,
+          service: "outpatient",
+          slot: appointmentSlot.value,
+          recipientId: appointmentPatientReference.value.trim()
+        });
+        providerSelectionStatus.textContent =
+          "Appointment " + result.request.id + " has been added to the hospital queue. The coordinator notification is queued but has not been sent.";
+        patientRequestSearch.value = "";
+        renderPatientPanel();
+        return;
+      }
+      if (!item || !detail) return;
       store.submitRequest({
         type: requestType.value,
         item,
@@ -801,6 +897,7 @@
     selectedProviderId = null;
     resetMedicineSelection();
     clearProviderSelection.disabled = true;
+    syncRequestFormMode();
     patientRequestWorkload.value = "";
     patientRequestSearch.value = "";
     patientRequestStatus.value = "";
@@ -809,7 +906,7 @@
     patientRequestMedicine.value = "";
     requestItem.value = "";
     requestDetail.value = "";
-    providerSelectionStatus.textContent = "Request submitted. All request types and statuses are now visible below.";
+    providerSelectionStatus.textContent = "Request submitted. Its current status is shown below.";
     renderPatientPanel();
   });
 
@@ -817,6 +914,7 @@
     selectedProviderId = null;
     resetMedicineSelection();
     clearProviderSelection.disabled = true;
+    syncRequestFormMode();
     providerSelectionStatus.textContent = "Provider selection cleared. The item remains as a manual entry.";
     requestItem.focus();
   });
@@ -825,6 +923,7 @@
     selectedProviderId = null;
     resetMedicineSelection();
     clearProviderSelection.disabled = true;
+    syncRequestFormMode();
     providerSelectionStatus.textContent = "Manual request entry.";
   });
 
@@ -832,8 +931,11 @@
     selectedProviderId = null;
     resetMedicineSelection();
     clearProviderSelection.disabled = true;
-    providerSelectionStatus.textContent = "Request type changed. Check the item before submitting.";
+    syncRequestFormMode();
+    providerSelectionStatus.textContent = "Request type changed. Choose a hospital from the directory for a scheduled appointment.";
   });
+
+  appointmentPatientReference.addEventListener("input", renderAppointmentRequests);
 
   patientRequestMedicine.addEventListener("change", renderPatientPanel);
   patientRequestSort.addEventListener("change", renderPatientPanel);
@@ -896,6 +998,13 @@
     option.textContent = location;
     providerLocation.appendChild(option);
   });
+  appointmentSession.getSlotDefinitions().forEach(slot => {
+    const option = document.createElement("option");
+    option.value = slot.slot;
+    option.textContent = slot.label;
+    appointmentSlot.appendChild(option);
+  });
+  syncRequestFormMode();
   renderProviderDirectory();
   renderActiveRole();
 }());

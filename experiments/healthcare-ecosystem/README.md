@@ -327,3 +327,18 @@ The blood modules and page script are isolated so their browser globals can be l
 `node --test experiments/healthcare-ecosystem/blood-coordination-browser.test.js`
 
 No real blood slips, photos, patient identifiers, phone numbers, live SMS, push, voice calls or emergency dispatch are supported. The preview does not assess compatibility, guarantee inventory, allocate blood or replace the organization's own verification and paperwork.
+
+
+### Patient portal blood request intake
+
+The care portal now includes a separate blood request form. It records a selected sample location and a patient-reported confirmation that a hospital-issued request slip is available for in-person review. The slip is not uploaded, read or verified, and the form rejects submissions unless the user confirms that sample information only is being entered.
+
+The intake and coordinator pages use `blood-coordination-session.js` to read and write one tab-scoped session. Patient submissions receive the same `BLD-####` identifier used by the coordinator queue, retain the selected location in the request history, and add an in-app notification plan to the existing queue. The patient portal can show coordinator acknowledgment and ownership after the shared session is loaded again.
+
+This handoff works only in the same browser tab when session storage is available. It is not shared across tabs or devices, does not use a server, and does not authenticate the patient or staff. The notification remains queued in the local preview. No staff member is contacted. The two fixed coordinator roles are sample workspace entries, not a real roster. When both are not marked on duty, intake is refused and the existing manual contact procedure remains necessary.
+
+The form does not collect blood group, units, diagnoses, names, phone numbers or medical documents. It does not check compatibility or stock, confirm a blood donation, arrange collection, replace Red Cross paperwork or enable live service use.
+
+Run the connected regression tests with:
+
+`node --test experiments/healthcare-ecosystem/blood-coordination-session.test.js experiments/healthcare-ecosystem/blood-coordination-browser.test.js`

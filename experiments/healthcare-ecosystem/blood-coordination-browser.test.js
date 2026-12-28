@@ -190,7 +190,7 @@ test("patient portal hides withdrawal after coordinator acknowledgment and expla
   const row = elements.get("blood-request-intake-list").childNodes[0];
   assert.match(row.childNodes[0].textContent, /Coordinator acknowledged/);
   assert.match(row.childNodes[3].textContent, /does not confirm blood availability/);
-  assert.match(row.childNodes[4].textContent, /contact the organisation directly/);
+  assert.match(row.childNodes[5].textContent, /contact the organisation directly/);
   assert.equal(row.childNodes.some(node => node.textContent === "Cancel request"), false);
 });
 

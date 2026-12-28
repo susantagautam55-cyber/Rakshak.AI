@@ -92,10 +92,11 @@ function cancelPatientRequest(options) {
   }
   const now = options.now;
   if (typeof now !== "string" || !Number.isFinite(Date.parse(now))) throw new TypeError("Valid cancellation time required");
+  const cancelledRequest = bloodApi.cancelBloodRequest(request);
   const cancelled = {
-    ...bloodApi.cancelBloodRequest(request),
+    ...cancelledRequest,
     cancelledAt: now,
-    history: [...bloodApi.cancelBloodRequest(request).history, "Patient withdrew the request from the portal."]
+    history: [...cancelledRequest.history, "Patient withdrew the request from the portal."]
   };
   let notifications = session.notifications;
   for (const message of [request.message, request.backupMessage]) {

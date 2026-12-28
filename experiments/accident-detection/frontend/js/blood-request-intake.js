@@ -10,6 +10,7 @@
   const status = document.getElementById("blood-request-intake-status");
   const list = document.getElementById("blood-request-intake-list");
   const summary = document.getElementById("blood-request-intake-summary");
+  const refresh = document.getElementById("blood-request-refresh");
 
   function getStorage() {
     try {
@@ -115,6 +116,8 @@
       list.appendChild(item);
     }
   }
+
+  refresh.addEventListener("click", render);
 
   form.addEventListener("submit", event => {
     event.preventDefault();

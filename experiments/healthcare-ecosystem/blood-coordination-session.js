@@ -74,7 +74,7 @@ function createEmptySession(now) {
 }
 
 function cancelPatientRequest(options) {
-  if (!options || !options.storage || !options.bloodApi || !options.queue ||
+  if (!options || !options.bloodApi || !options.queue ||
       typeof options.requestId !== "string" || !options.requestId.trim()) {
     throw new TypeError("A request reference and blood session services are required");
   }
@@ -119,7 +119,7 @@ function cancelPatientRequest(options) {
 }
 
 function submitPatientRequest(options) {
-  if (!options || !options.storage || !options.bloodApi || !options.staffApi ||
+  if (!options || !options.bloodApi || !options.staffApi ||
       !options.planner || !options.queue) throw new TypeError("Blood request services are required");
   const { storage, bloodApi, staffApi, planner, queue } = options;
   const now = options.now;

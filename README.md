@@ -2,9 +2,9 @@
 
 [![Backend workflow](https://github.com/susantagautam55-cyber/Rakshak.AI/actions/workflows/backend-tests.yml/badge.svg?branch=main)](https://github.com/susantagautam55-cyber/Rakshak.AI/actions/workflows/backend-tests.yml)
 
-Rakshak.AI's current technical focus is an educational research prototype for **simulated vehicle-impact event review**. It is not a crash detector or emergency service: no live sensors, patient records, provider integrations, or emergency dispatch are connected. The broader connected-care vision remains on the [roadmap](ROADMAP.md), but is not implemented.
+Rakshak.AI's current technical focus is an educational research prototype for **simulated vehicle-impact event review**. It is not a crash detector or emergency service: no live sensors, patient records, provider integrations, or emergency dispatch are connected. The broader connected-care vision remains on the [roadmap](ROADMAP.md), but is not implemented. This work is intended to continue alongside an upcoming Bachelor of Science in Computer Science.
 
-Read the [vehicle-impact problem statement](PROBLEM_STATEMENT.md), [faculty research proposal](RESEARCH_BRIEF.md), [technical discussion paper](A_STATE_TECHNICAL_REPORT.md), [10-slide program pitch](PITCH_DECK_THROWN_TO_THE_WOLVES_EPICENTERU.md), and [draft data-collection protocol](DATA_COLLECTION_PROTOCOL.md) for the research question, current evidence, and approval boundaries.
+Read the [vehicle-impact problem statement](PROBLEM_STATEMENT.md), [faculty research proposal](RESEARCH_BRIEF.md), [technical discussion paper](VEHICLE_IMPACT_TECHNICAL_REPORT.md), [10-slide program pitch](PITCH_DECK_THROWN_TO_THE_WOLVES_EPICENTERU.md), and [draft data-collection protocol](DATA_COLLECTION_PROTOCOL.md) for the research question, current evidence, and approval boundaries.
 
 **Research handoff:** [Faculty discussion and evidence checklist](RESEARCH_HANDOFF_CHECKLIST.md).
 

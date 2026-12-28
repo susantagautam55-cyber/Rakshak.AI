@@ -38,7 +38,12 @@ test("new requests require two distinct on-duty coordinators", () => {
     roster[0],
     { ...roster[1], id: primary }
   ]));
-  assert.throws(() => createRequest().coordinatorId === createRequest().backupId);
+  assert.throws(() => blood.createBloodRequest({
+    id: "duplicate-coordinator",
+    coordinatorId: primary,
+    backupId: primary,
+    createdAt: start
+  }));
 });
 
 test("delivery does not acknowledge a request; an on-duty coordinator must acknowledge", () => {

@@ -2,8 +2,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Blank hospital point-of-view preview for the Rakshak.AI synthetic-only research project.">
-  <title>Rakshak.AI — Hospital POV (blank preview)</title>
+  <meta name="description" content="Synthetic hospital appointment coordination preview for Rakshak.AI.">
+  <title>Rakshak.AI — Hospital Appointment Desk (Synthetic)</title>
   <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./css/healthcare-hub.css">
 </head>
@@ -11,9 +11,9 @@
 <main class="page">
   <header class="topbar">
     <div>
-      <p class="eyebrow">Blank preview</p>
-      <h1>Hospital POV</h1>
-      <p class="lead">Facility profile, service listings and coordination overview shell. No records are loaded.</p>
+      <p class="eyebrow">Hospital point of view · Synthetic preview</p>
+      <h1>Hospital Appointment Desk</h1>
+      <p class="lead">A connected demonstration of patient requests, slot capacity, coordinator decisions and notification planning.</p>
     </div>
     <nav class="top-links" aria-label="Hospital preview navigation">
       <a href="./healthcare-hub.html">Healthcare POV hub</a>
@@ -22,56 +22,125 @@
     </nav>
   </header>
 
-  <p class="notice"><strong>Blank preview only:</strong> No hospital, staff, service or request records are loaded. No accounts, cookies, browser storage, database or live integrations are used. This page does not provide medical advice or emergency service access.</p>
+  <p class="notice"><strong>Simulation only:</strong> This page loads fictional hospital and appointment fixtures. All changes exist only in page memory and reset on refresh. Recipient references are synthetic labels, not accounts or identity checks. Notification plans are queued for demonstration; no push, SMS, voice or email is sent. This is not a booking service or medical advice.</p>
 
-  <section class="notices" aria-labelledby="hospital-status-title">
+  <section aria-labelledby="facility-title">
     <div class="section-head">
       <div>
-        <p class="eyebrow">Overview</p>
-        <h2 id="hospital-status-title">Facility status</h2>
+        <p class="eyebrow">Facility</p>
+        <h2 id="facility-title">Demo Valley Hospital</h2>
+        <p class="muted">Demo Valley · Outpatient and general care</p>
       </div>
-      <span class="pill">Empty by design</span>
+      <span class="pill">Fictional facility</span>
     </div>
     <div class="grid">
-      <article class="stat-card">
-        <h3>Facilities</h3>
-        <p><strong data-count="hospitals">0</strong> facility records</p>
-        <p class="muted">No fictional hospital profiles loaded.</p>
-      </article>
-      <article class="stat-card">
-        <h3>Care requests</h3>
-        <p><strong data-count="careRequests">0</strong> request records</p>
-        <p class="muted">No appointment or refill requests loaded.</p>
-      </article>
-      <article class="stat-card">
-        <h3>Notices</h3>
-        <p><strong data-count="notices">0</strong> notices</p>
-        <p class="muted">No announcements or service notices loaded.</p>
-      </article>
+      <article class="stat-card"><h3>Pending requests</h3><p><strong id="hospital-count-pending">0</strong> awaiting review</p></article>
+      <article class="stat-card"><h3>Confirmed</h3><p><strong id="hospital-count-confirmed">0</strong> sample appointments</p></article>
+      <article class="stat-card"><h3>Completed</h3><p><strong id="hospital-count-completed">0</strong> completed samples</p></article>
+      <article class="stat-card"><h3>Cancelled</h3><p><strong id="hospital-count-cancelled">0</strong> cancelled samples</p></article>
+      <article class="stat-card"><h3>Queued plans</h3><p><strong id="hospital-count-queued">0</strong> not sent</p></article>
     </div>
   </section>
 
-  <section class="panel" aria-labelledby="hospital-sections-title">
-    <h2 id="hospital-sections-title">Hospital workspace</h2>
-    <p class="muted">Blank sections for future approved data contracts.</p>
-    <div class="empty-grid">
-      <article class="empty"><strong>Facility profile</strong><span>No facility name, location or service details loaded.</span></article>
-      <article class="empty"><strong>Service directory</strong><span>No hospital services or availability records loaded.</span></article>
-      <article class="empty"><strong>Incoming requests</strong><span>No appointment or coordination requests loaded.</span></article>
-      <article class="empty"><strong>Access boundary</strong><span>No patient clinical details or staff accounts are present in this preview.</span></article>
+  <section class="panel" aria-labelledby="patient-request-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Patient-side simulation</p>
+        <h2 id="patient-request-title">Submit an appointment request</h2>
+      </div>
+      <span class="pill">Synthetic inputs only</span>
     </div>
+    <form id="patient-request-form" class="appointment-form">
+      <label for="patient-reference">Synthetic patient reference</label>
+      <input id="patient-reference" name="patient-reference" type="text" maxlength="48" placeholder="demo-patient-004" pattern="demo-patient-[A-Za-z0-9-]{1,24}" required>
+      <label for="appointment-service">Hospital service</label>
+      <select id="appointment-service" name="appointment-service">
+        <option value="outpatient">Outpatient</option>
+      </select>
+      <label for="appointment-slot">Offered sample slot</label>
+      <select id="appointment-slot" name="appointment-slot" required></select>
+      <button class="button button-primary" type="submit">Submit sample request</button>
+    </form>
+    <p class="muted">Use a fictional reference such as <code>demo-patient-004</code>. A request is accepted only when the selected sample slot has remaining request capacity.</p>
   </section>
 
-  <section class="related" aria-labelledby="hospital-related-title">
-    <h2 id="hospital-related-title">Related previews</h2>
-    <nav class="top-links" aria-label="Related hospital previews">
+  <section class="panel" aria-labelledby="slot-capacity-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Capacity overview</p>
+        <h2 id="slot-capacity-title">Sample appointment slots</h2>
+      </div>
+      <span class="pill">In-memory snapshot</span>
+    </div>
+    <div class="table-wrap">
+      <table class="capacity-table">
+        <thead>
+          <tr><th>Slot</th><th>Service</th><th>Capacity</th><th>Occupied</th><th>Pending</th><th>Available</th><th>Requestable</th></tr>
+        </thead>
+        <tbody id="slot-table-body"></tbody>
+      </table>
+    </div>
+    <p class="muted">Confirmed and completed visits occupy capacity. Pending requests reduce the request allowance but are not confirmed bookings. Cancelled requests release capacity. Slot identifiers are fixed fictional fixtures, not a live calendar.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="appointment-queue-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Coordinator workspace</p>
+        <h2 id="appointment-queue-title">Incoming appointment queue</h2>
+      </div>
+      <span class="pill">Sample queue</span>
+    </div>
+    <p class="muted">Select one or more pending requests to confirm them. Requests from different sample slots are processed as separate capacity groups.</p>
+    <div class="action-row">
+      <button id="confirm-selected-appointments" class="button button-primary" type="button">Confirm selected appointments</button>
+    </div>
+    <p id="hospital-action-status" class="status-message" role="status" aria-live="polite">Loading synthetic appointment preview…</p>
+    <div id="appointment-list" class="appointment-list"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="notification-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Shared notification queue</p>
+        <h2 id="notification-title">Notification plans</h2>
+      </div>
+      <span class="pill">Not sent</span>
+    </div>
+    <p class="muted">These are consent-fixture-based, in-app notification plans queued by the simulated workflow. They do not prove delivery, reading or acknowledgment.</p>
+    <ul id="notification-plan-list" class="notification-plan-list"><li class="empty">No notification plans have been queued.</li></ul>
+  </section>
+
+  <section class="panel" aria-labelledby="action-history-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Current page session</p>
+        <h2 id="action-history-title">Recent actions</h2>
+      </div>
+    </div>
+    <ul id="hospital-action-list" class="action-list"><li class="empty">No actions in this preview session.</li></ul>
+  </section>
+
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">Related previews</h2>
+    <nav class="top-links" aria-label="Related healthcare previews">
+      <a href="./patient-pov.html">Patient POV</a>
+      <a href="./doctor-pov.html">Doctor POV</a>
       <a href="./pharmacy-pov.html">Pharmacy POV</a>
-      <a href="./blood-coordination.html">Blood coordination</a>
+      <a href="./blood-pov.html">Blood coordination</a>
+      <a href="./healthcare-hub.html">Healthcare POV hub</a>
       <a href="../../../index.html">Main landing page</a>
     </nav>
   </section>
 </main>
-<script src="../../healthcare-ecosystem/care-hub-store.js"></script>
-<script src="./js/healthcare-hub.js"></script>
+<script src="../../healthcare-ecosystem/provider-directory.js"></script>
+<script src="../../healthcare-ecosystem/message-contract.js"></script>
+<script src="../../healthcare-ecosystem/notification-plan.js"></script>
+<script src="../../healthcare-ecosystem/notification-tracking.js"></script>
+<script src="../../healthcare-ecosystem/notification-queue.js"></script>
+<script src="../../healthcare-ecosystem/hospital-visit-queue.js"></script>
+<script src="../../healthcare-ecosystem/hospital-slot-capacity.js"></script>
+<script src="../../healthcare-ecosystem/hospital-appointment-workflow.js"></script>
+<script src="./js/hospital-pov.js"></script>
 </body>
 </html>

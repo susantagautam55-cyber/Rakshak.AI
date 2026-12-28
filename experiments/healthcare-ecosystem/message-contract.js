@@ -1,3 +1,8 @@
+(function exposeMessageContract(root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.RakshakMessageContract = api;
+}(typeof globalThis === "object" ? globalThis : this, () => {
 "use strict";
 
 const MESSAGE_TYPES = Object.freeze(["blood.request", "appointment.update", "appointment.requested", "appointment.confirmed", "appointment.completed", "appointment.cancelled_by_patient", "appointment.cancelled", "staff.update", "emergency.candidate"]);
@@ -76,6 +81,5 @@ function getEscalationStage(message, now, backupCreatedAt = null) {
   return time - created >= policy.acknowledgementMs ? "alert_backup" : "waiting_primary";
 }
 
-const api = { PRIORITY_POLICIES, getMessagePolicy, getEscalationStage, retryDelivery, MESSAGE_TYPES, DELIVERY_STATES, RESPONSE_STATES, createMessage, updateDelivery, updateResponse };
-if (typeof module === "object" && module.exports) module.exports = api;
-else globalThis.RakshakMessageContract = api;
+return { PRIORITY_POLICIES, getMessagePolicy, getEscalationStage, retryDelivery, MESSAGE_TYPES, DELIVERY_STATES, RESPONSE_STATES, createMessage, updateDelivery, updateResponse };
+}));

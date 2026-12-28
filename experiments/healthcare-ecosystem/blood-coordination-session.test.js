@@ -64,6 +64,18 @@ test("new requests keep the sequence and existing coordinator records", () => {
   assert.equal(loaded.session.selectedId, "BLD-0002");
 });
 
+test("patient intake uses the shared preview clock when the page clock is earlier", () => {
+  const storage = createStorage();
+  const session = sessionApi.createEmptySession("2026-12-28T20:30:00+05:45");
+  session.clock = Date.parse("2026-12-28T20:36:00+05:45");
+  sessionApi.writeSession(storage, session);
+
+  const result = submit(storage, { now: "2026-12-28T20:30:00+05:45" });
+  assert.equal(result.request.createdAt, "2026-12-28T14:51:00.000Z");
+  assert.equal(result.request.intake.submittedAt, result.request.createdAt);
+  assert.equal(result.session.clock, Date.parse(result.request.createdAt));
+});
+
 test("intake refuses a request without an available slip or sample-only confirmation", () => {
   const storage = createStorage();
   assert.throws(() => submit(storage, { slipAvailable: false }), /request slip/);
@@ -117,6 +129,33 @@ test("patient cancellation reports unavailable browser storage", () => {
     requestId: "BLD-0001",
     now: "2026-12-28T20:32:00+05:45"
   }), /cannot access the saved request/);
+});
+
+test("patient withdrawal cancels both primary and backup plans and preserves preview time", () => {
+  const storage = createStorage();
+  const created = submit(storage);
+  const saved = sessionApi.readSession(storage, bloodApi).session;
+  const backupRequest = bloodApi.escalateBloodRequest(
+    created.request,
+    "2026-12-28T20:34:00+05:45"
+  );
+  const backupPlan = planner.planNotification(backupRequest.backupMessage, "in_app", { in_app: true });
+  saved.requests = bloodApi.upsertBloodRequest(saved.requests, backupRequest);
+  saved.notifications = queue.queueNotification(saved.notifications, backupPlan).records;
+  saved.clock = Date.parse("2026-12-28T20:40:00+05:45");
+  sessionApi.writeSession(storage, saved);
+
+  const result = sessionApi.cancelPatientRequest({
+    storage,
+    bloodApi,
+    queue,
+    requestId: created.request.id,
+    now: "2026-12-28T20:35:00+05:45"
+  });
+
+  assert.deepEqual(result.session.notifications.map(item => item.deliveryState), ["cancelled", "cancelled"]);
+  assert.equal(result.request.cancelledAt, "2026-12-28T14:55:00.000Z");
+  assert.equal(result.session.clock, Date.parse(result.request.cancelledAt));
 });
 
 test("patient cannot cancel a request after coordinator acknowledgment", () => {

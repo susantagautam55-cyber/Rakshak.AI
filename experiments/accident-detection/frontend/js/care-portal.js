@@ -100,7 +100,7 @@
     const providers = window.RakshakProviderDirectory.listProviders(filters);
 
     const summary = window.RakshakProviderDirectory.getDirectorySummary(filters);
-    document.getElementById("provider-result-count").textContent = `${summary.total} fictional providers · Hospitals: ${summary.byType.hospital} · Clinicians: ${summary.byType.clinician} · Pharmacies: ${summary.byType.pharmacy}`;
+    document.getElementById("provider-result-count").textContent = `${summary.total} listed providers · Hospitals: ${summary.byType.hospital} · Clinicians: ${summary.byType.clinician} · Pharmacies: ${summary.byType.pharmacy}`;
     const locations = Object.entries(summary.byLocation).sort(([a], [b]) => a.localeCompare(b));
     if (locations.length) {
       document.getElementById("provider-result-count").textContent += " · " +
@@ -108,7 +108,7 @@
     }
     if (providers.length === 0) {
       const empty = document.createElement("li");
-      empty.textContent = "No fictional providers found.";
+      empty.textContent = "No listed providers found.";
       providerList.appendChild(empty);
       return;
     }
@@ -127,12 +127,12 @@
         const medicines = window.RakshakProviderDirectory.listMedicineAvailability(provider.id);
         medicines.forEach(medicine => {
           const entry = document.createElement("li");
-          entry.textContent = `${medicine.name}: ${medicine.status} (fictional)`;
+          entry.textContent = `${medicine.name}: ${medicine.status} (sample catalogue)`;
           catalog.appendChild(entry);
         });
         if (!medicines.length) {
           const entry = document.createElement("li");
-          entry.textContent = "No fictional availability listed.";
+          entry.textContent = "No catalogue entries are listed.";
           catalog.appendChild(entry);
         }
         item.appendChild(catalog);
@@ -153,10 +153,10 @@
           summary.medicines.forEach(medicine => {
             const option = document.createElement("option");
             option.value = medicine.id;
-            option.textContent = `${medicine.name} (${medicine.status}, fictional)`;
+            option.textContent = `${medicine.name} (${medicine.status}, sample catalogue)`;
             medicineSelection.appendChild(option);
           });
-          providerSelectionStatus.textContent = `Selected: ${provider.name}. Fictional catalog: ${summary.available} available, ${summary.unavailable} unavailable. Enter request details below; availability is not approval.`;
+          providerSelectionStatus.textContent = `Selected: ${provider.name}. Sample catalogue entry: ${summary.available} available, ${summary.unavailable} unavailable. Enter request details below; availability is not approval.`;
         } else {
           providerSelectionStatus.textContent = `Selected: ${provider.name}. Enter the request details below.`;
         }
@@ -185,7 +185,7 @@
     element.appendChild(appointmentWork);
     Object.entries(summary.appointments.byProvider).forEach(([id, counts]) => {
       const provider = id === "manual" ? null : window.RakshakProviderDirectory.getProvider(id);
-      add(`Appointment queue — ${provider ? provider.name : "Manual entry"}`, counts);
+      add(`Appointment queue: ${provider ? provider.name : "Manual entry"}`, counts);
     });
     add("Medicine refills", summary.byType.refill);
     const refill = summary.refillWorkload;
@@ -194,7 +194,7 @@
     element.appendChild(refillWork);
     const catalog = document.createElement("p");
     const availability = summary.byMedicineAvailability;
-    catalog.textContent = `Refill catalog snapshots: ${availability.available} available · ${availability.unavailable} unavailable · ${availability.notSelected} not selected (not approval).`;
+    catalog.textContent = `Sample catalogue status: ${availability.available} available · ${availability.unavailable} unavailable · ${availability.notSelected} not selected (not approval).`;
     element.appendChild(catalog);
     Object.entries(summary.byProvider).forEach(([id, counts]) => {
       const provider = id === "manual" ? null : window.RakshakProviderDirectory.getProvider(id);
@@ -244,7 +244,7 @@
       list.appendChild(actions);
       if (history.truncated) {
         const notice = document.createElement("li");
-        notice.textContent = `${history.omittedCount} intermediate events were omitted from this preview.`;
+        notice.textContent = `${history.omittedCount} intermediate events were omitted from this session.`;
         list.appendChild(notice);
       }
       history.entries.forEach(entry => {
@@ -272,10 +272,10 @@
     consentResponder.checked = view.consent.responderAccess;
 
     if (view.triageEvent) {
-      patientTriageStatus.textContent = `Active simulated handoff: ${view.triageEvent.pattern} (${view.triageEvent.dispatchNote})`;
+      patientTriageStatus.textContent = `Handoff status: ${view.triageEvent.pattern} (${view.triageEvent.dispatchNote})`;
       clearTriageBtn.disabled = false;
     } else {
-      patientTriageStatus.textContent = "No active simulated triage handoff.";
+      patientTriageStatus.textContent = "No active handoff status.";
       clearTriageBtn.disabled = true;
     }
 
@@ -338,7 +338,7 @@
       li.appendChild(timestamp);
       if (req.medicineName) {
         const medicine = document.createElement("p");
-        medicine.textContent = `Fictional catalog: ${req.medicineName} · ${req.medicineStatus} at submission (not approval).`;
+        medicine.textContent = `Sample catalogue entry: ${req.medicineName} · ${req.medicineStatus} at submission (not approval).`;
         li.appendChild(medicine);
       }
       if (req.providerId) {
@@ -346,7 +346,7 @@
         const entry = window.RakshakProviderDirectory.getProvider(req.providerId);
         provider.textContent = entry
           ? `Directory provider: ${entry.name} · ${entry.location} · ${entry.type}`
-          : "Directory provider unavailable in this preview.";
+          : "Directory provider information is unavailable.";
         li.appendChild(provider);
       }
 
@@ -422,7 +422,7 @@
         cancel.className = "btn-secondary";
         cancel.textContent = "Cancel request";
         cancel.addEventListener("click", () => {
-          if (!window.confirm("Cancel this simulated request? This cannot be undone.")) return;
+          if (!window.confirm("Cancel this request? This action cannot be undone.")) return;
           store.cancelRequest(req.id);
           requestDrafts.delete(req.id);
           renderPatientPanel();
@@ -457,7 +457,7 @@
 
     if (view.auditEntriesOmitted > 0) {
       const notice = document.createElement("li");
-      notice.textContent = `${view.auditEntriesOmitted} older audit events omitted from this preview.`;
+      notice.textContent = `${view.auditEntriesOmitted} older audit events omitted from this session.`;
       auditLogList.appendChild(notice);
     }
     view.auditLog.forEach((entry) => {
@@ -526,7 +526,7 @@
           requests.forEach(request => {
             if (request.type === "refill") availability[request.medicineStatus || "notSelected"] += 1;
           });
-          doctorRequestSummary.textContent += ` · Fictional medicine availability: ${availability.available} available, ${availability.unavailable} unavailable, ${availability.notSelected} not selected`;
+          doctorRequestSummary.textContent += ` · Sample medicine availability: ${availability.available} available, ${availability.unavailable} unavailable, ${availability.notSelected} not selected`;
         }
       }
     }
@@ -565,7 +565,7 @@
       li.appendChild(timestamp);
       if (req.medicineName) {
         const medicine = document.createElement("p");
-        medicine.textContent = `Fictional catalog: ${req.medicineName} · ${req.medicineStatus} at submission (not approval).`;
+        medicine.textContent = `Sample catalogue entry: ${req.medicineName} · ${req.medicineStatus} at submission (not approval).`;
         li.appendChild(medicine);
       }
       if (req.providerId) {
@@ -573,7 +573,7 @@
         const entry = window.RakshakProviderDirectory.getProvider(req.providerId);
         provider.textContent = entry
           ? `Directory provider: ${entry.name} · ${entry.location} · ${entry.type}`
-          : "Directory provider unavailable in this preview.";
+          : "Directory provider information is unavailable.";
         li.appendChild(provider);
       }
 
@@ -643,7 +643,7 @@
         const complete = document.createElement("button");
         complete.type = "button";
         complete.className = "btn-secondary";
-        complete.textContent = "Mark simulation completed";
+        complete.textContent = "Mark as completed";
         complete.addEventListener("click", () => {
           store.completeRequest(req.id, followUpInput.value);
           followUpDrafts.delete(req.id);
@@ -680,7 +680,7 @@
       });
     } else {
       const p = document.createElement("p");
-      p.textContent = "No simulated triage event active. Trigger one from Patient POV to preview handoff.";
+      p.textContent = "No handoff status is active. Select a sample signal pattern in the patient workspace to review the process.";
       responderTriageBox.appendChild(p);
     }
 
@@ -701,7 +701,7 @@
       });
     } else {
       const p = document.createElement("p");
-      p.textContent = "Enable 'Responder Emergency Card Access' in Patient POV to preview least-privilege emergency fields.";
+      p.textContent = "Enable responder emergency card access in the patient workspace to view the limited emergency information.";
       responderEmergencyCard.appendChild(p);
     }
   }

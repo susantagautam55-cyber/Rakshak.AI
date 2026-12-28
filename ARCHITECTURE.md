@@ -149,6 +149,8 @@ A successful login does not make someone a doctor, pharmacist, hospital employee
 
 Use role-based permissions combined with resource relationships and contextual checks. A role alone is not enough.
 
+The initial actor and operation rules are recorded in [ACCESS_CONTROL_MATRIX.md](ACCESS_CONTROL_MATRIX.md). Treat that matrix as the testable starting policy for the first synthetic backend. It is subordinate to partner-approved workflows and must be updated whenever an API, resource, actor or data category is added.
+
 Examples:
 
 | Actor | Allowed scope example | Must not imply |

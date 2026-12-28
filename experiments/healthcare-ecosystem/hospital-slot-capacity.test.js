@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createVisitRequest, updateVisitRequest } = require("./hospital-visit-queue");
-const { getSlotCapacity, listSlotCandidates } = require("./hospital-slot-capacity");
+const { getSlotCapacity, listSlotCandidates, confirmSlotRequests } = require("./hospital-slot-capacity");
 
 const slot = { hospitalId: "demo-hospital-1", service: "outpatient", slot: "demo-morning", capacity: 2 };
 const visit = id => createVisitRequest({ id, hospitalId: slot.hospitalId, service: slot.service, slot: slot.slot });
@@ -42,4 +42,21 @@ test("rejects invalid capacity, service and duplicate visits", () => {
   const first = visit("1");
   assert.throws(() => getSlotCapacity(slot, [first, first]));
   assert.throws(() => getSlotCapacity(slot, [{ ...first, isSimulated: false }]));
+});
+
+test("confirms selected requests without mutating the original queue", () => {
+  const requests = [visit("1"), visit("2"), visit("3")];
+  const updated = confirmSlotRequests(slot, requests, ["1", "3"]);
+  assert.deepEqual(updated.map(item => item.status), ["confirmed", "requested", "confirmed"]);
+  assert.equal(requests[0].status, "requested");
+  assert.equal(getSlotCapacity(slot, updated).available, 0);
+});
+
+test("rejects invalid batches without changing the queue", () => {
+  const requests = [visit("1"), visit("2"), visit("3")];
+  assert.throws(() => confirmSlotRequests(slot, requests, ["1", "2", "3"]));
+  assert.throws(() => confirmSlotRequests(slot, requests, ["1", "1"]));
+  assert.throws(() => confirmSlotRequests(slot, requests, ["missing"]));
+  assert.throws(() => confirmSlotRequests(slot, requests, null));
+  assert.deepEqual(requests.map(item => item.status), ["requested", "requested", "requested"]);
 });

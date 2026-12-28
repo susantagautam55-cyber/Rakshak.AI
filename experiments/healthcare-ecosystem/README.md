@@ -303,3 +303,5 @@ Run the connected tests with:
 `node --test experiments/healthcare-ecosystem/hospital-appointment-workflow.test.js experiments/healthcare-ecosystem/hospital-slot-capacity.test.js experiments/healthcare-ecosystem/hospital-visit-queue.test.js`
 
 All records and recipient IDs in these tests are fictional.
+
+This is a service-layer experiment and is not yet wired into `care-portal.html`. The browser portal's appointment preview remains a separate session-only flow. Do not treat both as authoritative appointment stores. Connecting them requires one agreed API boundary, slot-time representation and status mapping.

@@ -263,6 +263,6 @@ test("hospital appointment screen uses customer-facing language", () => {
   );
   assert.doesNotMatch(html, /demo|fictional|synthetic|simulated/i);
   assert.doesNotMatch(html, /—/);
-  assert.match(html, /Development preview/);
+  assert.match(html, /Development environment/);
   assert.match(html, /do not enter personal or medical information/i);
 });

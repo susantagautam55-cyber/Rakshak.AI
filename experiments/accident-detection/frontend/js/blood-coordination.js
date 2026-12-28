@@ -135,7 +135,10 @@ function render() {
   const workload = api.summarizeBloodQueue(requests, timestamp());
   element("workload").textContent = "Total requests: " + workload.total + ". Active: " + workload.active + ". Need attention: " + workload.attention + ". Awaiting acknowledgment: " + workload.submitted + ". Arrangements ready: " + workload.arrangements_ready + ". Closed: " + workload.closed + ". Cancelled: " + workload.cancelled;
   const overview = api.summarizeBloodRequest(request, timestamp());
-  element("overview").textContent = "Request status: " + overview.status + ". Responsible coordinator: " + (overview.ownerId ? staffLabel(overview.ownerId) : "Unassigned") + ". Follow-up: " + overview.attention.replaceAll("_", " ");
+  const intakeDetails = request && request.intake
+    ? ". Requested location: " + request.intake.location + ". Hospital slip: patient reports it is available for in-person review; it has not been verified here."
+    : "";
+  element("overview").textContent = "Request status: " + overview.status + ". Responsible coordinator: " + (overview.ownerId ? staffLabel(overview.ownerId) : "Unassigned") + ". Follow-up: " + overview.attention.replaceAll("_", " ") + intakeDetails;
   const summary = queue.getDeliverySummary(notifications);
   element("queueStatus").textContent = "Notification queue: " + Object.entries(summary).map(([state, count]) => count + " " + state).join(", ") + ".";
   element("rosterStatus").textContent = rosterReady() ? "Two coordinators are available to receive new requests." : "Two coordinators are not available. Follow the organisation’s usual contact procedure.";

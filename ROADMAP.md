@@ -13,7 +13,7 @@ This changes the earlier direction that deferred healthcare accounts and databas
 The first platform scope is deliberately limited:
 
 - One maintainable backend organised as domain modules, rather than immediate microservices.
-- PostgreSQL as the durable source of truth for approved application workflows, with clear domain schemas and database permissions.
+- PostgreSQL as the proposed durable store for healthcare workflows, with explicit domain ownership. The initial recommendation is one healthcare database with separate schemas and runtime roles, but physical separation by domain remains an explicit Milestone 0 decision.
 - An established OpenID Connect identity provider, server-side sessions and authorization enforced by the backend.
 - Person accounts separated from organisation memberships, professional verification and service identities.
 - Versioned API contracts and durable audit events.
@@ -31,7 +31,7 @@ The first database is **not** a general electronic medical record system. It wil
 - Confirm the first synthetic use case, domain ownership, person and organisation model, data categories and first permission rules in [ACCESS_CONTROL_MATRIX.md](ACCESS_CONTROL_MATRIX.md).
 - Convert the access-control matrix into a list of required allow and deny API tests, including cross-user and cross-organisation checks.
 - Review the identity-provider candidates, license boundaries, maintenance requirements and resource notes in [IDENTITY_PROVIDER_EVALUATION.md](IDENTITY_PROVIDER_EVALUATION.md). Do not select a provider until a synthetic proof of concept passes.
-- Compare hosting and infrastructure assumptions without committing to a provider before cost, data location, operations and recovery requirements are understood.
+- Compare whether each healthcare domain should begin as a separately permissioned schema in one database or as its own physical database. Record the cost, transaction, event-consistency, data-isolation, backup and operating trade-offs.
 - Identify duplicate or disconnected preview stores. Decide which are retained as workflow references, redesigned for the backend or retired; do not silently treat them as authoritative.
 - Keep existing feature pull requests separate until their changes are reviewed against the agreed architecture.
 - Record unresolved decisions, the person or organisation responsible for resolving them, and the evidence needed to close them.

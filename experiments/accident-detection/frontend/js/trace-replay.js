@@ -82,7 +82,7 @@
       onState: ({ type, scenarioId, result, pendingCount }) => {
         if (type === "sent") {
           elements.sequenceAnalysisStatus.textContent =
-            `${scenarioId}: ${result.analysis.pattern} · synthetic pattern only · no dispatch`;
+            `${scenarioId}: ${result.analysis.pattern}. Pattern review only. No dispatch.`;
           elements.sequenceAnalysisFeatures.textContent = result.analysis.features
             ? JSON.stringify(result.analysis.features, null, 2)
             : "Insufficient temporal context for feature summary.";
@@ -90,7 +90,7 @@
           elements.sequenceAnalysisStatus.textContent =
             `${scenarioId}: local analysis unavailable; queued temporarily in page memory (${pendingCount} pending).`;
           elements.sequenceAnalysisFeatures.textContent =
-            "The synthetic trace will be retried when connectivity returns. It is not saved across page reloads.";
+            "The generated trace will be tried again when connectivity returns. It is not saved across page reloads.";
         } else {
           elements.sequenceAnalysisStatus.textContent =
             `${scenarioId}: local API rejected the request; no result was produced.`;
@@ -103,7 +103,7 @@
     for (const [scenarioId, scenario] of Object.entries(sequenceModule.SEQUENCE_SCENARIOS)) {
       const option = document.createElement("option");
       option.value = scenarioId;
-      option.textContent = `${scenario.category.replaceAll("_", " ")} — ${scenario.label}`;
+      option.textContent = `${scenario.category.replaceAll("_", " ")}: ${scenario.label}`;
       elements.traceScenario.append(option);
     }
 
@@ -271,14 +271,14 @@
 
       elements.tracePosition.value = String(sampleIndex);
       elements.sampleTime.textContent = `${(sample.time_ms / 1000).toFixed(2)} s (sample ${sampleIndex + 1}/${activeTrace.samples.length})`;
-      elements.sampleAcceleration.textContent = `${sample.acceleration_mps2.x.toFixed(2)}, ${sample.acceleration_mps2.y.toFixed(2)}, ${sample.acceleration_mps2.z.toFixed(2)} m/s² · magnitude ${accelerationMagnitude.toFixed(2)}`;
+      elements.sampleAcceleration.textContent = `${sample.acceleration_mps2.x.toFixed(2)}, ${sample.acceleration_mps2.y.toFixed(2)}, ${sample.acceleration_mps2.z.toFixed(2)} m/s². Magnitude ${accelerationMagnitude.toFixed(2)}`;
       elements.sampleSpeed.textContent = `${sample.speed_kph.toFixed(2)} km/h`;
       elements.sampleOrientation.textContent = `${sample.orientation_degrees.roll.toFixed(1)}° / ${sample.orientation_degrees.pitch.toFixed(1)}° / ${sample.orientation_degrees.yaw.toFixed(1)}°`;
       elements.traceEventMarkers.textContent =
         `Peak impact marker: ${(activeTrace.samples[peakIndex].time_ms / 1000).toFixed(2)} s` +
         (stillnessWindow
-          ? ` · post-peak low-speed window (≤5 km/h): ${(activeTrace.samples[stillnessWindow.startIndex].time_ms / 1000).toFixed(2)}–${(activeTrace.samples[stillnessWindow.endIndex].time_ms / 1000).toFixed(2)} s`
-          : " · no post-peak low-speed window (≤5 km/h)");
+          ? ` Low speed interval after peak (≤5 km/h): ${(activeTrace.samples[stillnessWindow.startIndex].time_ms / 1000).toFixed(2)}–${(activeTrace.samples[stillnessWindow.endIndex].time_ms / 1000).toFixed(2)} s`
+          : " No low speed interval after peak (≤5 km/h)");
 
       drawPlot(elements.accelerationChart, [
         { key: "acceleration", values: acceleration, color: COLORS.acceleration },
@@ -307,7 +307,7 @@
       if (nextIndex >= activeTrace.samples.length - 1) {
         updateSample(activeTrace.samples.length - 1);
         stopPlayback();
-        elements.traceStatus.textContent = "Replay complete — synthetic data only; no analysis was run.";
+        elements.traceStatus.textContent = "Replay complete. Generated data only. No pattern review was run.";
         return;
       }
       updateSample(nextIndex);
@@ -318,17 +318,17 @@
       stopPlayback();
       activeTrace = sequenceModule.generateSequence(scenarioId);
       elements.traceDescription.textContent = activeTrace.description;
-      elements.traceLabel.textContent = `Synthetic label: ${activeTrace.scenario_label} · ${activeTrace.category.replaceAll("_", " ")} · seed ${activeTrace.seed}`;
+      elements.traceLabel.textContent = `Scenario: ${activeTrace.scenario_label}. Category: ${activeTrace.category.replaceAll("_", " ")}. Reference ${activeTrace.seed}.`;
       elements.tracePosition.max = String(activeTrace.samples.length - 1);
       updateSample(0);
-      elements.traceStatus.textContent = `Ready — ${activeTrace.samples.length} generated samples at ${activeTrace.sample_rate_hz} Hz. No analysis was run.`;
+      elements.traceStatus.textContent = `Ready. ${activeTrace.samples.length} generated readings at ${activeTrace.sample_rate_hz} Hz. No pattern review has been run.`;
     }
 
     elements.traceScenario.onchange = () => loadScenario(elements.traceScenario.value);
     elements.tracePosition.oninput = () => {
       stopPlayback();
       updateSample(elements.tracePosition.value);
-      elements.traceStatus.textContent = "Paused at selected sample — descriptive trace only.";
+      elements.traceStatus.textContent = "Paused at the selected reading. Trace display only.";
     };
     elements.playTraceBtn.onclick = () => {
       if (animationFrame !== null) return;
@@ -339,12 +339,12 @@
       playbackStartedAt = browser.performance.now();
       elements.playTraceBtn.disabled = true;
       elements.pauseTraceBtn.disabled = false;
-      elements.traceStatus.textContent = "Replaying synthetic trace — no event classification is running.";
+      elements.traceStatus.textContent = "Playing generated trace. No event classification is running.";
       animationFrame = browser.requestAnimationFrame(advancePlayback);
     };
     elements.pauseTraceBtn.onclick = () => {
       stopPlayback();
-      elements.traceStatus.textContent = "Replay paused — descriptive trace only.";
+      elements.traceStatus.textContent = "Replay paused. Trace display only.";
     };
     elements.downloadTraceBtn.onclick = () => {
       const blob = new Blob([JSON.stringify(activeTrace, null, 2)], {
@@ -353,15 +353,15 @@
       const url = browser.URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `${activeTrace.scenario_id}-synthetic-sequence.json`;
+      anchor.download = `${activeTrace.scenario_id}-trace.json`;
       anchor.click();
       setTimeout(() => browser.URL.revokeObjectURL(url), 1000);
-      elements.traceStatus.textContent = "Downloaded generated synthetic JSON locally.";
+      elements.traceStatus.textContent = "Trace data saved locally.";
     };
     elements.analyzeTraceBtn.onclick = async () => {
       const submittedScenario = activeTrace.scenario_id;
       elements.analyzeTraceBtn.disabled = true;
-      elements.sequenceAnalysisStatus.textContent = `Sending ${submittedScenario} synthetic trace to the local pattern inspector…`;
+      elements.sequenceAnalysisStatus.textContent = `Reviewing generated trace ${submittedScenario} locally…`;
       elements.sequenceAnalysisFeatures.textContent = "Waiting for a local response.";
       try {
         const submission = await retryQueue.submit(activeTrace);
@@ -372,7 +372,7 @@
         }
       } catch {
         elements.sequenceAnalysisStatus.textContent =
-          "Sequence analysis rejected this payload — no result was produced and nothing was sent.";
+          "The sequence could not be reviewed. No result was produced and no data was sent.";
         elements.sequenceAnalysisFeatures.textContent = "No result.";
       } finally {
         elements.analyzeTraceBtn.disabled = false;

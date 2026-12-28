@@ -246,6 +246,7 @@ test("care portal presents the patient intake form and loads its dependencies fi
     "blood-request-location",
     "blood-request-slip",
     "blood-request-sample-only",
+    "blood-request-refresh",
     "blood-request-intake-list"
   ]) assert.match(html, new RegExp(required));
   const expected = [

@@ -49,7 +49,7 @@ const SCENARIOS = {
     tilt: 3
   },
   sensorDrop: {
-    description: "Large impact while the simulated vehicle is stationary.",
+    description: "Large impact while the vehicle is stationary in this generated scenario.",
     sourceId: "simulation:sensor-drop",
     accelerationX: 178.48103,
     previousSpeed: 0,
@@ -86,9 +86,9 @@ startMonitorBtn.onclick = () => {
   startMonitorBtn.disabled = true;
   stopMonitorBtn.disabled = false;
   simulateBtn.disabled = false;
-  simulateBtn.textContent = "Run selected simulated event";
-  statusText.textContent = "Demo monitoring active";
-  monitorState.textContent = "Active — displaying synthetic demo fluctuations only.";
+  simulateBtn.textContent = "Run selected event";
+  statusText.textContent = "Monitoring preview active";
+  monitorState.textContent = "Active. Displaying generated sensor readings.";
   updateDemoSample();
   monitorInterval = setInterval(updateDemoSample, 1000);
 };
@@ -102,8 +102,8 @@ stopMonitorBtn.onclick = () => {
   startMonitorBtn.disabled = false;
   stopMonitorBtn.disabled = true;
   simulateBtn.disabled = true;
-  simulateBtn.textContent = "Start monitoring to enable event simulation";
-  monitorState.textContent = "Stopped — no readings are being sampled.";
+  simulateBtn.textContent = "Start monitoring to enable event preview";
+  monitorState.textContent = "Stopped. No device readings are being collected.";
   statusText.textContent = "Demo monitoring stopped";
   show(idle);
 };
@@ -132,10 +132,10 @@ simulateBtn.onclick = () => {
   activeCountdown?.cancel();
   timer = 10;
   timerEl.textContent = timer;
-  statusText.textContent = "Running a simulated incident countdown";
+  statusText.textContent = "Running the incident sequence preview";
   show(countdown);
 
-  speak("This is a sensor simulation. You can cancel or run the demo analysis.");
+  speak("This is a generated sensor preview. You can cancel or run the local assessment.");
   vibrate([200,100,200]);
 
   activeCountdown = startCountdown({
@@ -144,12 +144,12 @@ simulateBtn.onclick = () => {
       timer = remaining;
       timerEl.textContent = timer;
       if (timer === 5) {
-        speak("Five seconds remain in the simulation. You can still cancel.");
+        speak("Five seconds remain in the sequence. You can still cancel.");
       }
     },
     onComplete: () => {
       activeCountdown = null;
-      speak("Simulation countdown complete. Running the local analysis.");
+      speak("Sequence complete. Starting the local assessment.");
       sendData();
     },
   });
@@ -158,7 +158,7 @@ simulateBtn.onclick = () => {
 cancelSimulationBtn.onclick = () => {
   activeCountdown?.cancel();
   activeCountdown = null;
-  statusText.textContent = monitoringActive ? "Event simulation cancelled; demo monitoring remains active" : "Simulation cancelled";
+  statusText.textContent = monitoringActive ? "Event sequence cancelled. Monitoring remains active." : "Sequence cancelled";
   vibrate([100]);
   show(idle);
 };
@@ -172,7 +172,7 @@ analyzeNowBtn.onclick = () => {
 resetBtn.onclick = () => {
   activeCountdown?.cancel();
   activeCountdown = null;
-  statusText.textContent = monitoringActive ? "Demo monitoring active" : "Ready to run a simulated sensor scenario";
+  statusText.textContent = monitoringActive ? "Monitoring preview active" : "Ready to start a sensor preview";
   show(idle);
 };
 
@@ -183,7 +183,7 @@ async function sendData() {
   analyzeNowBtn.disabled = true;
   show(emergency);
   vibrate([500]);
-  emergencyStatus.textContent = "Analyzing simulated readings — no services will be contacted";
+  emergencyStatus.textContent = "Reviewing generated readings. No services will be contacted.";
 
   const controller = typeof AbortController === "function" ? new AbortController() : null;
   const timeoutId = controller ? setTimeout(() => controller.abort(), 10000) : null;
@@ -223,7 +223,7 @@ async function sendData() {
       ? `${Math.round(analysis.confidence * 100)}%`
       : "N/A";
 
-    emergencyStatus.textContent = `Simulation result: ${analysis.severity} — no services contacted`;
+    emergencyStatus.textContent = `Assessment result: ${analysis.severity}. No services were contacted.`;
     timeline.textContent = "Simulated sensor event · Analysis complete · No emergency services contacted";
     resultLog.textContent = [
       `Reasoning: ${analysis.reasoning}`,
@@ -234,9 +234,9 @@ async function sendData() {
     ].join("\n\n");
 
   } catch {
-    emergencyStatus.textContent = "Analysis backend unavailable — no services were contacted";
-    timeline.textContent = "Simulation could not be analyzed · No emergency services contacted";
-    resultLog.textContent = "This demo is not an emergency service. Contact your local emergency number if you need help.";
+    emergencyStatus.textContent = "Analysis service unavailable. No services were contacted.";
+    timeline.textContent = "The sequence could not be analyzed. No emergency services were contacted.";
+    resultLog.textContent = "This workspace is not an emergency service. Contact your local emergency number if you need help.";
   } finally {
     if (timeoutId !== null) clearTimeout(timeoutId);
     analyzeNowBtn.disabled = false;

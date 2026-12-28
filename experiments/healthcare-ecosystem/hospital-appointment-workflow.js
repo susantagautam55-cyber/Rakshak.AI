@@ -1,6 +1,6 @@
 "use strict";
 
-const { updateVisitRequest, summarizeHospitalVisits, listPendingHospitalVisits } = require("./hospital-visit-queue");
+const { createVisitRequest, updateVisitRequest, summarizeHospitalVisits, listPendingHospitalVisits } = require("./hospital-visit-queue");
 const { getSlotCapacity, confirmSlotRequests } = require("./hospital-slot-capacity");
 const { createMessage } = require("./message-contract");
 const { CHANNELS, selectNotificationPlans } = require("./notification-plan");
@@ -48,6 +48,33 @@ function createAppointmentUpdate(request, status, createdAt, channels, consentBy
       channels,
       getRecipientConsent(consentByRecipient, request.recipientId)
     )
+  };
+}
+
+function submitAppointmentRequest({ id, hospitalId, service, slot, recipientId, slotDefinitions, requests }) {
+  requireText(id, "Visit ID");
+  requireText(hospitalId, "Hospital ID");
+  requireText(service, "Hospital service");
+  requireText(slot, "Appointment slot");
+  requireText(recipientId, "Synthetic recipient ID");
+  if (!Array.isArray(slotDefinitions) || !Array.isArray(requests)) {
+    throw new TypeError("Slot definitions and requests required");
+  }
+  const matchingSlots = slotDefinitions.filter(definition =>
+    definition && definition.hospitalId === hospitalId &&
+    definition.service === service && definition.slot === slot
+  );
+  if (matchingSlots.length !== 1) throw new Error("Offered slot not found or ambiguous");
+  const definition = matchingSlots[0];
+  const capacity = getSlotCapacity(definition, requests);
+  if (capacity.requestable < 1) throw new Error("No request capacity remains for this slot");
+  const visit = createVisitRequest({ id, hospitalId, service, slot, recipientId });
+  const updatedRequests = [...requests, visit];
+  return {
+    request: { ...visit },
+    requests: updatedRequests,
+    capacity: getSlotCapacity(definition, updatedRequests),
+    isSimulated: true
   };
 }
 
@@ -148,6 +175,7 @@ function getHospitalCoordinatorSummary(hospitalId, requests, slotDefinitions = [
 }
 
 module.exports = {
+  submitAppointmentRequest,
   confirmAppointmentBatch,
   cancelAppointmentRequest,
   enqueueAppointmentUpdates,

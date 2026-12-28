@@ -178,8 +178,26 @@ test("patient cannot cancel a request after coordinator acknowledgment", () => {
     queue,
     requestId: request.id,
     now: "2026-12-28T20:32:00+05:45"
-  }), /already been acknowledged/);
+  }), /alert has been sent or a coordinator has acknowledged/);
   assert.equal(sessionApi.readSession(storage, bloodApi).session.requests[0].status, "acknowledged");
+});
+
+test("patient cannot withdraw after an alert is sent even before acknowledgment", () => {
+  const storage = createStorage();
+  const created = submit(storage);
+  const saved = sessionApi.readSession(storage, bloodApi).session;
+  const sent = bloodApi.recordBloodDelivery(created.request, sessionApi.STAFF_IDS.primary, "sent");
+  saved.requests = bloodApi.upsertBloodRequest(saved.requests, sent);
+  sessionApi.writeSession(storage, saved);
+
+  assert.throws(() => sessionApi.cancelPatientRequest({
+    storage,
+    bloodApi,
+    queue,
+    requestId: sent.id,
+    now: "2026-12-28T20:32:00+05:45"
+  }), /alert has been sent or a coordinator has acknowledged/);
+  assert.equal(sessionApi.readSession(storage, bloodApi).session.requests[0].status, "submitted");
 });
 
 test("patient cannot cancel another intake type or an unknown request", () => {

@@ -2,7 +2,9 @@
 
 [![Backend workflow](https://github.com/susantagautam55-cyber/Rakshak.AI/actions/workflows/backend-tests.yml/badge.svg?branch=main)](https://github.com/susantagautam55-cyber/Rakshak.AI/actions/workflows/backend-tests.yml)
 
-Rakshak.AI's current technical focus is an educational research prototype for **simulated vehicle-impact event review**. It is not a crash detector or emergency service: no live sensors, patient records, provider integrations, or emergency dispatch are connected. The broader connected-care vision remains on the [roadmap](ROADMAP.md), but is not implemented.
+Rakshak is a student research project with separate synthetic experiments for vehicle-impact review and Emergency Core, alongside healthcare workflow previews. These are not yet one integrated service. The repository does not currently provide a canonical healthcare login, backend API or database. It has no live sensor input, real patient records, provider integrations or emergency dispatch.
+
+The next planned platform stage is the foundation-first direction in [ROADMAP.md](ROADMAP.md) and the proposed [system architecture](ARCHITECTURE.md). It calls for a shared healthcare backend, PostgreSQL, an established identity provider, server-side permissions and reliable Kafka event processing, initially using synthetic accounts and records. These foundations are planned, not implemented by this documentation change.
 
 Read the [vehicle-impact problem statement](PROBLEM_STATEMENT.md), [faculty research proposal](RESEARCH_BRIEF.md), [technical discussion paper](A_STATE_TECHNICAL_REPORT.md), [10-slide program pitch](PITCH_DECK_THROWN_TO_THE_WOLVES_EPICENTERU.md), and [draft data-collection protocol](DATA_COLLECTION_PROTOCOL.md) for the research question, current evidence, and approval boundaries.
 
@@ -29,11 +31,13 @@ This is a simulation only: no real patient data, live emergency notifications, o
 
 ## Healthcare ecosystem: canonical simulation modules
 
-The canonical healthcare experiment is [`experiments/healthcare-ecosystem/`](experiments/healthcare-ecosystem/README.md). It is a set of pure, in-memory, synthetic-only modules (fictional provider directory, message contract, notification planning/tracking, staff roster and blood-request preview) used by the care-portal and blood-coordination preview pages. It has no accounts, database or live integrations and follows the same synthetic-only boundary as the rest of the repository. The [blank healthcare POV hub](experiments/accident-detection/frontend/healthcare-hub.html) links empty patient, doctor, hospital, pharmacy, blood coordination and responder preview pages without seeded records; a [future database mapping](experiments/healthcare-ecosystem/DATABASE_MAPPING.md) is design-only.
+The canonical healthcare experiment is [`experiments/healthcare-ecosystem/`](experiments/healthcare-ecosystem/README.md). It contains synthetic provider-directory, request, notification-planning, staff-roster and blood-coordination preview modules. The current workflows use in-memory or browser-scoped preview state; they do not have canonical authentication, server-side persistence or live integrations. The [healthcare POV hub](experiments/accident-detection/frontend/healthcare-hub.html) links patient, doctor, hospital, pharmacy, blood-coordination and responder views. The [database mapping](experiments/healthcare-ecosystem/DATABASE_MAPPING.md) is a design proposal, not an implemented database.
+
+PR [#129](https://github.com/susantagautam55-cyber/Rakshak.AI/pull/129) separately proposes appointment and blood-request workflows using tab-scoped browser storage. It remains open and unmerged, so its changes are not part of the main branch or the canonical system.
 
 The older standalone four-role Express + SQLite demo under [`experiments/health-ecosystem/`](experiments/health-ecosystem/README.md) is retained as a frozen reference demo. It is not the target architecture and should not be extended; its fictional accounts and local SQLite database are not part of the approved research scope.
 
-## Architecture
+## Current vehicle-impact simulation flow
 
 ```mermaid
 flowchart LR

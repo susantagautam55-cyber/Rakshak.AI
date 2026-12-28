@@ -130,6 +130,8 @@ Authentication answers who signed in. Authorization answers what that identity m
 
 The exact identity provider is deliberately undecided. Compare operational cost, supported standards, account recovery, MFA, backups, accessibility, data location, maintenance burden and hardware requirements before selection. Open-source software has no licence fee in some cases, but hosting, maintenance and security response still cost time and money.
 
+The current candidate comparison and synthetic proof-of-concept checks are recorded in [IDENTITY_PROVIDER_EVALUATION.md](IDENTITY_PROVIDER_EVALUATION.md). It is an evaluation only; no provider is selected.
+
 ### 4.2 Person, organisation and membership model
 
 A person may have more than one relationship with Rakshak. For example, a doctor may also use the patient features. Do not create unrelated duplicate user accounts just because the same person has different roles.

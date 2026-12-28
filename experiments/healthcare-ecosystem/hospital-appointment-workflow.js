@@ -70,6 +70,7 @@ function confirmAppointmentBatch({ slot, requests, selectedIds, createdAt, chann
     notifications,
     action: {
       type: "appointment.batch_confirmed",
+      actorRole: "coordinator",
       visitIds: [...selectedIds],
       createdAt,
       isSimulated: true
@@ -92,6 +93,7 @@ function cancelAppointmentRequest({ hospitalId, requestId, requests, createdAt, 
     notification,
     action: {
       type: "appointment.cancelled",
+      actorRole: "coordinator",
       visitId: requestId,
       createdAt,
       isSimulated: true

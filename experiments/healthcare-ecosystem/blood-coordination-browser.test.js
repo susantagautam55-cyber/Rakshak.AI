@@ -85,7 +85,7 @@ test("blood coordination scripts expose isolated browser globals", () => {
 
 test("blood request can be delivered, acknowledged, prepared and closed", () => {
   const { elements } = loadBloodPreview();
-  assert.match(elements.get("rosterStatus").textContent, /Two coordinators available/);
+  assert.match(elements.get("rosterStatus").textContent, /Two coordinators are available/);
 
   elements.get("submit").listeners.click();
   assert.equal(elements.get("patientStatus").textContent, "submitted");

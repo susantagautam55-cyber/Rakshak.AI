@@ -81,13 +81,13 @@ This is an in-memory calculation, not a concurrency-safe booking transaction. A 
 - A patient-side request must match exactly one offered hospital/service/date-time slot. Intake is capped by the unoccupied capacity so the pending queue cannot grow without limit.
 - A request can produce a consent-checked, routine-priority notification plan for a synthetic hospital coordinator recipient.
 - A coordinator can confirm a selected batch only when the full selection fits the slot's remaining capacity.
-- A coordinator can cancel a pending or confirmed request. Repeated or terminal-state cancellation is rejected.
-- Request, confirmation and cancellation produce separate message templates. Request alerts target a synthetic coordinator recipient; confirmation and coordinator-cancellation updates target the request's synthetic patient recipient.
+- A coordinator can cancel a pending or confirmed request and notify the patient. A patient can cancel their own simulated request and notify the hospital coordinator. Repeated or terminal-state cancellation is rejected.
+- Request, confirmation and cancellation produce separate message templates. Request alerts and patient-cancellation updates target a synthetic coordinator recipient; confirmation and coordinator-cancellation updates target the request's synthetic patient recipient.
 - The existing notification planner checks channel consent and creates per-channel idempotency keys. The existing queue deduplicates repeated plans. The workflow queues notification plans only; it does not send a message.
 - The coordinator summary reports status counts, request totals by service, pending requests and capacity for supplied slot definitions.
 
 Use explicit synthetic recipient IDs and consent fixtures only. The workflow plans and queues notifications; it never sends push, SMS or voice messages. A queued or delivered notification is not proof that a patient or coordinator read or acknowledged it.
 
-The prototype does not implement accounts, coordinator authentication, authorization, atomic database transactions, real calendar rules, patient cancellation requests, or an audit store. Those requirements must be designed before persistent deployment. A real implementation must recheck consent at send time, preserve a manual contact route and handle concurrent bookings atomically.
+The prototype does not implement accounts, real authentication or authorization, atomic database transactions, real calendar rules, or a persistent audit store. The patient cancellation helper only compares fictional recipient IDs; it is not an identity check. Those requirements must be designed before persistent deployment. A real implementation must recheck consent at send time, preserve a manual contact route and handle concurrent bookings atomically.
 
 Run the connected regression tests with `node --test experiments/healthcare-ecosystem/hospital-appointment-workflow.test.js experiments/healthcare-ecosystem/hospital-slot-capacity.test.js experiments/healthcare-ecosystem/hospital-visit-queue.test.js`.

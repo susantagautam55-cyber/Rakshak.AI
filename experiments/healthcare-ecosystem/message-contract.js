@@ -47,7 +47,9 @@ const PRIORITY_POLICIES = Object.freeze({
 function getMessagePolicy(type) {
   const priorities = {
     "blood.request": "urgent",
-    "appointment.update": "routine",\n    "appointment.confirmed": "routine",\n    "appointment.cancelled": "routine",
+    "appointment.update": "routine",
+    "appointment.confirmed": "routine",
+    "appointment.cancelled": "routine",
     "staff.update": "routine",
     "emergency.candidate": "critical"
   };

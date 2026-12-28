@@ -4,9 +4,9 @@ This roadmap separates the **current researchable experiment** from Rakshak's br
 
 ## Current focus: vehicle-impact research preparation
 
-The buildable scope today is a non-production vehicle-motion simulation and evaluation harness. The backend accepts only marked-simulated snapshots (`POST /analyze`) and synthetic sequences (`POST /analyze-sequence`). Real-world data collection is paused pending university enrollment, faculty adviser review, and any required ethics or IRB approval. Nothing here detects real crashes or contacts anyone.
+The buildable scope today is a non-production vehicle-motion simulation and evaluation harness. The backend accepts only marked-simulated snapshots (`POST /analyze`) and synthetic sequences (`POST /analyze-sequence`). Real-world data collection is paused until the upcoming Bachelor of Science in Computer Science begins, faculty adviser review is available, and any required research ethics review, written clearance, and site permissions are complete. Nothing here detects real crashes or contacts anyone.
 
-### Before university guidance
+### Before academic guidance
 
 - Keep the scenario generator deterministic, labeled, and explicitly synthetic.
 - Make evaluation reproducible and prevent participant/trip leakage when a suitable dataset is selected.
@@ -31,7 +31,7 @@ The buildable scope today is a non-production vehicle-motion simulation and eval
 ### Months 6–7
 
 - Prepare a faculty-reviewed research proposal and demo with limitations, reproducible results, and open questions.
-- If any participant data is proposed, obtain the university's required IRB/human-subjects determination and approvals before recruitment or collection.
+- If any participant data is proposed, obtain the required review decision and written approval or clearance from the responsible research ethics committee or authority before recruitment or collection.
 - Validate the written consent, minimization, access, retention, and deletion plan before any approved collection.
 
 ## Separate Emergency Core simulation

@@ -7,7 +7,7 @@ paginate: true
 # Rakshak.AI
 ## A safe, reproducible vehicle-motion research prototype
 
-**Faculty discussion draft · December 2026 · Thrown to the Wolves + EpicenterU**
+**Student research discussion draft · December 2026**
 
 **Research question:** Can temporal features separate constructed impact-like sequences from benign vehicle motion?
 
@@ -100,18 +100,18 @@ No public dataset has passed this provenance and label review yet.
 # 7 · Safety and research readiness
 
 - No human data has been collected.
-- The protocol is a discussion draft, not IRB approval.
+- The protocol is a discussion draft, not approval from a research ethics committee or authority.
 - No induced crash, hard braking, swerving, or phone handling while driving.
-- Any future study needs faculty sponsor, institutional determination, approved consent, and secure handling.
+- Any future study needs a faculty supervisor, the required research ethics review and written approval or clearance, approved consent materials, and secure handling.
 - No participant or public trace is sent to Gemini or emergency services.
 
 ---
 
-# 8 · What I am asking from the programs
+# 8 · What I am asking from a faculty adviser
 
 - Help identify an appropriate faculty mentor and research question.
 - Review whether a public dataset can support the proposed labels and split.
-- Advise whether the work is a fit for **Thrown to the Wolves** or **EpicenterU**.
+- Advise whether this work fits an available student research, innovation, or entrepreneurship opportunity.
 - Recommend a safe, staged plan for reproducible evaluation.
 - Guide the required institutional review before any data collection.
 

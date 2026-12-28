@@ -1,6 +1,6 @@
 # Faculty discussion proposal: vehicle-impact event review
 
-**Status:** Early concept for discussion with Arkansas State University faculty. This is not an IRB application, approved protocol, safety case, or request to begin collecting data.
+**Status:** Early concept for discussion with a future faculty adviser during an upcoming Bachelor of Science in Computer Science. This is not an IRB application, approved protocol, safety case, or request to begin collecting data.
 
 ## Research question and draft abstract
 

@@ -35,7 +35,8 @@ test("confirms a batch, plans patient updates and queues them idempotently", () 
   assert.equal(result.notifications.length, 2);
   assert.equal(result.notifications[0].message.type, "appointment.confirmed");
   assert.equal(result.notifications[0].plans.length, 2);
-  assert.equal(result.action.type, "appointment.batch_confirmed");\n  assert.equal(result.action.actorRole, "coordinator");
+  assert.equal(result.action.type, "appointment.batch_confirmed");
+  assert.equal(result.action.actorRole, "coordinator");
 
   const queued = enqueueAppointmentUpdates([], result.notifications);
   assert.equal(queued.queued, 4);
@@ -64,7 +65,8 @@ test("cancels a pending or confirmed visit and plans a status notification", () 
   const queued = enqueueAppointmentUpdates([], [result.notification]);
   assert.equal(queued.queued, 1);
   assert.equal(getDeliverySummary(queued.records).queued, 1);
-  assert.equal(result.action.type, "appointment.cancelled");\n  assert.equal(result.action.actorRole, "coordinator");
+  assert.equal(result.action.type, "appointment.cancelled");
+  assert.equal(result.action.actorRole, "coordinator");
   assert.throws(() => cancelAppointmentRequest({
     hospitalId, requestId: "visit-a", requests: result.requests,
     createdAt: at, channels: ["in_app"], consentByRecipient: consent

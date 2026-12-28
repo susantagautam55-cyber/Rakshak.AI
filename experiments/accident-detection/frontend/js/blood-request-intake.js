@@ -36,6 +36,17 @@
     return labels[request.status] || "Status unavailable";
   }
 
+  function nextStep(request) {
+    const guidance = {
+      submitted: "Waiting for a coordinator to acknowledge. For urgent help, use the organisation's usual contact procedure.",
+      acknowledged: "A coordinator has taken responsibility. Acknowledgment does not confirm blood availability.",
+      arrangements_ready: "A coordinator marked arrangements ready. Confirm collection and required paperwork directly with the organisation.",
+      closed: "This coordination record is closed. This does not confirm that blood was issued.",
+      cancelled: "This request was withdrawn before coordinator acknowledgment."
+    };
+    return guidance[request.status] || "Check directly with the organisation for the current position.";
+  }
+
   function render() {
     list.replaceChildren();
     const loaded = sessionApi.readSession(getStorage(), bloodApi);
@@ -62,9 +73,45 @@
       owner.textContent = request.ownerId
         ? "Responsible coordinator: " + coordinatorName(request.ownerId) + "."
         : "Responsible coordinator: waiting for acknowledgment.";
+      const guidance = document.createElement("p");
+      guidance.textContent = nextStep(request);
       item.appendChild(heading);
       item.appendChild(detail);
       item.appendChild(owner);
+      item.appendChild(guidance);
+
+      const history = document.createElement("p");
+      history.textContent = "Recent updates: " + request.history.slice(-3).join(" · ");
+      item.appendChild(history);
+
+      if (request.status === "submitted" && !request.ownerId) {
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "btn-secondary";
+        cancel.textContent = "Cancel request";
+        cancel.setAttribute("aria-label", "Cancel request " + request.id);
+        cancel.addEventListener("click", () => {
+          try {
+            sessionApi.cancelPatientRequest({
+              storage: getStorage(),
+              bloodApi,
+              queue,
+              requestId: request.id,
+              now: new Date().toISOString()
+            });
+            status.textContent = "Request " + request.id + " was cancelled in this browser tab. If you still need help, contact the organisation directly.";
+            render();
+          } catch (error) {
+            status.textContent = error.message;
+            render();
+          }
+        });
+        item.appendChild(cancel);
+      } else if (request.status === "submitted" || request.status === "acknowledged" || request.status === "arrangements_ready") {
+        const note = document.createElement("p");
+        note.textContent = "To change or withdraw this request, contact the organisation directly.";
+        item.appendChild(note);
+      }
       list.appendChild(item);
     }
   }

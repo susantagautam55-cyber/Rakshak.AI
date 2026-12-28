@@ -158,3 +158,22 @@ test("blood coordination page loads shared modules before its page script", () =
   assert.match(overview, /blood-coordination\.html/);
   assert.match(overview, /No real blood slips/);
 });
+
+test("insufficient duty coverage disables new requests", () => {
+  const { elements } = loadBloodPreview();
+  elements.get("primaryDuty").checked = false;
+  elements.get("primaryDuty").listeners.change();
+  assert.match(elements.get("rosterStatus").textContent, /Insufficient on-duty staff/);
+  assert.equal(elements.get("submit").disabled, true);
+});
+
+test("overdue backup response is flagged for manual review", () => {
+  const { elements } = loadBloodPreview();
+  elements.get("submit").listeners.click();
+  elements.get("advance").listeners.click();
+  elements.get("escalate").listeners.click();
+  elements.get("advance").listeners.click();
+  assert.equal(elements.get("unattended").disabled, false);
+  elements.get("unattended").listeners.click();
+  assert.match(elements.get("attentionStatus").textContent, /Manual review required/);
+});

@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createVisitRequest, updateVisitRequest, summarizeHospitalVisits } = require("./hospital-visit-queue");
+const { createVisitRequest, updateVisitRequest, summarizeHospitalVisits, listPendingHospitalVisits } = require("./hospital-visit-queue");
 
 const hospitalId = "demo-hospital-1";
 const details = { id: "visit-1", hospitalId, service: "outpatient", slot: "demo-morning" };
@@ -37,4 +37,14 @@ test("summarizes simulated visits and rejects duplicate IDs", () => {
   assert.deepEqual(summary.counts, { requested: 1, confirmed: 0, completed: 0, cancelled: 1 });
   assert.throws(() => summarizeHospitalVisits(hospitalId, [first, first]));
   assert.throws(() => summarizeHospitalVisits(hospitalId, [{ ...first, isSimulated: false }]));
+});
+
+test("lists only pending visits and returns independent copies", () => {
+  const first = createVisitRequest(details);
+  const second = updateVisitRequest(createVisitRequest({ ...details, id: "visit-2" }), "confirmed");
+  const pending = listPendingHospitalVisits(hospitalId, [first, second]);
+  assert.deepEqual(pending.map(visit => visit.id), ["visit-1"]);
+  pending[0].status = "cancelled";
+  assert.equal(first.status, "requested");
+  assert.throws(() => listPendingHospitalVisits(hospitalId, [first, first]));
 });

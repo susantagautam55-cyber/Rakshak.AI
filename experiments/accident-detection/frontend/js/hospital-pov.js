@@ -198,7 +198,9 @@
       render();
       addAction("Appointment " + result.request.id + " was added. Coordinator notifications queued: " + result.queued + ".");
       byId("patient-reference").value = "";
-      setStatus("The request has been added to the shared appointment queue. The coordinator notification is queued but has not been sent.");
+      setStatus(result.persisted
+        ? "The request has been added to the shared appointment queue. The coordinator notification is queued but has not been sent."
+        : "The request is only in this page's memory. It was not shared with the patient portal and will be lost when this page is reloaded. No notification was sent.");
     } catch (error) {
       setStatus(error.message);
     }
@@ -215,7 +217,9 @@
       const result = appointmentSession.confirmAppointments(selectedIds);
       render();
       addAction("Coordinator confirmed " + selectedIds.length + " appointment(s). Patient notifications queued: " + result.queued + ".");
-      setStatus("The selected appointments have been confirmed. Patient notifications are queued but have not been sent.");
+      setStatus(result.persisted
+        ? "The selected appointments have been confirmed. Patient notifications are queued but have not been sent."
+        : "The changes are only in this page's memory and were not shared with the patient portal. No notifications were sent.");
     } catch (error) {
       setStatus(error.message);
     }
@@ -226,7 +230,9 @@
       const result = appointmentSession.cancelAppointmentByCoordinator(requestId);
       render();
       addAction("Coordinator cancelled appointment " + requestId + ". Patient notifications queued: " + result.queued + ".");
-      setStatus("The appointment has been cancelled. A patient notification is queued but has not been sent.");
+      setStatus(result.persisted
+        ? "The appointment has been cancelled. A patient notification is queued but has not been sent."
+        : "The cancellation is only in this page's memory and was not shared with the patient portal. No notification was sent.");
     } catch (error) {
       setStatus(error.message);
     }
@@ -237,7 +243,9 @@
       const result = appointmentSession.completeAppointment(requestId);
       render();
       addAction("Coordinator completed appointment " + requestId + ". Patient notifications queued: " + result.queued + ".");
-      setStatus("The appointment has been marked as completed. A patient notification is queued but has not been sent.");
+      setStatus(result.persisted
+        ? "The appointment has been marked as completed. A patient notification is queued but has not been sent."
+        : "The change is only in this page's memory and was not shared with the patient portal. No notification was sent.");
     } catch (error) {
       setStatus(error.message);
     }

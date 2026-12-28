@@ -21,7 +21,7 @@ function validSession(value, bloodApi) {
     (value.selectedId === null || typeof value.selectedId === "string") &&
     (value.primaryDuty === undefined || typeof value.primaryDuty === "boolean") &&
     (value.backupDuty === undefined || typeof value.backupDuty === "boolean") &&
-    value.requests.every(item => item && /^BLD-\\d{4,}$/.test(item.id) &&
+    value.requests.every(item => item && /^BLD-\d{4,}$/.test(item.id) &&
       item.isSimulated === true && bloodApi.REQUEST_STATES.includes(item.status) &&
       item.message && Array.isArray(item.history)));
 }
@@ -96,7 +96,7 @@ function submitPatientRequest(options) {
   ]);
   const assignment = bloodApi.selectDutyCoordinators(staffApi.listDutyCoordinators(roster));
   const existingSequence = session.requests.reduce((highest, request) => {
-    const match = /^BLD-(\\d+)$/.exec(request.id);
+    const match = /^BLD-(\d+)$/.exec(request.id);
     return match ? Math.max(highest, Number(match[1])) : highest;
   }, session.sequence);
   const id = "BLD-" + String(existingSequence + 1).padStart(4, "0");

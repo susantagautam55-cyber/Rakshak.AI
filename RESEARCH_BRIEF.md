@@ -1,6 +1,6 @@
 # Faculty discussion proposal: vehicle-impact event review
 
-**Status:** Early concept for discussion with a future faculty adviser during an upcoming Bachelor of Science in Computer Science. This is not an IRB application, approved protocol, safety case, or request to begin collecting data.
+**Status:** Early concept for discussion with a future faculty adviser during an upcoming Bachelor of Science in Computer Science. This is not an ethics review submission, approved protocol, safety case, or request to begin collecting data.
 
 ## Research question and draft abstract
 
@@ -59,7 +59,7 @@ Focus on **vehicle impacts** because that is the existing simulator's domain; do
 |---|---|
 | Months 1–3 after adviser engagement | Check public dataset reuse terms and sensor fit; build a source-specific adapter and replay harness; establish rules baseline; split by trip/vehicle/person, not random overlapping windows. |
 | Months 4–5 | If data and approvals permit, compare Gemini on the same permitted held-out traces; record outcome counts, failures, latency, token use, and estimated cost. |
-| Months 6–7 | Prepare a reproducible write-up and faculty discussion/demo; seek institutional human-subjects/IRB determination before proposing any participant study. |
+| Months 6–7 | Prepare a reproducible write-up and faculty discussion/demo; seek a written decision from the responsible research ethics committee or authority, and any required institutional and site permissions, before proposing any participant study. |
 
 Freeze dataset exclusions, labels, split strategy, metric denominators, and pass/fail criteria before inspecting held-out results. Do not call false alarms "per day" unless the data provides an appropriate exposure-time denominator. Report uncertainty and sample counts; do not use synthetic data in public/field performance metrics.
 
@@ -67,13 +67,13 @@ Freeze dataset exclusions, labels, split strategy, metric denominators, and pass
 
 First ask an adviser to identify a public dataset with clear reuse terms and relevant time-series motion sensors and labels. Inspect documentation, license, sampling, annotation, and unit of observation before importing it. NHTSA crash-test engineering data may provide context but may not represent everyday phone-mounted driving traces; do not assume interchangeability or claim a performance comparison without an explicit method.
 
-Do not recruit participants or record commutes yet. Ask faculty and the university's designated human-subjects/IRB office what determination and approvals are required before recruitment or data collection. The [draft data-collection protocol](DATA_COLLECTION_PROTOCOL.md) outlines a staged, non-crash plan for discussion; it is not authorization. Any approved later protocol should begin with safe, non-crash bench scenarios; use explicit opt-in consent; minimize collected fields (no GPS, audio, video, names, or accounts by default); prefer local processing; and specify access, retention, deletion, and incident handling. Keep any future field data out of the current simulated-only API. Do not send participant or sensitive traces to Gemini or another external service without explicit institutional, privacy, security, and participant approval.
+Do not recruit participants or record commutes yet. Ask the faculty adviser and the institution's research ethics office or committee which review route applies and what written approval, clearance, or other permissions are required before recruitment or data collection. The [draft data-collection protocol](DATA_COLLECTION_PROTOCOL.md) outlines a staged, non-crash plan for discussion; it is not authorization. Any approved later protocol should begin with safe, non-crash bench scenarios; use explicit opt-in consent; minimize collected fields (no GPS, audio, video, names, or accounts by default); prefer local processing; and specify access, retention, deletion, and incident handling. Keep any future field data out of the current simulated-only API. Do not send participant or sensitive traces to Gemini or another external service without the required ethics, institutional, privacy, security, and participant permissions.
 
 ## Questions for a faculty adviser
 
 - Which public data source has the right sensor modality, labels, license, and trip/person metadata for a group-wise split?
 - Are crash-test engineering measurements suitable for the proposed question, or should the project focus on another labeled motion dataset?
-- Is a controlled, stationary non-crash study appropriate later, and what IRB/human-subjects determination is needed first?
+- Is a controlled, stationary non-crash study appropriate later, and which research ethics review and permissions are required first?
 - What baseline, comparator, sample size, uncertainty method, and pre-registered acceptance criteria are defensible?
 - What would count as a missed staged challenge versus a benign confounder, and who independently labels them?
 - What maximum external API budget and latency are acceptable for a Gemini-only comparison?

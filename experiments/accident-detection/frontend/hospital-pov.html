@@ -37,8 +37,8 @@
       <article class="stat-card"><h3>Pending requests</h3><p><strong id="hospital-count-pending">0</strong> awaiting review</p></article>
       <article class="stat-card"><h3>Confirmed</h3><p><strong id="hospital-count-confirmed">0</strong> appointments</p></article>
       <article class="stat-card"><h3>Completed</h3><p><strong id="hospital-count-completed">0</strong> completed appointments</p></article>
-      <article class="stat-card"><h3>Cancelled</h3><p><strong id="hospital-count-cancelled">0</strong> cancelled samples</p></article>
-      <article class="stat-card"><h3>Queued plans</h3><p><strong id="hospital-count-queued">0</strong> not sent</p></article>
+      <article class="stat-card"><h3>Cancelled</h3><p><strong id="hospital-count-cancelled">0</strong> cancellations</p></article>
+      <article class="stat-card"><h3>Notifications queued</h3><p><strong id="hospital-count-queued">0</strong> awaiting delivery</p></article>
     </div>
   </section>
 
@@ -61,7 +61,7 @@
       <select id="appointment-slot" name="appointment-slot" required></select>
       <button class="button button-primary" type="submit">Submit request</button>
     </form>
-    <p class="muted">Use a fictional reference such as <code>PAT-004</code>. A request is accepted only when the selected sample slot has remaining request capacity.</p>
+    <p class="muted">Use a sample reference such as <code>PAT-004</code>. Requests are accepted while the selected appointment time has capacity.</p>
   </section>
 
   <section class="panel" aria-labelledby="slot-capacity-title">
@@ -70,7 +70,7 @@
         <p class="eyebrow">Capacity overview</p>
         <h2 id="slot-capacity-title">Appointment slots</h2>
       </div>
-      <span class="pill">In-memory snapshot</span>
+      <span class="pill">Session availability</span>
     </div>
     <div class="table-wrap">
       <table class="capacity-table">
@@ -103,7 +103,7 @@
     <div class="section-head">
       <div>
         <p class="eyebrow">Shared notification queue</p>
-        <h2 id="notification-title">Notification plans</h2>
+        <h2 id="notification-title">Notification activity</h2>
       </div>
       <span class="pill">Not sent</span>
     </div>

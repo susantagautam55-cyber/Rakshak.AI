@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Rakshak – Simulated Access-Control Preview</title>
+  <title>Rakshak.AI | Access and Consent</title>
   <style>
     body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #111827; }
     .banner { background: #fef3c7; border: 1px solid #f59e0b; padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1.5rem; }
@@ -14,18 +14,18 @@
   </style>
 </head>
 <body>
-  <h1>Patient-Controlled Access Preview (Synthetic Only)</h1>
+  <h1>Patient Managed Access</h1>
   <div class="banner">
-    <strong>Prototype only:</strong> Uses fictional sample data in memory. Nothing is stored, saved, or transmitted. Do not enter real health information.
+    <strong>Development environment:</strong> This screen uses sample information held in your current browser session. Changes are not saved or shared. Do not enter real health information.
   </div>
 
   <div class="card">
     <div class="controls">
-      <label for="role-select"><strong>Active Role:</strong></label>
+      <label for="role-select"><strong>View as:</strong></label>
       <select id="role-select">
-        <option value="patient">Patient (Owner)</option>
-        <option value="clinician">Clinician (Visit View)</option>
-        <option value="responder">Emergency Responder (Least Privilege)</option>
+        <option value="patient">Patient</option>
+        <option value="clinician">Clinician</option>
+        <option value="responder">Emergency responder</option>
       </select>
       <label>
         <input type="checkbox" id="consent-toggle" />
@@ -37,11 +37,11 @@
   </div>
 
   <div class="card">
-    <h2>In-Memory Audit Log</h2>
+    <h2>Recent access activity</h2>
     <ul id="audit-log"></ul>
   </div>
 
-  <p><a href="./care-portal.html">Patient &amp; Doctor POV Portal</a> · <a href="./index.html">Return to the sensor simulation</a></p>
+  <p><a href="./care-portal.html">Patient and care team portal</a> · <a href="./index.html">Accident detection workspace</a></p>
 
   <script src="./js/profile-access.js"></script>
   <script>

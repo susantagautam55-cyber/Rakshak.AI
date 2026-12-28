@@ -79,10 +79,11 @@ This is an in-memory calculation, not a concurrency-safe booking transaction. A 
 `hospital-appointment-workflow.js` connects the visit queue, capacity calculation, notification templates and in-memory notification queue:
 
 - A patient-side request must match exactly one offered hospital/service/date-time slot. Intake is capped by the unoccupied capacity so the pending queue cannot grow without limit.
+- A request can produce a consent-checked, routine-priority notification plan for a synthetic hospital coordinator recipient.
 - A coordinator can confirm a selected batch only when the full selection fits the slot's remaining capacity.
 - A coordinator can cancel a pending or confirmed request. Repeated or terminal-state cancellation is rejected.
-- Confirmation and cancellation produce separate status-specific message templates for the request's synthetic recipient ID.
-- The existing notification planner checks channel consent and creates per-channel idempotency keys. The existing queue deduplicates repeated plans.
+- Request, confirmation and cancellation produce separate message templates. Request alerts target a synthetic coordinator recipient; confirmation and coordinator-cancellation updates target the request's synthetic patient recipient.
+- The existing notification planner checks channel consent and creates per-channel idempotency keys. The existing queue deduplicates repeated plans. The workflow queues notification plans only; it does not send a message.
 - The coordinator summary reports status counts, request totals by service, pending requests and capacity for supplied slot definitions.
 
 Use explicit synthetic recipient IDs and consent fixtures only. The workflow plans and queues notifications; it never sends push, SMS or voice messages. A queued or delivered notification is not proof that a patient or coordinator read or acknowledged it.

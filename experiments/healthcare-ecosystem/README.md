@@ -281,7 +281,7 @@ A design-only boundary for future notification delivery adapters, consent rechec
 
 ## Blank POV hub
 
-The [healthcare POV hub](../accident-detection/frontend/healthcare-hub.html) is a blank static shell for patient, doctor, hospital, pharmacy, blood coordination and responder views. It loads the empty collection shape from `care-hub-store.js`, displays empty states only and does not include seed records, accounts, browser storage or database access. Dedicated [patient](../accident-detection/frontend/patient-pov.html), [doctor](../accident-detection/frontend/doctor-pov.html), [hospital](../accident-detection/frontend/hospital-pov.html), [pharmacy](../accident-detection/frontend/pharmacy-pov.html), [blood coordination](../accident-detection/frontend/blood-pov.html) and [responder](../accident-detection/frontend/responder-pov.html) blank POV pages are linked from the hub.
+The [healthcare POV hub](../accident-detection/frontend/healthcare-hub.html) remains a blank static shell for patient, doctor, pharmacy, blood coordination and responder views. It loads the empty collection shape from `care-hub-store.js` and does not include accounts, browser storage or database access. The dedicated [hospital POV](../accident-detection/frontend/hospital-pov.html) is now a separate synthetic appointment preview with fictional fixtures and page-session memory only. The dedicated [patient](../accident-detection/frontend/patient-pov.html), [doctor](../accident-detection/frontend/doctor-pov.html), [pharmacy](../accident-detection/frontend/pharmacy-pov.html), [blood coordination](../accident-detection/frontend/blood-pov.html) and [responder](../accident-detection/frontend/responder-pov.html) pages remain blank shells.
 
 ## Future database mapping
 
@@ -291,17 +291,23 @@ A design-only mapping from each feature and POV to future PostgreSQL tables, acc
 
 The in-memory appointment workflow is composed from the existing visit queue, slot capacity helper, message contract and notification queue. New appointment requests can create routine-priority alert plans for a synthetic hospital coordinator recipient.
 
-- `hospital-appointment-workflow.js` validates patient-side requests against an offered slot, supports batch confirmation, coordinator cancellation, notification planning and coordinator workload summaries.
+- `hospital-appointment-workflow.js` validates patient-side requests against an offered slot, supports batch confirmation, coordinator completion and cancellation, patient cancellation, notification planning and coordinator workload summaries.
 - `hospital-slot-capacity.js` counts confirmed and completed visits against a single date-and-time slot. Pending requests do not reserve confirmed capacity, but they reduce the remaining intake allowance; cancelled requests release capacity.
 - Optional visit `recipientId` values are fictional routing identifiers only. Consent is supplied per recipient and channel when a status notification is planned.
-- Request, confirmation and cancellation use separate message templates. The existing notification queue deduplicates plans by recipient, channel and message ID. Request alerts target the coordinator; confirmation and coordinator-cancellation updates target the patient's synthetic recipient ID.
+- Request, confirmation, completion and both cancellation directions use separate message templates. The existing notification queue deduplicates plans by recipient, channel and message ID. Request alerts and patient-cancellation updates target the coordinator; confirmation, completion and coordinator-cancellation updates target the patient's synthetic recipient ID.
 
 The workflow queues simulated notification plans only. It does not deliver push, SMS or voice messages, create real calendar bookings, authenticate a coordinator or patient, or perform atomic concurrent reservations. Patient ownership checks compare synthetic recipient IDs and are not authentication. A notification receipt is not a person's acknowledgment. Before a real pilot, implement authorization, durable audit history, atomic capacity reservation, send-time consent checks and an agreed manual fallback.
 
 Run the connected tests with:
 
-`node --test experiments/healthcare-ecosystem/hospital-appointment-workflow.test.js experiments/healthcare-ecosystem/hospital-slot-capacity.test.js experiments/healthcare-ecosystem/hospital-visit-queue.test.js`
+`node --test experiments/healthcare-ecosystem/hospital-appointment-workflow.test.js experiments/healthcare-ecosystem/hospital-appointment-browser.test.js experiments/healthcare-ecosystem/hospital-slot-capacity.test.js experiments/healthcare-ecosystem/hospital-visit-queue.test.js`
 
 All records and recipient IDs in these tests are fictional.
 
 This is a service-layer experiment and is not yet wired into `care-portal.html`. The browser portal's appointment preview remains a separate session-only flow. Do not treat both as authoritative appointment stores. Connecting them requires one agreed API boundary, slot-time representation and status mapping.
+
+### Hospital POV browser preview
+
+The dedicated hospital POV page loads the same appointment service modules through browser globals in dependency order. Its session-only sample queue supports patient-side sample requests, coordinator confirmation and completion, coordinator cancellation and patient-cancellation simulation. It displays slot capacity and queued notification plans. The page does not connect to the separate care-portal request store, and the two queues must not be synchronized as separate authorities.
+
+The page uses fixed sample slots and synthetic patient references. Refreshing resets its fixtures and actions. It has no login, live identity verification, persistent audit store, real calendar availability or notification delivery. The Pages deployment workflow copies each healthcare module referenced by the hospital page; the deployment regression test checks this relationship.

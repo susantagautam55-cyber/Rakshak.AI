@@ -177,3 +177,13 @@ test("overdue backup response is flagged for manual review", () => {
   elements.get("unattended").listeners.click();
   assert.match(elements.get("attentionStatus").textContent, /Manual review required/);
 });
+
+test("blood services screens use customer-facing language", () => {
+  const frontend = path.resolve(root, "../accident-detection/frontend");
+  for (const file of ["blood-pov.html", "blood-coordination.html"]) {
+    const html = fs.readFileSync(path.join(frontend, file), "utf8");
+    assert.doesNotMatch(html, /demo|fictional|synthetic|simulated/i);
+    assert.doesNotMatch(html, /—/);
+    assert.match(html, /Development preview/);
+  }
+});

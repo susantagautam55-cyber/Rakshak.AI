@@ -1,10 +1,21 @@
+(function exposeHospitalAppointmentWorkflow(root, factory) {
+  const commonJs = typeof module === "object" && module.exports;
+  const visits = commonJs ? require("./hospital-visit-queue") : root.RakshakHospitalVisitQueue;
+  const capacity = commonJs ? require("./hospital-slot-capacity") : root.RakshakHospitalSlotCapacity;
+  const messages = commonJs ? require("./message-contract") : root.RakshakMessageContract;
+  const plans = commonJs ? require("./notification-plan") : root.RakshakNotificationPlan;
+  const queue = commonJs ? require("./notification-queue") : root.RakshakNotificationQueue;
+  const api = factory(visits, capacity, messages, plans, queue);
+  if (commonJs) module.exports = api;
+  else root.RakshakHospitalAppointmentWorkflow = api;
+}(typeof globalThis === "object" ? globalThis : this, (visits, capacity, messages, plans, queue) => {
 "use strict";
 
-const { createVisitRequest, updateVisitRequest, summarizeHospitalVisits, listPendingHospitalVisits } = require("./hospital-visit-queue");
-const { getSlotCapacity, confirmSlotRequests } = require("./hospital-slot-capacity");
-const { createMessage } = require("./message-contract");
-const { CHANNELS, selectNotificationPlans } = require("./notification-plan");
-const { queueNotification } = require("./notification-queue");
+const { createVisitRequest, updateVisitRequest, summarizeHospitalVisits, listPendingHospitalVisits } = visits;
+const { getSlotCapacity, confirmSlotRequests } = capacity;
+const { createMessage } = messages;
+const { CHANNELS, selectNotificationPlans } = plans;
+const { queueNotification } = queue;
 
 function requireText(value, label) {
   if (typeof value !== "string" || !value.trim()) throw new TypeError(label + " required");
@@ -237,7 +248,7 @@ function getHospitalCoordinatorSummary(hospitalId, requests, slotDefinitions = [
   };
 }
 
-module.exports = {
+return {
   submitAppointmentRequest,
   planAppointmentRequestAlert,
   confirmAppointmentBatch,
@@ -246,3 +257,4 @@ module.exports = {
   enqueueAppointmentNotifications,
   getHospitalCoordinatorSummary
 };
+}));

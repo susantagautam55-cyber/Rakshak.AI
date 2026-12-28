@@ -23,6 +23,8 @@ function getSlotCapacity({ hospitalId, service, slot, capacity }, requests) {
   return {
     hospitalId, service, slot, capacity, confirmed, completed, occupied, pending,
     available: Math.max(0, capacity - occupied),
+    requestable: Math.max(0, capacity - occupied - pending),
+    pendingOverCapacity: pending > Math.max(0, capacity - occupied),
     overCapacity: occupied > capacity,
     isSimulated: true
   };

@@ -111,19 +111,19 @@ test("patient portal and hospital desk load the same shared appointment service"
   const hospitalScript = fs.readFileSync(path.join(frontend, "js/hospital-pov.js"), "utf8");
 
   for (const html of [careHtml, hospitalHtml]) {
-    assert.match(html, /hospital-appointment-session\\.js/);
+    assert.ok(html.includes("hospital-appointment-session.js"));
     assert.match(html, /Development environment/);
     assert.doesNotMatch(html, /demo|fictional|synthetic|simulated/i);
   }
 
   assert.ok(careHtml.indexOf("hospital-appointment-session.js") < careHtml.indexOf("./js/care-portal.js"));
   assert.ok(hospitalHtml.indexOf("hospital-appointment-session.js") < hospitalHtml.indexOf("./js/hospital-pov.js"));
-  assert.match(careHtml, /id="hospital-appointment-fields"/);
-  assert.match(careHtml, /id="patient-appointments-list"/);
-  assert.match(careScript, /createSession\\(\\)/);
-  assert.match(careScript, /submitAppointmentRequest/);
-  assert.match(careScript, /cancelAppointmentByPatient/);
-  assert.match(hospitalScript, /createSession\\(\\)/);
-  assert.match(hospitalScript, /confirmAppointments/);
-  assert.match(hospitalScript, /cancelAppointmentByCoordinator/);
+  assert.ok(careHtml.includes('id="hospital-appointment-fields"'));
+  assert.ok(careHtml.includes('id="patient-appointments-list"'));
+  assert.ok(careScript.includes("createSession()"));
+  assert.ok(careScript.includes("submitAppointmentRequest"));
+  assert.ok(careScript.includes("cancelAppointmentByPatient"));
+  assert.ok(hospitalScript.includes("createSession()"));
+  assert.ok(hospitalScript.includes("confirmAppointments"));
+  assert.ok(hospitalScript.includes("cancelAppointmentByCoordinator"));
 });

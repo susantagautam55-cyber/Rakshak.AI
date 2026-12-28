@@ -89,6 +89,60 @@ test("intake does not claim success when tab storage is unavailable or invalid",
   assert.throws(() => submit(invalid), /saved blood workspace cannot be read/);
 });
 
+test("patient can withdraw an unacknowledged request and cancel its queued notice", () => {
+  const storage = createStorage();
+  const created = submit(storage);
+  const result = sessionApi.cancelPatientRequest({
+    storage,
+    bloodApi,
+    queue,
+    requestId: created.request.id,
+    now: "2026-12-28T20:32:00+05:45"
+  });
+  const loaded = sessionApi.readSession(storage, bloodApi);
+
+  assert.equal(result.request.status, "cancelled");
+  assert.equal(result.request.cancelledAt, "2026-12-28T20:32:00+05:45");
+  assert.match(result.request.history.at(-1), /withdrew the request/);
+  assert.equal(loaded.session.requests[0].status, "cancelled");
+  assert.equal(loaded.session.notifications[0].deliveryState, "cancelled");
+});
+
+test("patient cannot cancel a request after coordinator acknowledgment", () => {
+  const storage = createStorage();
+  const created = submit(storage);
+  const loaded = sessionApi.readSession(storage, bloodApi);
+  const roster = staffApi.createStaffRoster("blood-services", [
+    { id: sessionApi.STAFF_IDS.primary, role: "coordinator", availability: "on_duty" },
+    { id: sessionApi.STAFF_IDS.backup, role: "coordinator", availability: "on_duty" }
+  ]);
+  let request = bloodApi.recordBloodDelivery(created.request, sessionApi.STAFF_IDS.primary, "sent");
+  request = bloodApi.recordBloodDelivery(request, sessionApi.STAFF_IDS.primary, "delivered");
+  request = bloodApi.acknowledgeBloodRequest(request, sessionApi.STAFF_IDS.primary, staffApi.listDutyCoordinators(roster));
+  loaded.session.requests = bloodApi.upsertBloodRequest(loaded.session.requests, request);
+  assert.equal(sessionApi.writeSession(storage, loaded.session), true);
+
+  assert.throws(() => sessionApi.cancelPatientRequest({
+    storage,
+    bloodApi,
+    queue,
+    requestId: request.id,
+    now: "2026-12-28T20:32:00+05:45"
+  }), /already been acknowledged/);
+  assert.equal(sessionApi.readSession(storage, bloodApi).session.requests[0].status, "acknowledged");
+});
+
+test("patient cannot cancel another intake type or an unknown request", () => {
+  const storage = createStorage();
+  submit(storage);
+  assert.throws(() => sessionApi.cancelPatientRequest({
+    storage, bloodApi, queue, requestId: "BLD-9999", now: "2026-12-28T20:32:00+05:45"
+  }), /not found/);
+  assert.throws(() => sessionApi.cancelPatientRequest({
+    storage, bloodApi, queue, requestId: "BLD-0001", now: "not-a-time"
+  }), /not found/);
+});
+
 test("session validation rejects malformed request records", () => {
   const malformed = sessionApi.createEmptySession("2026-12-28T20:30:00+05:45");
   malformed.requests.push({ id: "BLD-0001", isSimulated: false, status: "submitted" });

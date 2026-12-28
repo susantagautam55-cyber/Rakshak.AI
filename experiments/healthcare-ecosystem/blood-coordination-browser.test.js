@@ -41,6 +41,43 @@ class FakeElement {
   replaceChildren(...nodes) {
     this.childNodes = [...nodes];
   }
+
+  setAttribute(name, value) {
+    this[name] = value;
+  }
+
+  reset() {
+    this.value = "";
+    this.checked = false;
+  }
+}
+
+function loadPatientIntake(storage) {
+  const loaded = loadBloodPreview(storage);
+  const ids = [
+    "blood-request-intake-form",
+    "blood-request-intake-status",
+    "blood-request-intake-list",
+    "blood-request-intake-summary",
+    "blood-request-location",
+    "blood-request-slip",
+    "blood-request-sample-only"
+  ];
+  const elements = new Map(ids.map(id => [id, new FakeElement()]));
+  elements.get("blood-request-location").value = "Kushma District Hospital";
+  elements.get("blood-request-slip").checked = true;
+  elements.get("blood-request-sample-only").checked = true;
+  loaded.context.document = {
+    getElementById(id) {
+      return elements.get(id) || null;
+    },
+    createElement(tagName) {
+      return new FakeElement(tagName);
+    }
+  };
+  const uiPath = path.resolve(root, "../accident-detection/frontend/js/blood-request-intake.js");
+  vm.runInContext(fs.readFileSync(uiPath, "utf8"), loaded.context, { filename: "blood-request-intake.js" });
+  return { context: loaded.context, elements };
 }
 
 function loadBloodPreview(storage) {
@@ -82,6 +119,79 @@ test("blood coordination scripts expose isolated browser globals", () => {
   assert.ok(context.RakshakNotificationTracking);
   assert.ok(context.RakshakNotificationQueue);
   assert.ok(context.RakshakStaffRoster);
+});
+
+test("patient portal displays request progress and can cancel before acknowledgment", () => {
+  const values = new Map();
+  const storage = {
+    getItem: key => values.get(key) || null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)
+  };
+  const session = require("./blood-coordination-session");
+  session.submitPatientRequest({
+    storage,
+    bloodApi: require("./blood-request-preview"),
+    staffApi: require("./staff-roster"),
+    planner: require("./notification-plan"),
+    queue: require("./notification-queue"),
+    now: "2026-12-28T20:30:00+05:45",
+    location: "Kushma District Hospital",
+    slipAvailable: true,
+    sampleOnly: true
+  });
+  const { elements } = loadPatientIntake(storage);
+  const rows = elements.get("blood-request-intake-list").childNodes;
+  assert.equal(rows.length, 1);
+  assert.match(rows[0].childNodes[0].textContent, /Awaiting coordinator response/);
+  assert.match(rows[0].childNodes[3].textContent, /Waiting for a coordinator/);
+  const cancel = rows[0].childNodes.find(node => node.textContent === "Cancel request");
+  assert.ok(cancel);
+  cancel.listeners.click();
+  const saved = session.readSession(storage, require("./blood-request-preview"));
+  assert.equal(saved.session.requests[0].status, "cancelled");
+  assert.equal(saved.session.notifications[0].deliveryState, "cancelled");
+  assert.match(elements.get("blood-request-intake-status").textContent, /was cancelled/);
+});
+
+test("patient portal hides withdrawal after coordinator acknowledgment and explains next step", () => {
+  const values = new Map();
+  const storage = {
+    getItem: key => values.get(key) || null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)
+  };
+  const session = require("./blood-coordination-session");
+  const blood = require("./blood-request-preview");
+  const staff = require("./staff-roster");
+  const created = session.submitPatientRequest({
+    storage,
+    bloodApi: blood,
+    staffApi: staff,
+    planner: require("./notification-plan"),
+    queue: require("./notification-queue"),
+    now: "2026-12-28T20:30:00+05:45",
+    location: "Kushma District Hospital",
+    slipAvailable: true,
+    sampleOnly: true
+  });
+  const roster = staff.createStaffRoster("blood-services", [
+    { id: session.STAFF_IDS.primary, role: "coordinator", availability: "on_duty" },
+    { id: session.STAFF_IDS.backup, role: "coordinator", availability: "on_duty" }
+  ]);
+  let request = blood.recordBloodDelivery(created.request, session.STAFF_IDS.primary, "sent");
+  request = blood.recordBloodDelivery(request, session.STAFF_IDS.primary, "delivered");
+  request = blood.acknowledgeBloodRequest(request, session.STAFF_IDS.primary, staff.listDutyCoordinators(roster));
+  const stored = session.readSession(storage, blood).session;
+  stored.requests = blood.upsertBloodRequest(stored.requests, request);
+  session.writeSession(storage, stored);
+
+  const { elements } = loadPatientIntake(storage);
+  const row = elements.get("blood-request-intake-list").childNodes[0];
+  assert.match(row.childNodes[0].textContent, /Coordinator acknowledged/);
+  assert.match(row.childNodes[3].textContent, /does not confirm blood availability/);
+  assert.match(row.childNodes[4].textContent, /contact the organisation directly/);
+  assert.equal(row.childNodes.some(node => node.textContent === "Cancel request"), false);
 });
 
 test("patient portal intake appears in the coordinator queue and receives status updates", () => {

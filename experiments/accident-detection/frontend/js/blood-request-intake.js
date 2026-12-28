@@ -37,7 +37,15 @@
     return labels[request.status] || "Status unavailable";
   }
 
+  function alertWasSent(request) {
+    return [request.message, request.backupMessage]
+      .some(message => message && ["sent", "delivered"].includes(message.deliveryState));
+  }
+
   function nextStep(request) {
+    if (request.status === "submitted" && alertWasSent(request)) {
+      return "A request alert has been sent. Contact the organisation directly to change or withdraw it.";
+    }
     const guidance = {
       submitted: "Waiting for a coordinator to acknowledge. For urgent help, use the organisation's usual contact procedure.",
       acknowledged: "A coordinator has taken responsibility. Acknowledgment does not confirm blood availability.",
@@ -86,7 +94,7 @@
       history.textContent = "Recent updates: " + request.history.slice(-3).join(" · ");
       item.appendChild(history);
 
-      if (request.status === "submitted" && !request.ownerId) {
+      if (request.status === "submitted" && !request.ownerId && !alertWasSent(request)) {
         const cancel = document.createElement("button");
         cancel.type = "button";
         cancel.className = "btn-secondary";

@@ -8,7 +8,7 @@ date: "2026-12-15"
 
 ## Status
 
-This paper describes an educational software prototype and its current synthetic-only evidence. It is not a validated crash detector, medical device, emergency service, IRB application, approved protocol, or authorization to collect data.
+This paper describes an educational software prototype and its current synthetic-only evidence. It is not a validated crash detector, medical device, emergency service, ethics review submission, approved protocol, or authorization to collect data.
 
 ## Research question
 
@@ -148,7 +148,7 @@ A fall-while-carrying-a-phone dataset is not a phone-drop dataset. A phone-drop 
 
 ## Future data collection
 
-Any human or vehicle data collection requires faculty sponsorship and an institutional determination/approval before recruitment or collection. The current protocol draft proposes stationary bench characterization first and permits no staged crash, unsafe driving, driver phone interaction, GPS, audio, or video. It is not authorization. Public-data work should precede any human-subjects proposal and cannot itself establish safety.
+Any research involving people or collection of participant data requires faculty supervision and the research ethics review, written approval or clearance, and site permissions applicable to the study before recruitment or collection. The current protocol draft proposes stationary bench characterization first and permits no staged crash, unsafe driving, driver phone interaction, GPS, audio, or video. It is not authorization. Public-data work should precede any proposal for research involving human participants and cannot itself establish safety.
 
 \newpage
 
@@ -164,7 +164,7 @@ Rakshak now has a reproducible synthetic sequence harness with clearer orientati
 - Is there a distinct public phone-drop dataset with actual phone IMU traces and suitable labels, or should the phone-drop class remain a bench-only future study?
 - What scientific question and event definitions are supported by the chosen labels?
 - Which metrics and uncertainty estimates are defensible for the available sample size and exposure duration?
-- What institutional review, consent, data-retention, and sharing requirements apply before any campus study?
+- What research ethics review, consent, data-retention, and sharing requirements apply before any study involving participants?
 - Should this prototype stay a descriptive research tool, or is a faculty-approved baseline comparison appropriate?
 
 ## Reproducibility

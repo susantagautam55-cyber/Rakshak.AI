@@ -43,11 +43,11 @@ Kafka events should use a healthcare namespace and a versioned envelope. Publish
 
 ## Interface
 
-The directory is available in the simulated care portal at `experiments/accident-detection/frontend/care-portal.html`. Requests are held in memory for the page session and are not saved to a database. The preview limits requests to 20 and preserves existing requests when the limit is reached.
+The provider directory is available in the patient and care team portal at `experiments/accident-detection/frontend/care-portal.html`. Requests stay in the current browser session and are not saved to a database. The portal accepts up to 20 requests and keeps existing entries when that limit is reached.
 
-The directory supports search by provider name, location, type and service. Pharmacy cards also show a fictional medicine availability list. These entries are static examples, not stock, prescription or dispensing information.
+The directory supports search by provider name, location, type and service. Pharmacy listings include a small sample medicine catalogue. The availability shown there is not live stock information and does not approve prescriptions or dispensing.
 
-The directory should work on mobile and desktop. Show provider type, fictional location and available services. Include loading, empty and error states. Clearly label all content as simulated.
+The directory should work on phones and desktop computers. Provider cards show the service type, location and available services. The page should explain when no providers match a search and when information is unavailable. Any sample data must be identified as such.
 
 ## Before a real pilot
 
@@ -63,9 +63,9 @@ A real pilot requires a defined partner and use case, independent clinical and p
 
 ## Request follow-up
 
-The simulated portal shows request totals by status in the patient and doctor views. The totals cover the full visible queue, not the current filters. A doctor can manually mark an approved appointment or refill request as completed and add an optional follow-up note. This requires doctor consent. Completed requests remain in the history and cannot be completed again.
+The patient and doctor views show request totals by status. The totals cover the full visible queue, not the current filters. A doctor can manually mark an approved appointment or refill request as completed and add an optional follow-up note. This requires doctor consent. Completed requests remain in the history and cannot be completed again.
 
-Completion is a preview status only. It does not book an appointment, dispense medicine, contact a provider or trigger emergency dispatch. The session is in memory and resets on reload.
+Completion changes the request status for the current session. It does not book an appointment, dispense medicine, contact a provider or trigger emergency dispatch. The session resets when the page is reloaded.
 
 ## Queue breakdown
 
@@ -73,7 +73,7 @@ The portal includes an expandable breakdown by request type and provider, includ
 
 ## Directory search
 
-Search also matches fictional medicine names. The availability filter shows pharmacies with at least one fictional medicine in the selected state. It can be combined with provider type and search. This is a static example, not a live inventory check.
+Search also matches medicine names in the sample catalogue. The availability filter shows pharmacies with at least one catalogue item in the selected state. It can be combined with provider type and search. This is a static example, not a live inventory check.
 
 ## Request timelines
 
@@ -279,10 +279,69 @@ Phase 1 is a source-level simulation milestone. Automated regression tests run l
 
 A design-only boundary for future notification delivery adapters, consent rechecking, durable deduplication, receipt handling and manual fallback is documented in [NOTIFICATION_ADAPTER_DESIGN.md](NOTIFICATION_ADAPTER_DESIGN.md). It is not implemented and does not authorize live messaging.
 
-## Blank POV hub
+## Healthcare service pages
 
-The [healthcare POV hub](../accident-detection/frontend/healthcare-hub.html) is a blank static shell for patient, doctor, hospital, pharmacy, blood coordination and responder views. It loads the empty collection shape from `care-hub-store.js`, displays empty states only and does not include seed records, accounts, browser storage or database access. Dedicated [patient](../accident-detection/frontend/patient-pov.html), [doctor](../accident-detection/frontend/doctor-pov.html), [hospital](../accident-detection/frontend/hospital-pov.html), [pharmacy](../accident-detection/frontend/pharmacy-pov.html), [blood coordination](../accident-detection/frontend/blood-pov.html) and [responder](../accident-detection/frontend/responder-pov.html) blank POV pages are linked from the hub.
+The [healthcare workspace](../accident-detection/frontend/healthcare-hub.html) brings the patient, clinical review, hospital, pharmacy, blood and responder sections together. The [hospital appointment desk](../accident-detection/frontend/hospital-pov.html) uses the appointment service and keeps changes in the current browser session. [Blood Services](../accident-detection/frontend/blood-pov.html) opens the existing [blood coordination workspace](../accident-detection/frontend/blood-coordination.html), which uses the shared request, staff and notification modules.
+
+The patient and clinical review pages link to the [care portal](../accident-detection/frontend/care-portal.html). Pharmacy and responder pages explain which connected services are not available yet. These pages use clear service names and a short development environment notice. They do not imply that a hospital, pharmacy, patient account, messaging provider or emergency service is connected.
+
+All current activity remains in browser memory. No real bookings, patient records, pharmacy stock, blood availability or emergency dispatch are handled by these pages.
 
 ## Future database mapping
 
 A design-only mapping from each feature and POV to future PostgreSQL tables, access boundaries and data-minimization gates is in [DATABASE_MAPPING.md](DATABASE_MAPPING.md). It does not add a database, accounts or persistent records to the project.
+
+## Synthetic hospital appointments
+
+The in-memory appointment workflow is composed from the existing visit queue, slot capacity helper, message contract and notification queue. New appointment requests can create routine-priority alert plans for a synthetic hospital coordinator recipient.
+
+- `hospital-appointment-workflow.js` validates patient-side requests against an offered slot, supports batch confirmation, coordinator completion and cancellation, patient cancellation, notification planning and coordinator workload summaries.
+- `hospital-slot-capacity.js` counts confirmed and completed visits against a single date-and-time slot. Pending requests do not reserve confirmed capacity, but they reduce the remaining intake allowance; cancelled requests release capacity.
+- Optional visit `recipientId` values are fictional routing identifiers only. Consent is supplied per recipient and channel when a status notification is planned.
+- Request, confirmation, completion and both cancellation directions use separate message templates. The existing notification queue deduplicates plans by recipient, channel and message ID. Request alerts and patient-cancellation updates target the coordinator; confirmation, completion and coordinator-cancellation updates target the patient's synthetic recipient ID.
+
+The workflow queues simulated notification plans only. It does not deliver push, SMS or voice messages, create real calendar bookings, authenticate a coordinator or patient, or perform atomic concurrent reservations. Patient ownership checks compare synthetic recipient IDs and are not authentication. A notification receipt is not a person's acknowledgment. Before a real pilot, implement authorization, durable audit history, atomic capacity reservation, send-time consent checks and an agreed manual fallback.
+
+Run the connected tests with:
+
+`node --test experiments/healthcare-ecosystem/hospital-appointment-workflow.test.js experiments/healthcare-ecosystem/hospital-appointment-browser.test.js experiments/healthcare-ecosystem/hospital-slot-capacity.test.js experiments/healthcare-ecosystem/hospital-visit-queue.test.js`
+
+All records and recipient IDs in these tests are fictional.
+
+This is a service-layer experiment and is not yet wired into `care-portal.html`. The browser portal's appointment preview remains a separate session-only flow. Do not treat both as authoritative appointment stores. Connecting them requires one agreed API boundary, slot-time representation and status mapping.
+
+### Hospital POV browser preview
+
+The dedicated hospital POV page loads the same appointment service modules through browser globals in dependency order. Its session-only sample queue supports patient-side sample requests, coordinator confirmation and completion, coordinator cancellation and patient-cancellation simulation. It displays slot capacity and queued notification plans. The page does not connect to the separate care-portal request store, and the two queues must not be synchronized as separate authorities.
+
+The page uses fixed sample slots and synthetic patient references. Refreshing resets its fixtures and actions. It has no login, live identity verification, persistent audit store, real calendar availability or notification delivery. The Pages deployment workflow copies each healthcare module referenced by the hospital page; the deployment regression test checks this relationship.
+
+## Synthetic blood coordination workflow
+
+The existing `blood-coordination.html` page is the interactive synthetic coordinator preview; `blood-pov.html` is its navigation and scope page, not a second queue. The preview reuses `blood-request-preview.js`, `staff-roster.js`, the shared message contract, notification planner and notification queue.
+
+The preview demonstrates a fictional patient request, primary and backup coordinator roles, delivery simulation, coordinator acknowledgment, a controllable four-minute backup escalation, manual fallback outcomes, pending handover/acceptance/expiry, arrangements-ready and close transitions. The demonstration clock is independent of wall-clock time. A notification receipt is not acknowledgment; the coordinator must explicitly acknowledge. If two on-duty coordinators are not available, the preview directs the operator to the manual process.
+
+The blood modules and page script are isolated so their browser globals can be loaded together without sharing top-level lexical declarations. The browser test exercises initial request, delivery, acknowledgment, completion of the coordination workflow, backup escalation and manual fallback. Run it with:
+
+`node --test experiments/healthcare-ecosystem/blood-coordination-browser.test.js`
+
+No real blood slips, photos, patient identifiers, phone numbers, live SMS, push, voice calls or emergency dispatch are supported. The preview does not assess compatibility, guarantee inventory, allocate blood or replace the organization's own verification and paperwork.
+
+
+### Patient portal blood request intake
+
+The care portal now includes a separate blood request form. It records a selected sample location and a patient-reported confirmation that a hospital-issued request slip is available for in-person review. The slip is not uploaded, read or verified, and the form rejects submissions unless the user confirms that sample information only is being entered.
+
+The intake and coordinator pages use `blood-coordination-session.js` to read and write one tab-scoped session. Patient submissions receive the same `BLD-####` identifier used by the coordinator queue, retain the selected location in the request history, and add an in-app notification plan to the existing queue. The patient portal can show coordinator acknowledgment and ownership after the shared session is loaded again.
+
+This handoff works only in the same browser tab when session storage is available. It is not shared across tabs or devices, does not use a server, and does not authenticate the patient or staff. The notification remains queued in the local preview. No staff member is contacted. The two fixed coordinator roles are sample workspace entries, not a real roster. When both are not marked on duty, intake is refused and the existing manual contact procedure remains necessary.
+
+The form does not collect blood group, units, diagnoses, names, phone numbers or medical documents. It does not check compatibility or stock, confirm a blood donation, arrange collection, replace Red Cross paperwork or enable live service use.
+
+Run the connected regression tests with:
+
+`node --test experiments/healthcare-ecosystem/blood-coordination-session.test.js experiments/healthcare-ecosystem/blood-coordination-browser.test.js`
+
+
+Patient requests remain visible in the portal with their latest recorded status, responsible coordinator, recent history and a plain-language next step. The patient can explicitly refresh the view after returning from the coordinator page. Withdrawal is available only while the request is still awaiting acknowledgment, no coordinator owns it, and neither the primary nor backup alert has been sent or delivered. The portal asks for confirmation before the action. Withdrawal marks the request cancelled and cancels outstanding local notification-queue records; it does not recall a notice already sent or delivered. Once an alert has been sent or a coordinator has taken ownership, the portal removes the withdrawal action and directs the patient to contact the organisation directly. This is a local workflow guard, not authenticated ownership or a live cancellation service.

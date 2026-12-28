@@ -118,7 +118,7 @@ test("app.js wires explicit synthetic monitoring and starts with event simulatio
   demo.elements.startMonitorBtn.onclick();
 
   assert.equal(demo.elements.simulateBtn.disabled, false);
-  assert.equal(demo.elements.monitorState.textContent, "Active — displaying synthetic demo fluctuations only.");
+  assert.equal(demo.elements.monitorState.textContent, "Active. Displaying generated sensor readings.");
   assert.equal(demo.elements.sampleCount.textContent, "1");
   assert.equal(demo.fetchCalls.length, 0);
 });
@@ -150,7 +150,7 @@ test("the countdown sends one simulated local analysis request after completion"
   assert.equal(demo.fetchCalls[0].options.method, "POST");
   const reading = JSON.parse(demo.fetchCalls[0].options.body);
   assert.equal(reading.is_simulated, true);
-  assert.equal(demo.elements.emergencyStatus.textContent, "Simulation result: REVIEW — no services contacted");
+  assert.equal(demo.elements.emergencyStatus.textContent, "Assessment result: REVIEW. No services were contacted.");
   assert.equal(demo.elements.resultLog.textContent.includes("No alert was sent or dispatched."), true);
 });
 
@@ -181,11 +181,11 @@ test("backend disconnection is shown as unavailable and never as an analysis res
   assert.equal(demo.fetchCalls.length, 1);
   assert.equal(
     demo.elements.emergencyStatus.textContent,
-    "Analysis backend unavailable — no services were contacted",
+    "Analysis service unavailable. No services were contacted.",
   );
   assert.match(demo.elements.timeline.textContent, /could not be analyzed/);
   assert.match(demo.elements.resultLog.textContent, /not an emergency service/);
-  assert.doesNotMatch(demo.elements.emergencyStatus.textContent, /Simulation result:/);
+  assert.doesNotMatch(demo.elements.emergencyStatus.textContent, /Assessment result:/);
 });
 
 test("local UI countdown and analysis integrate with the backend and safe structured logs", async () => {
@@ -222,7 +222,7 @@ test("local UI countdown and analysis integrate with the backend and safe struct
     }
 
     assert.equal(demo.fetchCalls.length, 1);
-    assert.equal(demo.elements.emergencyStatus.textContent, "Simulation result: CRITICAL — no services contacted");
+    assert.equal(demo.elements.emergencyStatus.textContent, "Assessment result: CRITICAL. No services were contacted.");
     const events = logLines.map((line) => JSON.parse(line));
     assert.ok(events.some((entry) =>
       entry.event === "analysis.completed" &&

@@ -2,6 +2,7 @@
 
 (function initCarePortal() {
   const store = window.RakshakCarePortalStore.createCarePortalStore();
+  const appointmentSession = window.RakshakHospitalAppointmentSession.createSession();
   let activeRole = "patient";
   let selectedProviderId = null;
   const requestDrafts = new Map();
@@ -9,6 +10,18 @@
   const followUpDrafts = new Map();
   const medicineSelection = document.getElementById("medicine-selection");
   const medicineLabel = document.getElementById("medicine-selection-label");
+
+  function syncRequestFormMode() {
+    const provider = selectedProviderId
+      ? window.RakshakProviderDirectory.getProvider(selectedProviderId) : null;
+    const hospitalAppointment = requestType.value === "appointment" && provider && provider.type === "hospital";
+    standardRequestFields.hidden = Boolean(hospitalAppointment);
+    hospitalAppointmentFields.hidden = !hospitalAppointment;
+    requestItem.required = !hospitalAppointment;
+    requestDetail.required = !hospitalAppointment;
+    appointmentPatientReference.required = Boolean(hospitalAppointment);
+    appointmentSlot.required = Boolean(hospitalAppointment);
+  }
 
   function resetMedicineSelection() {
     medicineSelection.replaceChildren();
@@ -42,6 +55,13 @@
   const requestType = document.getElementById("request-type");
   const requestItem = document.getElementById("request-item");
   const requestDetail = document.getElementById("request-detail");
+  const standardRequestFields = document.getElementById("standard-request-fields");
+  const hospitalAppointmentFields = document.getElementById("hospital-appointment-fields");
+  const appointmentPatientReference = document.getElementById("appointment-patient-reference");
+  const appointmentSlot = document.getElementById("appointment-slot");
+  const patientAppointmentsList = document.getElementById("patient-appointments-list");
+  const patientAppointmentsSummary = document.getElementById("patient-appointments-summary");
+  const appointmentSessionStatus = document.getElementById("appointment-session-status");
   const patientRequestsList = document.getElementById("patient-requests-list");
   const patientRequestMedicine = document.getElementById("patient-request-medicine");
   const patientRequestSort = document.getElementById("patient-request-sort");
@@ -100,7 +120,7 @@
     const providers = window.RakshakProviderDirectory.listProviders(filters);
 
     const summary = window.RakshakProviderDirectory.getDirectorySummary(filters);
-    document.getElementById("provider-result-count").textContent = `${summary.total} fictional providers · Hospitals: ${summary.byType.hospital} · Clinicians: ${summary.byType.clinician} · Pharmacies: ${summary.byType.pharmacy}`;
+    document.getElementById("provider-result-count").textContent = `${summary.total} listed providers · Hospitals: ${summary.byType.hospital} · Clinicians: ${summary.byType.clinician} · Pharmacies: ${summary.byType.pharmacy}`;
     const locations = Object.entries(summary.byLocation).sort(([a], [b]) => a.localeCompare(b));
     if (locations.length) {
       document.getElementById("provider-result-count").textContent += " · " +
@@ -108,7 +128,7 @@
     }
     if (providers.length === 0) {
       const empty = document.createElement("li");
-      empty.textContent = "No fictional providers found.";
+      empty.textContent = "No listed providers found.";
       providerList.appendChild(empty);
       return;
     }
@@ -127,12 +147,12 @@
         const medicines = window.RakshakProviderDirectory.listMedicineAvailability(provider.id);
         medicines.forEach(medicine => {
           const entry = document.createElement("li");
-          entry.textContent = `${medicine.name}: ${medicine.status} (fictional)`;
+          entry.textContent = `${medicine.name}: ${medicine.status} (sample catalogue)`;
           catalog.appendChild(entry);
         });
         if (!medicines.length) {
           const entry = document.createElement("li");
-          entry.textContent = "No fictional availability listed.";
+          entry.textContent = "No catalogue entries are listed.";
           catalog.appendChild(entry);
         }
         item.appendChild(catalog);
@@ -153,14 +173,16 @@
           summary.medicines.forEach(medicine => {
             const option = document.createElement("option");
             option.value = medicine.id;
-            option.textContent = `${medicine.name} (${medicine.status}, fictional)`;
+            option.textContent = `${medicine.name} (${medicine.status}, sample catalogue)`;
             medicineSelection.appendChild(option);
           });
-          providerSelectionStatus.textContent = `Selected: ${provider.name}. Fictional catalog: ${summary.available} available, ${summary.unavailable} unavailable. Enter request details below; availability is not approval.`;
+          providerSelectionStatus.textContent = `Selected: ${provider.name}. Sample catalogue entry: ${summary.available} available, ${summary.unavailable} unavailable. Enter request details below; availability is not approval.`;
         } else {
           providerSelectionStatus.textContent = `Selected: ${provider.name}. Enter the request details below.`;
         }
-        requestDetail.focus();
+        syncRequestFormMode();
+        if (provider.type === "hospital") appointmentPatientReference.focus();
+        else requestDetail.focus();
       });
       item.appendChild(selectButton);
       providerList.appendChild(item);
@@ -185,7 +207,7 @@
     element.appendChild(appointmentWork);
     Object.entries(summary.appointments.byProvider).forEach(([id, counts]) => {
       const provider = id === "manual" ? null : window.RakshakProviderDirectory.getProvider(id);
-      add(`Appointment queue — ${provider ? provider.name : "Manual entry"}`, counts);
+      add(`Appointment queue: ${provider ? provider.name : "Manual entry"}`, counts);
     });
     add("Medicine refills", summary.byType.refill);
     const refill = summary.refillWorkload;
@@ -194,7 +216,7 @@
     element.appendChild(refillWork);
     const catalog = document.createElement("p");
     const availability = summary.byMedicineAvailability;
-    catalog.textContent = `Refill catalog snapshots: ${availability.available} available · ${availability.unavailable} unavailable · ${availability.notSelected} not selected (not approval).`;
+    catalog.textContent = `Sample catalogue status: ${availability.available} available · ${availability.unavailable} unavailable · ${availability.notSelected} not selected (not approval).`;
     element.appendChild(catalog);
     Object.entries(summary.byProvider).forEach(([id, counts]) => {
       const provider = id === "manual" ? null : window.RakshakProviderDirectory.getProvider(id);
@@ -244,7 +266,7 @@
       list.appendChild(actions);
       if (history.truncated) {
         const notice = document.createElement("li");
-        notice.textContent = `${history.omittedCount} intermediate events were omitted from this preview.`;
+        notice.textContent = `${history.omittedCount} intermediate events were omitted from this session.`;
         list.appendChild(notice);
       }
       history.entries.forEach(entry => {
@@ -262,8 +284,70 @@
     element.textContent = `Total: ${requests.length} · Pending: ${counts.pending} · Approved: ${counts.approved} · Completed: ${counts.completed} · Declined: ${counts.declined} · Cancelled: ${counts.cancelled}`;
   }
 
+  function renderAppointmentRequests() {
+    clearElement(patientAppointmentsList);
+    const reference = appointmentPatientReference.value.trim();
+    appointmentSessionStatus.textContent = appointmentSession.isSharedSessionAvailable()
+      ? "Appointment updates are shared with the hospital desk in this browser tab."
+      : "This browser cannot keep a shared tab session. Appointment changes may not appear on the hospital desk.";
+    if (!/^PAT-[A-Z0-9-]{3,8}$/i.test(reference)) {
+      patientAppointmentsSummary.textContent = "Enter a sample patient reference such as PAT-004 to view its appointments.";
+      return;
+    }
+    const appointments = appointmentSession.getAppointmentsForPatient(reference);
+    patientAppointmentsSummary.textContent = appointments.length
+      ? appointments.length + " appointment(s) for " + reference.toUpperCase() + "."
+      : "No hospital appointments are listed for " + reference.toUpperCase() + ".";
+    if (!appointments.length) {
+      const empty = document.createElement("li");
+      empty.textContent = "Appointments submitted through this portal will appear here and in the hospital desk.";
+      patientAppointmentsList.appendChild(empty);
+      return;
+    }
+    const slots = appointmentSession.getSlotDefinitions();
+    appointments.forEach(appointment => {
+      const item = document.createElement("li");
+      item.className = "card-item";
+      const heading = document.createElement("div");
+      heading.className = "item-header";
+      const title = document.createElement("strong");
+      title.textContent = appointment.id + " · " + appointment.service;
+      heading.appendChild(title);
+      const statusLabel = appointment.status === "requested" ? "pending" :
+        appointment.status === "confirmed" ? "approved" :
+        appointment.status === "completed" ? "completed" : "cancelled";
+      heading.appendChild(createTag(appointment.status.toUpperCase(), "badge badge-" + statusLabel));
+      const slot = slots.find(entry => entry.slot === appointment.slot);
+      const details = document.createElement("p");
+      details.textContent = "Valley Community Hospital · " + (slot ? slot.label : "Appointment time unavailable");
+      item.appendChild(heading);
+      item.appendChild(details);
+      if (appointment.status === "requested" || appointment.status === "confirmed") {
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "btn-secondary";
+        cancel.textContent = "Cancel appointment";
+        cancel.addEventListener("click", () => {
+          if (!window.confirm("Cancel this appointment request?")) return;
+          try {
+            const result = appointmentSession.cancelAppointmentByPatient({ requestId: appointment.id, recipientId: reference });
+            renderAppointmentRequests();
+            patientAppointmentsSummary.textContent = result.persisted
+              ? "Appointment " + appointment.id + " was cancelled. The coordinator update is queued but has not been sent."
+              : "The cancellation is only in this page's memory. It was not shared with the hospital and will be lost when this page is reloaded.";
+          } catch (error) {
+            patientAppointmentsSummary.textContent = error.message;
+          }
+        });
+        item.appendChild(cancel);
+      }
+      patientAppointmentsList.appendChild(item);
+    });
+  }
+
   function renderPatientPanel() {
     const view = store.getPatientView();
+    renderAppointmentRequests();
     const pendingIds = new Set(view.requests.filter(request => request.status === "pending").map(request => request.id));
     for (const id of requestDrafts.keys()) {
       if (!pendingIds.has(id)) requestDrafts.delete(id);
@@ -272,15 +356,15 @@
     consentResponder.checked = view.consent.responderAccess;
 
     if (view.triageEvent) {
-      patientTriageStatus.textContent = `Active simulated handoff: ${view.triageEvent.pattern} (${view.triageEvent.dispatchNote})`;
+      patientTriageStatus.textContent = `Handoff status: ${view.triageEvent.pattern} (${view.triageEvent.dispatchNote})`;
       clearTriageBtn.disabled = false;
     } else {
-      patientTriageStatus.textContent = "No active simulated triage handoff.";
+      patientTriageStatus.textContent = "No active handoff status.";
       clearTriageBtn.disabled = true;
     }
 
     renderRequestSummary(patientRequestSummary, view.requests);
-    patientRequestSummary.textContent += ` · Preview slots remaining: ${view.requestCapacity.remaining}/${view.requestCapacity.limit}`;
+    patientRequestSummary.textContent += ` · Request capacity remaining: ${view.requestCapacity.remaining}/${view.requestCapacity.limit}`;
     requestForm.querySelector('button[type="submit"]').disabled = view.requestCapacity.remaining === 0;
     renderQueueBreakdown(document.getElementById("patient-queue-breakdown"), view.requestSummary);
     clearElement(patientRequestsList);
@@ -329,7 +413,7 @@
       if (req.followUpNote) {
         const followUp = document.createElement("p");
         followUp.className = "clinician-note";
-        followUp.textContent = `Simulated follow-up: ${req.followUpNote}`;
+        followUp.textContent = `Follow-up note: ${req.followUpNote}`;
         li.appendChild(followUp);
       }
       const timestamp = document.createElement("p");
@@ -338,7 +422,7 @@
       li.appendChild(timestamp);
       if (req.medicineName) {
         const medicine = document.createElement("p");
-        medicine.textContent = `Fictional catalog: ${req.medicineName} · ${req.medicineStatus} at submission (not approval).`;
+        medicine.textContent = `Sample catalogue entry: ${req.medicineName} · ${req.medicineStatus} at submission (not approval).`;
         li.appendChild(medicine);
       }
       if (req.providerId) {
@@ -346,7 +430,7 @@
         const entry = window.RakshakProviderDirectory.getProvider(req.providerId);
         provider.textContent = entry
           ? `Directory provider: ${entry.name} · ${entry.location} · ${entry.type}`
-          : "Directory provider unavailable in this preview.";
+          : "Directory provider information is unavailable.";
         li.appendChild(provider);
       }
 
@@ -422,7 +506,7 @@
         cancel.className = "btn-secondary";
         cancel.textContent = "Cancel request";
         cancel.addEventListener("click", () => {
-          if (!window.confirm("Cancel this simulated request? This cannot be undone.")) return;
+          if (!window.confirm("Cancel this request? This action cannot be undone.")) return;
           store.cancelRequest(req.id);
           requestDrafts.delete(req.id);
           renderPatientPanel();
@@ -438,7 +522,7 @@
     const audit = view.auditSummary;
     const summary = document.createElement("li");
     summary.className = "audit-item";
-    summary.textContent = `Session events: ${audit.total} total · ${audit.retained.allowed} allowed and ${audit.retained.denied} denied in preview · ${audit.omitted} omitted.`;
+    summary.textContent = `Access history: ${audit.total} events. Allowed: ${audit.retained.allowed}. Denied: ${audit.retained.denied}. Older events omitted: ${audit.omitted}.`;
     auditLogList.appendChild(summary);
     if (audit.total > audit.omitted) {
       const actors = document.createElement("li");
@@ -457,7 +541,7 @@
 
     if (view.auditEntriesOmitted > 0) {
       const notice = document.createElement("li");
-      notice.textContent = `${view.auditEntriesOmitted} older audit events omitted from this preview.`;
+      notice.textContent = `${view.auditEntriesOmitted} older audit events omitted from this session.`;
       auditLogList.appendChild(notice);
     }
     view.auditLog.forEach((entry) => {
@@ -526,7 +610,7 @@
           requests.forEach(request => {
             if (request.type === "refill") availability[request.medicineStatus || "notSelected"] += 1;
           });
-          doctorRequestSummary.textContent += ` · Fictional medicine availability: ${availability.available} available, ${availability.unavailable} unavailable, ${availability.notSelected} not selected`;
+          doctorRequestSummary.textContent += ` · Sample medicine availability: ${availability.available} available, ${availability.unavailable} unavailable, ${availability.notSelected} not selected`;
         }
       }
     }
@@ -565,7 +649,7 @@
       li.appendChild(timestamp);
       if (req.medicineName) {
         const medicine = document.createElement("p");
-        medicine.textContent = `Fictional catalog: ${req.medicineName} · ${req.medicineStatus} at submission (not approval).`;
+        medicine.textContent = `Sample catalogue entry: ${req.medicineName} · ${req.medicineStatus} at submission (not approval).`;
         li.appendChild(medicine);
       }
       if (req.providerId) {
@@ -573,7 +657,7 @@
         const entry = window.RakshakProviderDirectory.getProvider(req.providerId);
         provider.textContent = entry
           ? `Directory provider: ${entry.name} · ${entry.location} · ${entry.type}`
-          : "Directory provider unavailable in this preview.";
+          : "Directory provider information is unavailable.";
         li.appendChild(provider);
       }
 
@@ -627,13 +711,13 @@
       if (req.followUpNote) {
         const note = document.createElement("p");
         note.className = "clinician-note";
-        note.textContent = `Simulated follow-up: ${req.followUpNote}`;
+        note.textContent = `Follow-up note: ${req.followUpNote}`;
         li.appendChild(note);
       }
 
       if (req.status === "approved") {
         const followUpLabel = document.createElement("label");
-        followUpLabel.textContent = "Simulated follow-up note (optional)";
+        followUpLabel.textContent = "Follow-up note (optional)";
         const followUpInput = document.createElement("input");
         followUpInput.type = "text";
         followUpInput.maxLength = 200;
@@ -643,7 +727,7 @@
         const complete = document.createElement("button");
         complete.type = "button";
         complete.className = "btn-secondary";
-        complete.textContent = "Mark simulation completed";
+        complete.textContent = "Mark as completed";
         complete.addEventListener("click", () => {
           store.completeRequest(req.id, followUpInput.value);
           followUpDrafts.delete(req.id);
@@ -665,7 +749,7 @@
     clearElement(responderTriageBox);
     if (view.triageEvent) {
       const fields = [
-        ["Simulated Pattern", view.triageEvent.pattern],
+        ["Pattern", view.triageEvent.pattern],
         ["Automated Dispatch", String(view.triageEvent.automatedDispatch)],
         ["Notice", view.triageEvent.dispatchNote],
         ["Timestamp", view.triageEvent.createdAt],
@@ -680,7 +764,7 @@
       });
     } else {
       const p = document.createElement("p");
-      p.textContent = "No simulated triage event active. Trigger one from Patient POV to preview handoff.";
+      p.textContent = "No handoff status is active. Select a sample signal pattern in the patient workspace to review the process.";
       responderTriageBox.appendChild(p);
     }
 
@@ -701,7 +785,7 @@
       });
     } else {
       const p = document.createElement("p");
-      p.textContent = "Enable 'Responder Emergency Card Access' in Patient POV to preview least-privilege emergency fields.";
+      p.textContent = "Enable responder emergency card access in the patient workspace to view the limited emergency information.";
       responderEmergencyCard.appendChild(p);
     }
   }
@@ -783,10 +867,26 @@
     event.preventDefault();
     const item = requestItem.value.trim();
     const detail = requestDetail.value.trim();
-    if (!item || !detail) {
-      return;
-    }
+    const selectedProvider = selectedProviderId
+      ? window.RakshakProviderDirectory.getProvider(selectedProviderId) : null;
+    const usesHospitalQueue = requestType.value === "appointment" &&
+      selectedProvider && selectedProvider.type === "hospital";
     try {
+      if (usesHospitalQueue) {
+        const result = appointmentSession.submitAppointmentRequest({
+          hospitalId: selectedProvider.id,
+          service: "outpatient",
+          slot: appointmentSlot.value,
+          recipientId: appointmentPatientReference.value.trim()
+        });
+        providerSelectionStatus.textContent = result.persisted
+          ? "Appointment " + result.request.id + " has been added to the hospital queue. The coordinator notification is queued but has not been sent."
+          : "Appointment " + result.request.id + " is only in this page's memory. It was not shared with the hospital and will be lost when this page is reloaded.";
+        patientRequestSearch.value = "";
+        renderPatientPanel();
+        return;
+      }
+      if (!item || !detail) return;
       store.submitRequest({
         type: requestType.value,
         item,
@@ -801,6 +901,7 @@
     selectedProviderId = null;
     resetMedicineSelection();
     clearProviderSelection.disabled = true;
+    syncRequestFormMode();
     patientRequestWorkload.value = "";
     patientRequestSearch.value = "";
     patientRequestStatus.value = "";
@@ -809,7 +910,7 @@
     patientRequestMedicine.value = "";
     requestItem.value = "";
     requestDetail.value = "";
-    providerSelectionStatus.textContent = "Request submitted. All request types and statuses are now visible below.";
+    providerSelectionStatus.textContent = "Request submitted. Its current status is shown below.";
     renderPatientPanel();
   });
 
@@ -817,6 +918,7 @@
     selectedProviderId = null;
     resetMedicineSelection();
     clearProviderSelection.disabled = true;
+    syncRequestFormMode();
     providerSelectionStatus.textContent = "Provider selection cleared. The item remains as a manual entry.";
     requestItem.focus();
   });
@@ -825,6 +927,7 @@
     selectedProviderId = null;
     resetMedicineSelection();
     clearProviderSelection.disabled = true;
+    syncRequestFormMode();
     providerSelectionStatus.textContent = "Manual request entry.";
   });
 
@@ -832,8 +935,11 @@
     selectedProviderId = null;
     resetMedicineSelection();
     clearProviderSelection.disabled = true;
-    providerSelectionStatus.textContent = "Request type changed. Check the item before submitting.";
+    syncRequestFormMode();
+    providerSelectionStatus.textContent = "Request type changed. Choose a hospital from the directory for a scheduled appointment.";
   });
+
+  appointmentPatientReference.addEventListener("input", renderAppointmentRequests);
 
   patientRequestMedicine.addEventListener("change", renderPatientPanel);
   patientRequestSort.addEventListener("change", renderPatientPanel);
@@ -896,6 +1002,13 @@
     option.textContent = location;
     providerLocation.appendChild(option);
   });
+  appointmentSession.getSlotDefinitions().forEach(slot => {
+    const option = document.createElement("option");
+    option.value = slot.slot;
+    option.textContent = slot.label;
+    appointmentSlot.appendChild(option);
+  });
+  syncRequestFormMode();
   renderProviderDirectory();
   renderActiveRole();
 }());

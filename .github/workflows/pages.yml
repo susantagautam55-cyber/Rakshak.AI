@@ -49,10 +49,15 @@ jobs:
           cp experiments/healthcare-ecosystem/blood-request-preview.js \
              experiments/healthcare-ecosystem/care-hub-store.js \
              experiments/healthcare-ecosystem/message-contract.js \
+             experiments/healthcare-ecosystem/hospital-visit-queue.js \
+             experiments/healthcare-ecosystem/hospital-slot-capacity.js \
+             experiments/healthcare-ecosystem/hospital-appointment-workflow.js \
+             experiments/healthcare-ecosystem/hospital-appointment-session.js \
              experiments/healthcare-ecosystem/notification-plan.js \
              experiments/healthcare-ecosystem/notification-queue.js \
              experiments/healthcare-ecosystem/notification-tracking.js \
              experiments/healthcare-ecosystem/staff-roster.js \
+             experiments/healthcare-ecosystem/blood-coordination-session.js \
              _site/experiments/healthcare-ecosystem/
 
       - name: Upload website artifact

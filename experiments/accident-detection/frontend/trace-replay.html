@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Rakshak — Synthetic Trace Replay</title>
+  <title>Rakshak.AI | Sensor Trace Review</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="../../../favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="css/main.css" />
@@ -10,12 +10,12 @@
 
 <body>
 <main class="app replay-app">
-  <p><a class="replay-back-link" href="index.html">Back to sensor simulation</a></p>
-  <h1>Synthetic trace replay</h1>
-  <p class="safety-notice">Synthetic data only. This viewer does not access device sensors or contact anyone. Optional local analysis labels constructed patterns only; it does not assess crash severity or dispatch help.</p>
+  <p><a class="replay-back-link" href="index.html">Back to accident detection</a></p>
+  <h1>Sensor Trace Review</h1>
+  <p class="safety-notice">Development environment. This viewer displays generated sensor readings and scenario labels. It does not access device sensors. The readings are not calibrated to a physical device and cannot assess a real incident or contact emergency services. Do not use this page for emergency decisions.</p>
 
   <section class="card" aria-labelledby="traceControlsHeading">
-    <h2 id="traceControlsHeading">Choose a generated scenario</h2>
+    <h2 id="traceControlsHeading">Select a sensor scenario</h2>
     <label for="traceScenario">Scenario</label>
     <select id="traceScenario"></select>
     <p id="traceDescription" class="monitor-explanation"></p>
@@ -24,37 +24,37 @@
     <div class="replay-controls">
       <button class="btn-primary" id="playTraceBtn" type="button">Replay trace</button>
       <button class="btn-secondary" id="pauseTraceBtn" type="button" disabled>Pause</button>
-      <button class="btn-secondary" id="downloadTraceBtn" type="button">Download synthetic JSON</button>
-      <button class="btn-secondary" id="analyzeTraceBtn" type="button">Analyze synthetic pattern locally</button>
+      <button class="btn-secondary" id="downloadTraceBtn" type="button">Download trace data</button>
+      <button class="btn-secondary" id="analyzeTraceBtn" type="button">Review pattern locally</button>
     </div>
     <label for="tracePosition">Trace position</label>
     <input id="tracePosition" type="range" min="0" max="99" value="0" />
-    <p id="traceStatus" class="monitor-state" role="status" aria-live="polite">Ready — no analysis is running.</p>
+    <p id="traceStatus" class="monitor-state" role="status" aria-live="polite">Ready. No pattern review is running.</p>
   </section>
 
   <section class="card" aria-labelledby="sequenceAnalysisHeading">
-    <h2 id="sequenceAnalysisHeading">Synthetic pattern analysis</h2>
-    <p id="sequenceAnalysisStatus" class="monitor-state" role="status" aria-live="polite">No sequence has been sent for analysis.</p>
+    <h2 id="sequenceAnalysisHeading">Local pattern review</h2>
+    <p id="sequenceAnalysisStatus" class="monitor-state" role="status" aria-live="polite">No sequence has been reviewed.</p>
     <pre id="sequenceAnalysisFeatures" class="sequence-analysis-output">No result.</pre>
     <p class="chart-units">The optional local endpoint is rules-only for temporal patterns. Results are not detector performance, severity, or safety judgments.</p>
   </section>
 
   <section class="card replay-chart-card" aria-labelledby="accelerationHeading">
     <h2 id="accelerationHeading">Acceleration magnitude</h2>
-    <p class="chart-units">m/s² · constructed synthetic values</p>
-    <svg id="accelerationChart" class="trace-chart" viewBox="0 0 900 210" role="img" aria-label="Synthetic acceleration magnitude over time"></svg>
+    <p class="chart-units">m/s². Generated sensor readings.</p>
+    <svg id="accelerationChart" class="trace-chart" viewBox="0 0 900 210" role="img" aria-label="Generated acceleration magnitude over the sample period"></svg>
   </section>
 
   <section class="card replay-chart-card" aria-labelledby="speedHeading">
-    <h2 id="speedHeading">Simulated speed</h2>
-    <p class="chart-units">km/h · not GPS or a measured speed source</p>
-    <svg id="speedChart" class="trace-chart" viewBox="0 0 900 210" role="img" aria-label="Synthetic simulated speed over time"></svg>
+    <h2 id="speedHeading">Generated speed</h2>
+    <p class="chart-units">km/h. Not GPS or a measured speed source.</p>
+    <svg id="speedChart" class="trace-chart" viewBox="0 0 900 210" role="img" aria-label="Generated speed over the sample period"></svg>
   </section>
 
   <section class="card replay-chart-card" aria-labelledby="orientationHeading">
     <h2 id="orientationHeading">Device-frame orientation</h2>
-    <p class="chart-units">degrees · roll and pitch use randomized synthetic orientation</p>
-    <svg id="orientationChart" class="trace-chart" viewBox="0 0 900 210" role="img" aria-label="Synthetic roll and pitch orientation over time"></svg>
+    <p class="chart-units">degrees. Roll and pitch are generated values.</p>
+    <svg id="orientationChart" class="trace-chart" viewBox="0 0 900 210" role="img" aria-label="Generated roll and pitch orientation over the sample period"></svg>
     <p class="chart-legend"><span class="legend-roll">Roll</span><span class="legend-pitch">Pitch</span><span class="legend-peak">Peak impact</span><span class="legend-stillness">Post-peak low-speed window</span><span class="legend-cursor">Replay position</span></p>
   </section>
 
@@ -68,7 +68,7 @@
     </dl>
   </section>
 
-  <p class="replay-limitations">The displayed scenario labels are assigned by the synthetic fixture author. Charts and pattern labels are for trace inspection only; no LOW, REVIEW, HIGH, or CRITICAL decision is calculated. Noise and motion profiles are not calibrated to hardware and are not performance evidence.</p>
+  <p class="replay-limitations">Scenario labels are assigned before the trace is displayed. Use this page to inspect the data format and generated sensor patterns. It does not calculate a LOW, REVIEW, HIGH or CRITICAL severity decision. The readings are not calibrated to a physical device and do not provide evidence of detection performance.</p>
 </main>
 <script src="../backend/sequence-scenarios.js"></script>
 <script src="js/sequence-retry-queue.js"></script>

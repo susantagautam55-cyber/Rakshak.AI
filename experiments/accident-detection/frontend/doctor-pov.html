@@ -2,8 +2,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Blank doctor point-of-view preview for the Rakshak.AI synthetic-only research project.">
-  <title>Rakshak.AI — Doctor POV (blank preview)</title>
+  <meta name="description" content="Clinical review and access management workspace for Rakshak.AI.">
+  <title>Rakshak.AI | Clinical Review</title>
   <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./css/healthcare-hub.css">
 </head>
@@ -11,64 +11,67 @@
 <main class="page">
   <header class="topbar">
     <div>
-      <p class="eyebrow">Blank preview</p>
-      <h1>Doctor POV</h1>
-      <p class="lead">Manual review queue, consent-limited summaries and access history shell. No records are loaded.</p>
+      <p class="eyebrow">Healthcare services</p>
+      <h1>Clinical Review</h1>
+      <p class="lead">Review patient requests and consent-managed information through the clinical workspace.</p>
     </div>
-    <nav class="top-links" aria-label="Doctor preview navigation">
-      <a href="./healthcare-hub.html">Healthcare POV hub</a>
-      <a href="./care-portal.html">Care portal</a>
-      <a href="./index.html">Simulation home</a>
+    <nav class="top-links" aria-label="Clinical review navigation">
+      <a href="./healthcare-hub.html">Healthcare workspace</a>
+      <a href="./care-portal.html">Open care portal</a>
+      <a href="./hospital-pov.html">Hospital appointments</a>
     </nav>
   </header>
 
-  <p class="notice"><strong>Blank preview only:</strong> No clinician, patient, request or clinical summary records are loaded. No accounts, cookies, browser storage, database or live integrations are used. This page does not provide medical advice or emergency service access.</p>
+  <p class="notice"><strong>Development environment:</strong> The care portal uses sample records held in the current browser session. No clinician account or connected patient record system is available. Do not enter real patient information or use this page to make clinical decisions.</p>
 
   <section class="notices" aria-labelledby="doctor-status-title">
     <div class="section-head">
       <div>
-        <p class="eyebrow">Overview</p>
-        <h2 id="doctor-status-title">Doctor status</h2>
+        <p class="eyebrow">Workspace overview</p>
+        <h2 id="doctor-status-title">Clinical activity</h2>
       </div>
-      <span class="pill">Empty by design</span>
+      <span class="pill">Session workspace</span>
     </div>
     <div class="grid">
       <article class="stat-card">
-        <h3>Clinician records</h3>
-        <p><strong data-count="doctors">0</strong> records</p>
-        <p class="muted">No fictional clinician profiles loaded.</p>
+        <h3>Clinician accounts</h3>
+        <p><strong data-count="doctors">0</strong> connected accounts</p>
+        <p class="muted">No clinician account is connected.</p>
       </article>
       <article class="stat-card">
         <h3>Care requests</h3>
-        <p><strong data-count="careRequests">0</strong> requests</p>
-        <p class="muted">No requests awaiting review loaded.</p>
+        <p><strong data-count="careRequests">0</strong> connected requests</p>
+        <p class="muted">No external request queue is connected.</p>
       </article>
       <article class="stat-card">
-        <h3>Notices</h3>
-        <p><strong data-count="notices">0</strong> notices</p>
-        <p class="muted">No announcements or service notices loaded.</p>
+        <h3>Service notices</h3>
+        <p><strong data-count="notices">0</strong> current notices</p>
+        <p class="muted">No service announcements are available.</p>
       </article>
     </div>
   </section>
 
-  <section class="panel" aria-labelledby="doctor-sections-title">
-    <h2 id="doctor-sections-title">Doctor workspace</h2>
-    <p class="muted">Blank sections for future approved data contracts.</p>
+  <section class="panel" aria-labelledby="clinical-workspace-title">
+    <h2 id="clinical-workspace-title">Care portal</h2>
+    <p class="muted">The care portal includes a sample clinician view with request review, consent checks and session history. It is not connected to a hospital information system.</p>
+    <div class="action-row">
+      <a class="button button-primary" href="./care-portal.html">Open clinical workspace</a>
+    </div>
     <div class="empty-grid">
-      <article class="empty"><strong>Review queue</strong><span>No requests awaiting manual review.</span></article>
-      <article class="empty"><strong>Clinical summaries</strong><span>No consent-limited summaries loaded.</span></article>
-      <article class="empty"><strong>Access audit</strong><span>No access events recorded.</span></article>
-      <article class="empty"><strong>Manual review note</strong><span>No review notes or decisions recorded.</span></article>
+      <article class="empty"><strong>Review queue</strong><span>Sample requests can be reviewed in the care portal.</span></article>
+      <article class="empty"><strong>Clinical summaries</strong><span>Access depends on the sample consent settings.</span></article>
+      <article class="empty"><strong>Access history</strong><span>Session activity is visible while the portal remains open.</span></article>
+      <article class="empty"><strong>Review notes</strong><span>Notes remain part of the current session only.</span></article>
     </div>
   </section>
 
   <section class="related" aria-labelledby="doctor-related-title">
-    <h2 id="doctor-related-title">Related previews</h2>
-    <nav class="top-links" aria-label="Related doctor previews">
-      <a href="./patient-pov.html">Patient POV</a>
-      <a href="./hospital-pov.html">Hospital POV</a>
-      <a href="./responder-pov.html">Responder POV</a>
-      <a href="../../../index.html">Main landing page</a>
+    <h2 id="doctor-related-title">Related services</h2>
+    <nav class="top-links" aria-label="Related clinical services">
+      <a href="./patient-pov.html">Patient services</a>
+      <a href="./hospital-pov.html">Hospital appointments</a>
+      <a href="./responder-pov.html">Responder services</a>
+      <a href="./blood-pov.html">Blood services</a>
     </nav>
   </section>
 </main>

@@ -126,7 +126,7 @@ test("directory selections retain a matching provider ID", () => {
   const store = createCarePortalStore();
   const request = store.submitRequest({
     type: "refill",
-    item: "Demo Community Pharmacy",
+    item: "Community Pharmacy",
     detail: "Sample refill",
     providerId: "demo-pharmacy-1",
   });
@@ -273,7 +273,7 @@ test("declined and cancelled requests cannot be completed", () => {
 
 test("queue breakdown groups requests by type and provider without exposing hidden data", () => {
   const store = createCarePortalStore();
-  const appointment = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", detail: "Morning", providerId: "demo-hospital-1" });
+  const appointment = store.submitRequest({ type: "appointment", item: "Valley Community Hospital", detail: "Morning", providerId: "demo-hospital-1" });
   const refill = store.submitRequest({ type: "refill", item: "Sample", detail: "Area" });
   store.resolveRequest(appointment.id, "approved");
   store.completeRequest(appointment.id);
@@ -578,7 +578,7 @@ test("provider-linked requests preserve directory identity through review", () =
   const store = createCarePortalStore(() => "2026-12-16T10:00:00.000Z");
   const request = store.submitRequest({
     type: "refill",
-    item: "Demo Community Pharmacy",
+    item: "Community Pharmacy",
     detail: "Fictional refill request",
     providerId: "demo-pharmacy-1"
   });
@@ -624,7 +624,7 @@ test("provider selection reset control is connected to the portal", () => {
 test("fictional medicine context stays attached without approving or changing stock", () => {
   const store = createCarePortalStore();
   const request = store.submitRequest({
-    type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1",
+    type: "refill", item: "Community Pharmacy", providerId: "demo-pharmacy-1",
     medicineId: "demo-medicine-2", detail: "Fictional refill"
   });
   assert.equal(request.medicineName, "Sample Medicine B");
@@ -639,10 +639,10 @@ test("fictional medicine context stays attached without approving or changing st
 
 test("medicine selection requires a matching pharmacy and known catalog item", () => {
   const store = createCarePortalStore();
-  const base = { type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" };
+  const base = { type: "refill", item: "Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" };
   assert.throws(() => store.submitRequest({ ...base, medicineId: "missing" }), /Unknown fictional medicine/);
   assert.throws(() => store.submitRequest({ type: "refill", item: "Manual", detail: "Sample", medicineId: "demo-medicine-1" }), /requires a pharmacy/);
-  assert.throws(() => store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Sample", medicineId: "demo-medicine-1" }), /requires a pharmacy/);
+  assert.throws(() => store.submitRequest({ type: "appointment", item: "Valley Community Hospital", providerId: "demo-hospital-1", detail: "Sample", medicineId: "demo-medicine-1" }), /requires a pharmacy/);
   const request = store.submitRequest({ ...base, medicineId: "demo-medicine-1" });
   assert.equal(request.id, "req-2");
   assert.equal(request.medicineStatus, "available");
@@ -651,7 +651,7 @@ test("medicine selection requires a matching pharmacy and known catalog item", (
 
 test("queue breakdown counts refill catalog snapshots separately from approval", () => {
   const store = createCarePortalStore();
-  const base = { type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" };
+  const base = { type: "refill", item: "Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" };
   const available = store.submitRequest({ ...base, medicineId: "demo-medicine-1" });
   store.submitRequest({ ...base, medicineId: "demo-medicine-2" });
   store.submitRequest(base);
@@ -667,7 +667,7 @@ test("queue breakdown counts refill catalog snapshots separately from approval",
 
 test("catalog snapshot filters combine with provider and status", () => {
   const store = createCarePortalStore();
-  const base = { type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" };
+  const base = { type: "refill", item: "Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" };
   const available = store.submitRequest({ ...base, medicineId: "demo-medicine-1" });
   store.submitRequest({ ...base, medicineId: "demo-medicine-2" });
   store.submitRequest(base);
@@ -697,7 +697,7 @@ test("request next steps reflect lifecycle without changing state", () => {
 
 test("provider queues combine filters and respect doctor consent", () => {
   const store = createCarePortalStore();
-  const base = { type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" };
+  const base = { type: "refill", item: "Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" };
   const first = store.submitRequest(base);
   store.submitRequest(base);
   store.resolveRequest(first.id, "approved");
@@ -718,7 +718,7 @@ test("provider queues combine filters and respect doctor consent", () => {
 test("appointment time edits preserve provider and cannot change reviewed requests", () => {
   const store = createCarePortalStore();
   const request = store.submitRequest({
-    type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning"
+    type: "appointment", item: "Valley Community Hospital", providerId: "demo-hospital-1", detail: "Morning"
   });
   const updated = store.updateAppointmentTime(request.id, "Afternoon");
   assert.equal(updated.detail, "Afternoon");
@@ -733,7 +733,7 @@ test("appointment time edits preserve provider and cannot change reviewed reques
 
 test("appointment queues exclude refills and reject pharmacy providers", () => {
   const store = createCarePortalStore();
-  const appointment = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
+  const appointment = store.submitRequest({ type: "appointment", item: "Valley Community Hospital", providerId: "demo-hospital-1", detail: "Morning" });
   store.submitRequest({ type: "appointment", item: "Manual clinic", detail: "Afternoon" });
   const queue = store.getAppointmentQueue("demo-hospital-1", { status: "pending" });
   assert.deepEqual(queue.requests.map(request => request.id), [appointment.id]);
@@ -746,7 +746,7 @@ test("appointment queues exclude refills and reject pharmacy providers", () => {
 
 test("appointment summary separates providers and lifecycle states", () => {
   const store = createCarePortalStore();
-  const a = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
+  const a = store.submitRequest({ type: "appointment", item: "Valley Community Hospital", providerId: "demo-hospital-1", detail: "Morning" });
   store.submitRequest({ type: "appointment", item: "Manual clinic", detail: "Afternoon" });
   store.resolveRequest(a.id, "approved");
   const summary = store.getPatientView().requestSummary.appointments;
@@ -761,7 +761,7 @@ test("appointment summary separates providers and lifecycle states", () => {
 
 test("appointment queue ignores conflicting type filters and preserves status filters", () => {
   const store = createCarePortalStore();
-  const request = store.submitRequest({ type: "appointment", item: "Demo General Clinician", providerId: "demo-clinician-1", detail: "Morning" });
+  const request = store.submitRequest({ type: "appointment", item: "Central Family Clinic", providerId: "demo-clinician-1", detail: "Morning" });
   store.resolveRequest(request.id, "approved");
   const queue = store.getAppointmentQueue("demo-clinician-1", { type: "refill", status: "approved" });
   assert.equal(queue.counts.total, 1);
@@ -824,8 +824,8 @@ test("refill workload includes the initial sample and tracks review", () => {
 
 test("provider workload reflects open and closed requests", () => {
   const store = createCarePortalStore();
-  const first = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
-  const second = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Afternoon" });
+  const first = store.submitRequest({ type: "appointment", item: "Valley Community Hospital", providerId: "demo-hospital-1", detail: "Morning" });
+  const second = store.submitRequest({ type: "appointment", item: "Valley Community Hospital", providerId: "demo-hospital-1", detail: "Afternoon" });
   store.resolveRequest(first.id, "approved");
   store.cancelRequest(second.id);
   const queue = store.getProviderQueue("demo-hospital-1");
@@ -839,7 +839,7 @@ test("provider workload reflects open and closed requests", () => {
 
 test("provider summaries separate request types", () => {
   const store = createCarePortalStore();
-  store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
+  store.submitRequest({ type: "appointment", item: "Valley Community Hospital", providerId: "demo-hospital-1", detail: "Morning" });
   const summary = store.getPatientView().requestSummary;
   assert.equal(summary.byProviderType.manual.refill.pending, 1);
   assert.equal(summary.byProviderType["demo-hospital-1"].appointment.pending, 1);
@@ -854,7 +854,7 @@ test("provider summaries separate request types", () => {
 
 test("pharmacy refill queue respects provider and consent", () => {
   const store = createCarePortalStore();
-  store.submitRequest({ type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", medicineId: "demo-medicine-1", detail: "Sample refill" });
+  store.submitRequest({ type: "refill", item: "Community Pharmacy", providerId: "demo-pharmacy-1", medicineId: "demo-medicine-1", detail: "Sample refill" });
   assert.equal(store.getRefillQueue("demo-pharmacy-1").counts.pending, 1);
   assert.equal(store.getRefillQueue("manual").counts.pending, 1);
   assert.equal(store.getRefillQueue("demo-pharmacy-1", { medicine: "unavailable" }).counts.total, 0);
@@ -866,7 +866,7 @@ test("pharmacy refill queue respects provider and consent", () => {
 test("pharmacy queue summary follows medicine filters and consent", () => {
   const store = createCarePortalStore();
   for (const medicineId of ["demo-medicine-1", "demo-medicine-2"]) {
-    store.submitRequest({ type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", medicineId, detail: "Sample" });
+    store.submitRequest({ type: "refill", item: "Community Pharmacy", providerId: "demo-pharmacy-1", medicineId, detail: "Sample" });
   }
   const result = store.getPharmacyQueueSummary("demo-pharmacy-1");
   assert.deepEqual(result.summary.availability, { available: 1, unavailable: 1, notSelected: 0 });
@@ -880,7 +880,7 @@ test("pharmacy queue summary follows medicine filters and consent", () => {
 
 test("appointment queue summary follows filters and consent", () => {
   const store = createCarePortalStore();
-  const request = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
+  const request = store.submitRequest({ type: "appointment", item: "Valley Community Hospital", providerId: "demo-hospital-1", detail: "Morning" });
   store.resolveRequest(request.id, "approved");
   const result = store.getAppointmentQueueSummary("demo-hospital-1", { status: "approved" });
   assert.equal(result.summary.counts.approved, 1);
@@ -902,7 +902,7 @@ test("directory medicine search respects the selected availability", () => {
 
 test("request search combines ID, item and existing filters", () => {
   const store = createCarePortalStore();
-  const request = store.submitRequest({ type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", medicineId: "demo-medicine-1", detail: "Private detail" });
+  const request = store.submitRequest({ type: "refill", item: "Community Pharmacy", providerId: "demo-pharmacy-1", medicineId: "demo-medicine-1", detail: "Private detail" });
   const requests = store.getPatientView().requests;
   assert.equal(filterRequests(requests, { search: "  SAMPLE MEDICINE A " }).length, 1);
   assert.equal(filterRequests(requests, { search: request.id, status: "pending" }).length, 1);
@@ -952,12 +952,12 @@ test("invalid consent updates do not partially change access", () => {
 test("directory locations combine with provider and medicine filters", () => {
   const directory = require("../../../healthcare-ecosystem/provider-directory");
   const locations = directory.listProviderLocations();
-  assert.deepEqual(locations, ["Demo Ridge", "Demo Valley"]);
+  assert.deepEqual(locations, ["Central Valley", "North Ridge"]);
   locations.push("Other");
   assert.equal(directory.listProviderLocations().length, 2);
-  assert.equal(directory.listProviders({ location: "Demo Valley" }).length, 2);
-  assert.equal(directory.listProviders({ location: "Demo Ridge", medicineStatus: "available" }).length, 1);
-  assert.equal(directory.listProviders({ location: "Demo Valley", medicineStatus: "available" }).length, 0);
+  assert.equal(directory.listProviders({ location: "Central Valley" }).length, 2);
+  assert.equal(directory.listProviders({ location: "North Ridge", medicineStatus: "available" }).length, 1);
+  assert.equal(directory.listProviders({ location: "Central Valley", medicineStatus: "available" }).length, 0);
   for (const filters of [null, [], false, "all"]) {
     assert.throws(() => directory.listProviders(filters), /Invalid provider filters/);
   }
@@ -965,12 +965,12 @@ test("directory locations combine with provider and medicine filters", () => {
 
 test("directory summaries reflect the filtered results", () => {
   const directory = require("../../../healthcare-ecosystem/provider-directory");
-  const summary = directory.getDirectorySummary({ location: "Demo Ridge", medicineStatus: "available" });
+  const summary = directory.getDirectorySummary({ location: "North Ridge", medicineStatus: "available" });
   assert.equal(summary.total, 1);
   assert.deepEqual(summary.byType, { hospital: 0, clinician: 0, pharmacy: 1 });
-  assert.equal(summary.byLocation["Demo Ridge"], 1);
+  assert.equal(summary.byLocation["North Ridge"], 1);
   summary.byType.pharmacy = 99;
-  assert.equal(directory.getDirectorySummary({ location: "Demo Ridge" }).byType.pharmacy, 1);
+  assert.equal(directory.getDirectorySummary({ location: "North Ridge" }).byType.pharmacy, 1);
   assert.equal(directory.getDirectorySummary({ query: "no match" }).total, 0);
 });
 
@@ -1006,8 +1006,8 @@ test("simulated triage and clearing share their audit timestamps", () => {
 
 test("appointment provider summaries include independent status counts", () => {
   const store = createCarePortalStore();
-  const a = store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
-  store.submitRequest({ type: "appointment", item: "Demo General Clinician", providerId: "demo-clinician-1", detail: "Afternoon" });
+  const a = store.submitRequest({ type: "appointment", item: "Valley Community Hospital", providerId: "demo-hospital-1", detail: "Morning" });
+  store.submitRequest({ type: "appointment", item: "Central Family Clinic", providerId: "demo-clinician-1", detail: "Afternoon" });
   store.resolveRequest(a.id, "approved");
   const summary = store.getPatientView().requestSummary.appointments;
   assert.equal(summary.counts.total, 2);
@@ -1031,8 +1031,8 @@ test("invalid queue filters do not record a patient view", () => {
 
 test("queue filters cannot override the selected provider or request type", () => {
   const store = createCarePortalStore();
-  store.submitRequest({ type: "appointment", item: "Demo Valley Hospital", providerId: "demo-hospital-1", detail: "Morning" });
-  store.submitRequest({ type: "refill", item: "Demo Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" });
+  store.submitRequest({ type: "appointment", item: "Valley Community Hospital", providerId: "demo-hospital-1", detail: "Morning" });
+  store.submitRequest({ type: "refill", item: "Community Pharmacy", providerId: "demo-pharmacy-1", detail: "Sample" });
   assert.throws(() => store.getAppointmentQueue("demo-hospital-1", { provider: "demo-pharmacy-1", type: "refill" }), /Conflicting provider filter/);
   const queue = store.getAppointmentQueue("demo-hospital-1");
   assert.equal(queue.counts.total, 1);

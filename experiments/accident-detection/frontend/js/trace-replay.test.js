@@ -97,13 +97,13 @@ function createReplay(fetchImpl = async () => ({
   return { elements, pendingFrames };
 }
 
-test("replay page uses external local scripts and labels the synthetic-only limits", () => {
+test("replay page explains generated data and its operating limits", () => {
   assert.match(pageMarkup, /src="\.\.\/backend\/sequence-scenarios\.js"/);
   assert.match(pageMarkup, /src="js\/trace-replay\.js"/);
   assert.doesNotMatch(pageMarkup, /<script>\s*[\s\S]*?<\/script>/);
-  assert.match(pageMarkup, /does not access device sensors or contact anyone/);
-  assert.match(pageMarkup, /pattern labels are for trace inspection only/);
-  assert.match(pageMarkup, /no LOW, REVIEW, HIGH, or CRITICAL decision is calculated/);
+  assert.match(pageMarkup, /does not access device sensors/);
+  assert.match(pageMarkup, /inspect the data format and generated sensor patterns/);
+  assert.match(pageMarkup, /does not calculate a LOW, REVIEW, HIGH or CRITICAL severity decision/);
 });
 
 test("replay renders the generated trace and updates plots when scrubbing", () => {
@@ -111,7 +111,7 @@ test("replay renders the generated trace and updates plots when scrubbing", () =
   const { elements } = replay;
 
   assert.equal(elements.traceScenario.children.length, 6);
-  assert.equal(elements.traceLabel.textContent, "Synthetic label: negative · normal motion · seed 104729");
+  assert.equal(elements.traceLabel.textContent, "Scenario: negative. Category: normal motion. Reference 104729.");
   assert.equal(elements.sampleTime.textContent, "0.00 s (sample 1/100)");
   assert.match(elements.traceEventMarkers.textContent, /Peak impact marker:/);
   assert.equal(elements.accelerationChart.children.some(({ attributes }) =>
@@ -124,9 +124,9 @@ test("replay renders the generated trace and updates plots when scrubbing", () =
   elements.tracePosition.value = "50";
   elements.tracePosition.oninput();
 
-  assert.match(elements.traceLabel.textContent, /challenge · staged impact profile/);
+  assert.match(elements.traceLabel.textContent, /challenge. Category: staged impact profile./);
   assert.equal(elements.sampleTime.textContent, "5.00 s (sample 51/100)");
-  assert.equal(elements.traceStatus.textContent, "Paused at selected sample — descriptive trace only.");
+  assert.equal(elements.traceStatus.textContent, "Paused at the selected reading. Trace display only.");
   assert.equal(elements.orientationChart.children.some(({ attributes }) =>
     attributes.class === "trace-series trace-series-roll",
   ), true);
@@ -148,7 +148,7 @@ test("replay playback starts without running analysis and can be paused", () => 
   elements.playTraceBtn.onclick();
   assert.equal(elements.playTraceBtn.disabled, true);
   assert.equal(elements.pauseTraceBtn.disabled, false);
-  assert.match(elements.traceStatus.textContent, /no event classification is running/);
+  assert.match(elements.traceStatus.textContent, /No event classification is running/);
   assert.equal(pendingFrames.size, 1);
 
   elements.pauseTraceBtn.onclick();
@@ -187,7 +187,7 @@ test("replay explicitly posts the selected simulated trace and shows pattern-onl
   assert.equal(submitted.is_simulated, true);
   assert.equal(submitted.scenario_id, "stagedImpact");
   assert.match(replay.elements.sequenceAnalysisStatus.textContent, /staged_impact_like_pattern/);
-  assert.match(replay.elements.sequenceAnalysisStatus.textContent, /no dispatch/);
+  assert.match(replay.elements.sequenceAnalysisStatus.textContent, /No dispatch/);
   assert.match(replay.elements.sequenceAnalysisFeatures.textContent, /speedDropKph/);
   assert.equal(replay.elements.analyzeTraceBtn.disabled, false);
 });
@@ -200,7 +200,7 @@ test("replay queues unavailable local sequence analysis without claiming a resul
   await replay.elements.analyzeTraceBtn.onclick();
 
   assert.match(replay.elements.sequenceAnalysisStatus.textContent, /analysis unavailable/);
-  assert.match(replay.elements.sequenceAnalysisFeatures.textContent, /retried when connectivity returns/);
+  assert.match(replay.elements.sequenceAnalysisFeatures.textContent, /tried again when connectivity returns/);
   assert.match(replay.elements.sequenceAnalysisFeatures.textContent, /not saved across page reloads/);
   assert.equal(replay.elements.analyzeTraceBtn.disabled, false);
 });

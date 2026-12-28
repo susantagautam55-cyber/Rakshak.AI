@@ -1,7 +1,13 @@
+(function exposeNotificationQueue(root, factory) {
+  const tracking = typeof module === "object" && module.exports
+    ? require("./notification-tracking") : root.RakshakNotificationTracking;
+  const api = factory(tracking);
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.RakshakNotificationQueue = api;
+}(typeof globalThis === "object" ? globalThis : this, tracking => {
 "use strict";
 
-const { registerPlan, applyReceipt, retryNotification, cancelNotification } = typeof module === "object" && module.exports
-  ? require("./notification-tracking") : globalThis.RakshakNotificationTracking;
+const { registerPlan, applyReceipt, retryNotification, cancelNotification } = tracking;
 
 function queueNotification(records, plan) {
   return registerPlan(records, plan);
@@ -37,6 +43,5 @@ function getDeliverySummary(records) {
   return summary;
 }
 
-const api = { cancelQueuedNotification, queueNotification, recordProviderReceipt, queueRetry, getPendingNotifications, getDeliverySummary };
-if (typeof module === "object" && module.exports) module.exports = api;
-else globalThis.RakshakNotificationQueue = api;
+return { cancelQueuedNotification, queueNotification, recordProviderReceipt, queueRetry, getPendingNotifications, getDeliverySummary };
+}));

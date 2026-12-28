@@ -3,9 +3,9 @@
 const PROVIDER_TYPES = Object.freeze(["hospital", "clinician", "pharmacy"]);
 
 const providers = [
-  { id: "demo-hospital-1", isSimulated: true, type: "hospital", name: "Demo Valley Hospital", location: "Demo Valley", services: ["outpatient", "general care"] },
-  { id: "demo-clinician-1", isSimulated: true, type: "clinician", name: "Demo General Clinician", location: "Demo Valley", services: ["general care"] },
-  { id: "demo-pharmacy-1", isSimulated: true, type: "pharmacy", name: "Demo Community Pharmacy", location: "Demo Ridge", services: ["medicine information"] }
+  { id: "demo-hospital-1", isSimulated: true, type: "hospital", name: "Valley Community Hospital", location: "Central Valley", services: ["outpatient", "general care"] },
+  { id: "demo-clinician-1", isSimulated: true, type: "clinician", name: "Central Family Clinic", location: "Central Valley", services: ["general care"] },
+  { id: "demo-pharmacy-1", isSimulated: true, type: "pharmacy", name: "Community Pharmacy", location: "North Ridge", services: ["medicine information"] }
 ];
 
 function listProviderLocations() {

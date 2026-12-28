@@ -1,7 +1,13 @@
+(function exposeNotificationTracking(root, factory) {
+  const messages = typeof module === "object" && module.exports
+    ? require("./message-contract") : root.RakshakMessageContract;
+  const api = factory(messages);
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.RakshakNotificationTracking = api;
+}(typeof globalThis === "object" ? globalThis : this, messages => {
 "use strict";
 
-const { updateDelivery, retryDelivery, getMessagePolicy } = typeof module === "object" && module.exports
-  ? require("./message-contract") : globalThis.RakshakMessageContract;
+const { updateDelivery, retryDelivery, getMessagePolicy } = messages;
 
 function registerPlan(records, plan) {
   if (!Array.isArray(records) || !plan || plan.isSimulated !== true || typeof plan.idempotencyKey !== "string" || !plan.idempotencyKey) throw new TypeError("Simulated plan required");
@@ -58,6 +64,5 @@ function cancelNotification(records, key) {
   return records.map((item, i) => i === index ? { ...item, deliveryState: "cancelled" } : item);
 }
 
-const api = { cancelNotification, registerPlan, applyReceipt, retryNotification };
-if (typeof module === "object" && module.exports) module.exports = api;
-else globalThis.RakshakNotificationTracking = api;
+return { cancelNotification, registerPlan, applyReceipt, retryNotification };
+}));

@@ -13,7 +13,8 @@ const scripts = [
   ["notification-plan.js", path.join(root, "notification-plan.js")],
   ["notification-tracking.js", path.join(root, "notification-tracking.js")],
   ["notification-queue.js", path.join(root, "notification-queue.js")],
-  ["staff-roster.js", path.join(root, "staff-roster.js")]
+  ["staff-roster.js", path.join(root, "staff-roster.js")],
+  ["blood-coordination-session.js", path.join(root, "blood-coordination-session.js")]
 ];
 
 class FakeElement {
@@ -81,6 +82,70 @@ test("blood coordination scripts expose isolated browser globals", () => {
   assert.ok(context.RakshakNotificationTracking);
   assert.ok(context.RakshakNotificationQueue);
   assert.ok(context.RakshakStaffRoster);
+});
+
+test("patient portal intake appears in the coordinator queue and receives status updates", () => {
+  const values = new Map();
+  const storage = {
+    getItem: key => values.get(key) || null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)
+  };
+  const result = require("./blood-coordination-session").submitPatientRequest({
+    storage,
+    bloodApi: require("./blood-request-preview"),
+    staffApi: require("./staff-roster"),
+    planner: require("./notification-plan"),
+    queue: require("./notification-queue"),
+    now: "2026-12-28T20:30:00+05:45",
+    location: "Kushma District Hospital",
+    slipAvailable: true,
+    sampleOnly: true
+  });
+  const { elements } = loadBloodPreview(storage);
+
+  assert.equal(result.request.id, "BLD-0001");
+  assert.equal(elements.get("requestPicker").value, "BLD-0001");
+  assert.match(elements.get("overview").textContent, /Request status: submitted/);
+  assert.match(elements.get("queueStatus").textContent, /1 queued/);
+
+  elements.get("role").value = "primary";
+  elements.get("role").listeners.change();
+  elements.get("deliver").listeners.click();
+  elements.get("ack").listeners.click();
+
+  const saved = require("./blood-coordination-session").readSession(
+    storage,
+    require("./blood-request-preview")
+  );
+  assert.equal(saved.session.requests[0].status, "acknowledged");
+  assert.equal(saved.session.requests[0].ownerId, "STAFF-PRIMARY");
+  assert.equal(saved.session.requests[0].intake.location, "Kushma District Hospital");
+});
+
+test("care portal presents the patient intake form and loads its dependencies first", () => {
+  const frontend = path.resolve(root, "../accident-detection/frontend");
+  const html = fs.readFileSync(path.join(frontend, "care-portal.html"), "utf8");
+  for (const required of [
+    "blood-request-intake-form",
+    "blood-request-location",
+    "blood-request-slip",
+    "blood-request-sample-only",
+    "blood-request-intake-list"
+  ]) assert.match(html, new RegExp(required));
+  const expected = [
+    "message-contract.js",
+    "notification-plan.js",
+    "notification-queue.js",
+    "blood-request-preview.js",
+    "staff-roster.js",
+    "blood-coordination-session.js",
+    "./js/care-portal.js",
+    "./js/blood-request-intake.js"
+  ];
+  const positions = expected.map(script => html.indexOf(script));
+  assert.ok(positions.every(position => position >= 0));
+  assert.deepEqual(positions, positions.slice().sort((a, b) => a - b));
 });
 
 test("blood request can be delivered, acknowledged, prepared and closed", () => {

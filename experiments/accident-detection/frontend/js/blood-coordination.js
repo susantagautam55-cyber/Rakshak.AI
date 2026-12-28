@@ -19,7 +19,13 @@ const sessionKey = sessionApi.SESSION_KEY;
 let sessionStorageAvailable = false;
 
 function restoreSession() {
-  const loaded = sessionApi.readSession(root.sessionStorage, api);
+  let storage;
+  try {
+    storage = root.sessionStorage;
+  } catch {
+    return;
+  }
+  const loaded = sessionApi.readSession(storage, api);
   if (!loaded.available) return;
   sessionStorageAvailable = true;
   if (!loaded.valid) {
@@ -44,7 +50,14 @@ function restoreSession() {
 
 function persistSession() {
   if (!sessionStorageAvailable) return;
-  sessionStorageAvailable = sessionApi.writeSession(root.sessionStorage, {
+  let storage;
+  try {
+    storage = root.sessionStorage;
+  } catch {
+    sessionStorageAvailable = false;
+    return;
+  }
+  sessionStorageAvailable = sessionApi.writeSession(storage, {
     version: 1, requests, notifications, sequence, receiptSequence, clock,
     selectedId: request ? request.id : null,
     primaryDuty: element("primaryDuty").checked,

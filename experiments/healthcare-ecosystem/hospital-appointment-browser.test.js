@@ -18,6 +18,90 @@ const scripts = [
   "hospital-appointment-workflow.js"
 ];
 
+
+class FakeElement {
+  constructor(tagName = "div") {
+    this.tagName = tagName;
+    this.className = "";
+    this.textContent = "";
+    this.value = "";
+    this.name = "";
+    this.checked = false;
+    this.childNodes = [];
+    this.listeners = {};
+    this.attributes = {};
+    this.hidden = false;
+    this.type = "";
+  }
+
+  append(...nodes) {
+    this.childNodes.push(...nodes);
+  }
+
+  replaceChildren(...nodes) {
+    this.childNodes = [...nodes];
+  }
+
+  addEventListener(name, callback) {
+    this.listeners[name] = callback;
+  }
+
+  setAttribute(name, value) {
+    this.attributes[name] = String(value);
+  }
+
+  focus() {}
+}
+
+function createFakeDocument() {
+  const ids = [
+    "patient-request-form",
+    "patient-reference",
+    "appointment-service",
+    "appointment-slot",
+    "hospital-action-status",
+    "appointment-list",
+    "slot-table-body",
+    "notification-plan-list",
+    "hospital-action-list",
+    "confirm-selected-appointments",
+    "hospital-count-pending",
+    "hospital-count-confirmed",
+    "hospital-count-completed",
+    "hospital-count-cancelled",
+    "hospital-count-queued"
+  ];
+  const elements = new Map(ids.map(id => [id, new FakeElement()]));
+  function descendants(node) {
+    return node.childNodes.flatMap(child => [child, ...descendants(child)]);
+  }
+  return {
+    elements,
+    document: {
+      getElementById(id) {
+        return elements.get(id) || null;
+      },
+      createElement(tagName) {
+        return new FakeElement(tagName);
+      },
+      querySelectorAll(selector) {
+        if (selector !== 'input[name="selected-appointment"]:checked') return [];
+        return [...elements.values()]
+          .flatMap(node => [node, ...descendants(node)])
+          .filter(node => node.tagName === "input" && node.name === "selected-appointment" && node.checked);
+      }
+    }
+  };
+}
+
+function findNodes(root, predicate) {
+  return [root, ...root.childNodes.flatMap(child => findNodes(child, predicate))].filter(predicate);
+}
+
+function textOf(node) {
+  return [node.textContent, ...node.childNodes.map(textOf)].filter(Boolean).join(" ");
+}
+
 function loadBrowserModules() {
   const context = vm.createContext({});
   context.globalThis = context;
@@ -116,4 +200,58 @@ test("hospital POV page loads shared service modules before its UI", () => {
   assert.deepEqual(positions, positions.slice().sort((a, b) => a - b));
   assert.match(html, /id="patient-request-form"/);
   assert.match(html, /id="confirm-selected-appointments"/);
+});
+
+test("hospital POV page runs request, confirmation and cancellation interactions", () => {
+  const context = loadBrowserModules();
+  const fake = createFakeDocument();
+  context.document = fake.document;
+  const uiPath = path.resolve(root, "../accident-detection/frontend/js/hospital-pov.js");
+  vm.runInContext(fs.readFileSync(uiPath, "utf8"), context, { filename: "hospital-pov.js" });
+
+  const elements = fake.elements;
+  assert.equal(elements.get("hospital-count-pending").textContent, "2");
+  assert.equal(elements.get("hospital-count-confirmed").textContent, "1");
+
+  elements.get("patient-reference").value = "demo-patient-004";
+  elements.get("appointment-service").value = "outpatient";
+  elements.get("appointment-slot").value = "demo-slot-2026-12-29T10:00+05:45";
+  elements.get("patient-request-form").listeners.submit({ preventDefault() {} });
+  assert.match(elements.get("hospital-action-status").textContent, /Request accepted/);
+  assert.equal(elements.get("hospital-count-pending").textContent, "3");
+  assert.equal(elements.get("hospital-count-queued").textContent, "1");
+
+  const appointmentList = elements.get("appointment-list");
+  const selectedIds = new Set(["demo-visit-001", "demo-visit-004"]);
+  findNodes(appointmentList, node => node.tagName === "input" && node.name === "selected-appointment")
+    .forEach(node => { node.checked = selectedIds.has(node.value); });
+  elements.get("confirm-selected-appointments").listeners.click();
+  assert.match(elements.get("hospital-action-status").textContent, /Selected appointments confirmed/);
+  assert.equal(elements.get("hospital-count-confirmed").textContent, "3");
+  assert.equal(elements.get("hospital-count-pending").textContent, "1");
+
+  const patientCancelCard = findNodes(appointmentList, node =>
+    node.className === "appointment-card" && textOf(node).includes("demo-visit-001")
+  )[0];
+  const patientCancelButton = findNodes(patientCancelCard, node =>
+    node.tagName === "button" && node.textContent === "Patient cancel (simulation)"
+  )[0];
+  patientCancelButton.listeners.click();
+  assert.match(elements.get("hospital-action-status").textContent, /Patient cancellation recorded/);
+  assert.equal(elements.get("hospital-count-cancelled").textContent, "1");
+  assert.ok(Number(elements.get("hospital-count-queued").textContent) >= 4);
+});
+
+test("hospital POV rejects non-synthetic patient references", () => {
+  const context = loadBrowserModules();
+  const fake = createFakeDocument();
+  context.document = fake.document;
+  const uiPath = path.resolve(root, "../accident-detection/frontend/js/hospital-pov.js");
+  vm.runInContext(fs.readFileSync(uiPath, "utf8"), context, { filename: "hospital-pov.js" });
+  fake.elements.get("patient-reference").value = "real-phone-number";
+  fake.elements.get("appointment-service").value = "outpatient";
+  fake.elements.get("appointment-slot").value = "demo-slot-2026-12-29T10:00+05:45";
+  fake.elements.get("patient-request-form").listeners.submit({ preventDefault() {} });
+  assert.match(fake.elements.get("hospital-action-status").textContent, /fictional reference/);
+  assert.equal(fake.elements.get("hospital-count-pending").textContent, "2");
 });

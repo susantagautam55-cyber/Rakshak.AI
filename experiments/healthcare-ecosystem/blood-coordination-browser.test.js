@@ -199,6 +199,38 @@ test("patient portal hides withdrawal after coordinator acknowledgment and expla
   assert.equal(row.childNodes.some(node => node.textContent === "Cancel request"), false);
 });
 
+test("patient portal removes withdrawal after an alert is sent", () => {
+  const values = new Map();
+  const storage = {
+    getItem: key => values.get(key) || null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)
+  };
+  const session = require("./blood-coordination-session");
+  const blood = require("./blood-request-preview");
+  const created = session.submitPatientRequest({
+    storage,
+    bloodApi: blood,
+    staffApi: require("./staff-roster"),
+    planner: require("./notification-plan"),
+    queue: require("./notification-queue"),
+    now: "2026-12-28T20:30:00+05:45",
+    location: "Kushma District Hospital",
+    slipAvailable: true,
+    sampleOnly: true
+  });
+  const saved = session.readSession(storage, blood).session;
+  const sent = blood.recordBloodDelivery(created.request, session.STAFF_IDS.primary, "sent");
+  saved.requests = blood.upsertBloodRequest(saved.requests, sent);
+  session.writeSession(storage, saved);
+
+  const { elements } = loadPatientIntake(storage);
+  const row = elements.get("blood-request-intake-list").childNodes[0];
+  assert.equal(row.childNodes.some(node => node.textContent === "Cancel request"), false);
+  assert.match(row.childNodes[3].textContent, /alert has been sent/);
+  assert.match(row.childNodes[5].textContent, /contact the organisation directly/);
+});
+
 test("patient portal intake appears in the coordinator queue and receives status updates", () => {
   const values = new Map();
   const storage = {

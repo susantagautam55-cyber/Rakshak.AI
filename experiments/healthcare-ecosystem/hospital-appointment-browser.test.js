@@ -213,16 +213,16 @@ test("hospital POV page runs request, confirmation and cancellation interactions
   assert.equal(elements.get("hospital-count-pending").textContent, "2");
   assert.equal(elements.get("hospital-count-confirmed").textContent, "1");
 
-  elements.get("patient-reference").value = "demo-patient-004";
+  elements.get("patient-reference").value = "PAT-004";
   elements.get("appointment-service").value = "outpatient";
-  elements.get("appointment-slot").value = "demo-slot-2026-12-29T10:00+05:45";
+  elements.get("appointment-slot").value = "slot-2026-12-29T10:00+05:45";
   elements.get("patient-request-form").listeners.submit({ preventDefault() {} });
   assert.match(elements.get("hospital-action-status").textContent, /Request accepted/);
   assert.equal(elements.get("hospital-count-pending").textContent, "3");
   assert.equal(elements.get("hospital-count-queued").textContent, "1");
 
   const appointmentList = elements.get("appointment-list");
-  const selectedIds = new Set(["demo-visit-001", "demo-visit-004"]);
+  const selectedIds = new Set(["APT-001", "APT-004"]);
   findNodes(appointmentList, node => node.tagName === "input" && node.name === "selected-appointment")
     .forEach(node => { node.checked = selectedIds.has(node.value); });
   elements.get("confirm-selected-appointments").listeners.click();
@@ -231,18 +231,18 @@ test("hospital POV page runs request, confirmation and cancellation interactions
   assert.equal(elements.get("hospital-count-pending").textContent, "1");
 
   const patientCancelCard = findNodes(appointmentList, node =>
-    node.className === "appointment-card" && textOf(node).includes("demo-visit-001")
+    node.className === "appointment-card" && textOf(node).includes("APT-001")
   )[0];
   const patientCancelButton = findNodes(patientCancelCard, node =>
-    node.tagName === "button" && node.textContent === "Patient cancel (simulation)"
+    node.tagName === "button" && node.textContent === "Cancel appointment"
   )[0];
   patientCancelButton.listeners.click();
-  assert.match(elements.get("hospital-action-status").textContent, /Patient cancellation recorded/);
+  assert.match(elements.get("hospital-action-status").textContent, /The appointment has been cancelled/);
   assert.equal(elements.get("hospital-count-cancelled").textContent, "1");
   assert.ok(Number(elements.get("hospital-count-queued").textContent) >= 4);
 });
 
-test("hospital POV rejects non-synthetic patient references", () => {
+test("hospital workspace rejects personal contact details", () => {
   const context = loadBrowserModules();
   const fake = createFakeDocument();
   context.document = fake.document;
@@ -250,8 +250,8 @@ test("hospital POV rejects non-synthetic patient references", () => {
   vm.runInContext(fs.readFileSync(uiPath, "utf8"), context, { filename: "hospital-pov.js" });
   fake.elements.get("patient-reference").value = "real-phone-number";
   fake.elements.get("appointment-service").value = "outpatient";
-  fake.elements.get("appointment-slot").value = "demo-slot-2026-12-29T10:00+05:45";
+  fake.elements.get("appointment-slot").value = "slot-2026-12-29T10:00+05:45";
   fake.elements.get("patient-request-form").listeners.submit({ preventDefault() {} });
-  assert.match(fake.elements.get("hospital-action-status").textContent, /fictional reference/);
+  assert.match(fake.elements.get("hospital-action-status").textContent, /patient reference/);
   assert.equal(fake.elements.get("hospital-count-pending").textContent, "2");
 });

@@ -59,6 +59,7 @@ function loadPatientIntake(storage) {
     "blood-request-intake-status",
     "blood-request-intake-list",
     "blood-request-intake-summary",
+    "blood-request-refresh",
     "blood-request-location",
     "blood-request-slip",
     "blood-request-sample-only"
@@ -175,6 +176,10 @@ test("patient portal hides withdrawal after coordinator acknowledgment and expla
     slipAvailable: true,
     sampleOnly: true
   });
+  const { elements } = loadPatientIntake(storage);
+  const initialRow = elements.get("blood-request-intake-list").childNodes[0];
+  assert.match(initialRow.childNodes[0].textContent, /Awaiting coordinator response/);
+
   const roster = staff.createStaffRoster("blood-services", [
     { id: session.STAFF_IDS.primary, role: "coordinator", availability: "on_duty" },
     { id: session.STAFF_IDS.backup, role: "coordinator", availability: "on_duty" }
@@ -186,7 +191,7 @@ test("patient portal hides withdrawal after coordinator acknowledgment and expla
   stored.requests = blood.upsertBloodRequest(stored.requests, request);
   session.writeSession(storage, stored);
 
-  const { elements } = loadPatientIntake(storage);
+  elements.get("blood-request-refresh").listeners.click();
   const row = elements.get("blood-request-intake-list").childNodes[0];
   assert.match(row.childNodes[0].textContent, /Coordinator acknowledged/);
   assert.match(row.childNodes[3].textContent, /does not confirm blood availability/);

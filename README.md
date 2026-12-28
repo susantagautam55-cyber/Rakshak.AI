@@ -1,5 +1,7 @@
 # Rakshak
 
+See the [architecture decision register](ARCHITECTURE_DECISIONS.md) for proposed choices, owners and evidence required before acceptance.
+
 [![Backend workflow](https://github.com/susantagautam55-cyber/Rakshak.AI/actions/workflows/backend-tests.yml/badge.svg?branch=main)](https://github.com/susantagautam55-cyber/Rakshak.AI/actions/workflows/backend-tests.yml)
 
 Rakshak is a student research project with separate synthetic experiments for vehicle-impact review and Emergency Core, alongside healthcare workflow previews. These are not yet one integrated service. The repository does not currently provide a canonical healthcare login, backend API or database. It has no live sensor input, real patient records, provider integrations or emergency dispatch.

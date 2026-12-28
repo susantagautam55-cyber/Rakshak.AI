@@ -83,6 +83,7 @@ test("intake refuses requests when two coordinators are not marked on duty", () 
 test("intake does not claim success when tab storage is unavailable or invalid", () => {
   const unavailable = { getItem() { throw new Error("blocked"); } };
   assert.throws(() => submit(unavailable), /cannot retain the request/);
+  assert.throws(() => submit(null), /cannot retain the request/);
 
   const invalid = createStorage();
   invalid.setItem(sessionApi.SESSION_KEY, "{invalid");
@@ -106,6 +107,16 @@ test("patient can withdraw an unacknowledged request and cancel its queued notic
   assert.match(result.request.history.at(-1), /withdrew the request/);
   assert.equal(loaded.session.requests[0].status, "cancelled");
   assert.equal(loaded.session.notifications[0].deliveryState, "cancelled");
+});
+
+test("patient cancellation reports unavailable browser storage", () => {
+  assert.throws(() => sessionApi.cancelPatientRequest({
+    storage: null,
+    bloodApi,
+    queue,
+    requestId: "BLD-0001",
+    now: "2026-12-28T20:32:00+05:45"
+  }), /cannot access the saved request/);
 });
 
 test("patient cannot cancel a request after coordinator acknowledgment", () => {

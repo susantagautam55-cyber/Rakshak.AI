@@ -150,6 +150,48 @@ function cancelAppointmentRequest({ hospitalId, requestId, requests, createdAt, 
   };
 }
 
+function cancelAppointmentByPatient({
+  hospitalId, requestId, patientRecipientId, coordinatorRecipientId,
+  requests, createdAt, channels, consentByRecipient
+}) {
+  requireText(hospitalId, "Hospital ID");
+  requireText(requestId, "Visit ID");
+  requireText(patientRecipientId, "Synthetic patient recipient ID");
+  requireText(coordinatorRecipientId, "Synthetic coordinator recipient ID");
+  if (!Array.isArray(requests)) throw new TypeError("Requests required");
+  const matches = requests.filter(request => request && request.hospitalId === hospitalId && request.id === requestId);
+  if (matches.length !== 1) throw new Error("Visit not found or ID is ambiguous");
+  const original = matches[0];
+  if (original.recipientId !== patientRecipientId) throw new Error("Patient does not own this appointment");
+  const updated = updateVisitRequest(original, "cancelled");
+  const message = createMessage({
+    id: "appointment-" + hospitalId + "-" + requestId + "-patient-cancelled",
+    type: "appointment.cancelled_by_patient",
+    recipientId: coordinatorRecipientId,
+    createdAt
+  });
+  const notification = {
+    message,
+    plans: selectNotificationPlans(
+      message,
+      channels,
+      getRecipientConsent(consentByRecipient, coordinatorRecipientId)
+    )
+  };
+  return {
+    requests: requests.map(request => request === original ? updated : { ...request }),
+    notification,
+    action: {
+      type: "appointment.patient_cancelled",
+      actorRole: "patient",
+      visitId: requestId,
+      createdAt,
+      isSimulated: true
+    },
+    isSimulated: true
+  };
+}
+
 function enqueueAppointmentNotifications(records, notifications) {
   if (!Array.isArray(records) || !Array.isArray(notifications)) {
     throw new TypeError("Notification records and updates required");
@@ -200,6 +242,7 @@ module.exports = {
   planAppointmentRequestAlert,
   confirmAppointmentBatch,
   cancelAppointmentRequest,
+  cancelAppointmentByPatient,
   enqueueAppointmentNotifications,
   getHospitalCoordinatorSummary
 };

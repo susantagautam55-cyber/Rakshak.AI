@@ -1,3 +1,8 @@
+(function exposeStaffRoster(root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.RakshakStaffRoster = api;
+}(typeof globalThis === "object" ? globalThis : this, () => {
 "use strict";
 
 const STAFF_ROLES = Object.freeze(["coordinator", "supervisor"]);
@@ -63,6 +68,5 @@ function selectWorkloadCoordinators(roster, requests) {
   return { coordinatorId: available[0].id, backupId: available[1].id };
 }
 
-const api = { selectWorkloadCoordinators, summarizeStaffWorkload, rankDutyCoordinators, STAFF_ROLES, createStaffRoster, setStaffAvailability, listDutyCoordinators };
-if (typeof module === "object" && module.exports) module.exports = api;
-else globalThis.RakshakStaffRoster = api;
+return { selectWorkloadCoordinators, summarizeStaffWorkload, rankDutyCoordinators, STAFF_ROLES, createStaffRoster, setStaffAvailability, listDutyCoordinators };
+}));

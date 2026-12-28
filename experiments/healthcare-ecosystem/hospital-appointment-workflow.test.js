@@ -12,7 +12,7 @@ const {
 } = require("./hospital-appointment-workflow");
 
 const hospitalId = "demo-hospital-1";
-const slot = { hospitalId, service: "outpatient", slot: "demo-morning", capacity: 2 };
+const slot = { hospitalId, service: "outpatient", slot: "demo-2026-01-01T09:00Z", capacity: 2 };
 const at = "2026-01-01T09:00:00.000Z";
 const consent = {
   "demo-patient-a": { in_app: true, push: true },

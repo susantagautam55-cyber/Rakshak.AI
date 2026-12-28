@@ -92,10 +92,11 @@ function cancelPatientRequest(options) {
   }
   const now = options.now;
   if (typeof now !== "string" || !Number.isFinite(Date.parse(now))) throw new TypeError("Valid cancellation time required");
+  const cancellationTime = new Date(Math.max(session.clock, Date.parse(now))).toISOString();
   const cancelledRequest = bloodApi.cancelBloodRequest(request);
   const cancelled = {
     ...cancelledRequest,
-    cancelledAt: now,
+    cancelledAt: cancellationTime,
     history: [...cancelledRequest.history, "Patient withdrew the request from the portal."]
   };
   let notifications = session.notifications;
@@ -111,7 +112,7 @@ function cancelPatientRequest(options) {
     ...session,
     requests: bloodApi.upsertBloodRequest(session.requests, cancelled),
     notifications,
-    clock: Math.max(session.clock, Date.parse(now)),
+    clock: Date.parse(cancellationTime),
     selectedId: cancelled.id
   };
   if (!writeSession(storage, nextSession)) throw new Error("The cancellation could not be saved in this browser tab.");
@@ -144,12 +145,13 @@ function submitPatientRequest(options) {
     const match = /^BLD-(\d+)$/.exec(request.id);
     return match ? Math.max(highest, Number(match[1])) : highest;
   }, session.sequence);
+  const requestTime = new Date(Math.max(session.clock, time)).toISOString();
   const id = "BLD-" + String(existingSequence + 1).padStart(4, "0");
   const baseRequest = bloodApi.createBloodRequest({
     id,
     coordinatorId: assignment.coordinatorId,
     backupId: assignment.backupId,
-    createdAt: now
+    createdAt: requestTime
   });
   const request = {
     ...baseRequest,
@@ -157,7 +159,7 @@ function submitPatientRequest(options) {
       source: "patient_portal",
       location,
       slipStatus: "available_for_in_person_review",
-      submittedAt: now
+      submittedAt: requestTime
     },
     history: [...baseRequest.history,
       "Patient portal intake recorded. Location: " + location +
@@ -170,7 +172,7 @@ function submitPatientRequest(options) {
     requests: bloodApi.upsertBloodRequest(session.requests, request),
     notifications: notificationResult.records,
     sequence: existingSequence + 1,
-    clock: Math.max(session.clock, time),
+    clock: Date.parse(requestTime),
     selectedId: id
   };
   if (!writeSession(storage, nextSession)) throw new Error("The request could not be saved in this browser tab. Please try again.");

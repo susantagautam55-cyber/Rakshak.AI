@@ -42,12 +42,15 @@ The following describes the repository at the time this proposal was prepared. I
 
 The existing unit and CI tests are useful evidence that specific synthetic code paths behave as expected. They do not prove that identity, privacy, concurrency, integration, failure recovery or real-world safety requirements have been met.
 
-### Existing documents that need alignment after this proposal is accepted
+### Repository alignment
 
-- ROADMAP.md currently says accounts and a healthcare database should not be the next milestone. This proposal recommends the opposite for synthetic foundation work. That roadmap statement must be deliberately reviewed and either replaced or retained before implementation begins.
-- experiments/healthcare-ecosystem/DATABASE_MAPPING.md describes a shared PostgreSQL database with domain schemas. This remains a useful starting point, but this document adds ownership, authorization, migration and operational requirements.
-- experiments/healthcare-ecosystem/NOTIFICATION_ADAPTER_DESIGN.md is a useful notification design note. Its consent, idempotency, callback and manual-fallback requirements remain relevant.
-- experiments/emergency-core/README.md and experiments/emergency-core/storage/README.md describe important limitations in the current Kafka and PostgreSQL experiments. Those limitations remain open until separately tested and reviewed.
+The foundation-first direction is now reflected in ROADMAP.md on this proposal branch. The roadmap makes synthetic backend, database and identity foundations the next platform priority while keeping real patient data, clinical records, live integrations and pilot use behind separate approval gates.
+
+The remaining documents provide useful inputs and guardrails:
+
+- experiments/healthcare-ecosystem/DATABASE_MAPPING.md describes the initial shared PostgreSQL/domain-schema idea. This architecture adds explicit ownership, authorization, migration and operational requirements.
+- experiments/healthcare-ecosystem/NOTIFICATION_ADAPTER_DESIGN.md describes consent, idempotency, callback and manual-fallback requirements that remain relevant.
+- experiments/emergency-core/README.md and experiments/emergency-core/storage/README.md describe limitations in the current Kafka and PostgreSQL experiments. Those limitations remain open until separately tested and reviewed.
 - SECURITY.md and SAFETY_CONTRACT.md remain project guardrails. This proposal does not weaken or replace them.
 
 ## 3. Target system overview
@@ -412,14 +415,13 @@ The architecture should be implemented in controlled milestones with explicit ex
 
 ### Milestone 0 — Architecture and repository alignment
 
-- Review and accept or revise this document.
-- Resolve the conflict with ROADMAP.md.
-- Select the first deployment and operational assumptions.
+- Review and accept or revise this document and the foundation-first direction in ROADMAP.md.
+- Confirm the first deployment assumptions without committing to a provider before comparison.
 - Confirm domain ownership, account model, data categories and permission matrix.
-- Decide which prototype workflows remain useful and which are to be retired.
-- Keep PR #129 and other open feature work unmerged until its role in the consolidated architecture is reviewed.
+- Decide which prototype workflows remain useful, which need integration and which should be retired.
+- Review PR #129 and other open feature work against the agreed architecture before merging or reworking them.
 
-Exit: one agreed architecture baseline, one revised roadmap, and no conflicting description of the canonical healthcare workflow.
+Exit: one agreed architecture baseline, an aligned roadmap and no conflicting description of the canonical healthcare workflow.
 
 ### Milestone 1 — Backend and database foundation
 

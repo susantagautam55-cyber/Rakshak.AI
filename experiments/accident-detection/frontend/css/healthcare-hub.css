@@ -518,3 +518,74 @@ h3 {
     width: 100%;
   }
 }
+
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  max-width: 720px;
+  margin: 12px 0;
+}
+
+.form-grid label,
+.panel > label {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  font-weight: 600;
+}
+
+.panel select,
+.panel input[type="text"],
+.panel input[type="email"],
+.panel input[type="tel"] {
+  width: 100%;
+  max-width: 560px;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.panel input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin-right: 8px;
+  accent-color: var(--accent);
+  vertical-align: middle;
+}
+
+.panel label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 500;
+}
+
+.panel button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+#history {
+  padding-left: 22px;
+}
+
+#history li {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+@media (max-width: 640px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .action-row .button {
+    width: 100%;
+  }
+}

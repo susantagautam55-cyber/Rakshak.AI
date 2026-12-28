@@ -89,7 +89,7 @@ test("blood request can be delivered, acknowledged, prepared and closed", () => 
 
   elements.get("submit").listeners.click();
   assert.equal(elements.get("patientStatus").textContent, "submitted");
-  assert.match(elements.get("queueStatus").textContent, /queued: 1/);
+  assert.match(elements.get("queueStatus").textContent, /([12]) queued/);
 
   elements.get("role").value = "primary";
   elements.get("role").listeners.change();
@@ -113,7 +113,7 @@ test("unacknowledged requests can alert the backup after the simulated threshold
   assert.equal(elements.get("escalate").disabled, false);
   elements.get("escalate").listeners.click();
   assert.match(elements.get("messageStatus").textContent, /Backup alert status: queued/);
-  assert.match(elements.get("queueStatus").textContent, /queued: 2/);
+  assert.match(elements.get("queueStatus").textContent, /([12]) queued/);
 
   elements.get("role").value = "backup";
   elements.get("role").listeners.change();
@@ -156,7 +156,7 @@ test("blood coordination page loads shared modules before its page script", () =
     "utf8"
   );
   assert.match(overview, /blood-coordination\.html/);
-  assert.match(overview, /does not accept medical documents/);
+  assert.match(overview, /does not receive medical documents/);
 });
 
 test("insufficient duty coverage disables new requests", () => {

@@ -8,7 +8,10 @@ function createVisitRequest({ id, hospitalId, service, slot, recipientId = null 
   if (![id, hospitalId, service, slot].every(value => typeof value === "string" && value.trim())) {
     throw new TypeError("Visit details required");
   }
-  if (recipientId !== null && (typeof recipientId !== "string" || !recipientId.trim())) {\n    throw new TypeError("Synthetic recipient ID must be non-empty when supplied");\n  }\n  const hospital = getProvider(hospitalId);
+  if (recipientId !== null && (typeof recipientId !== "string" || !recipientId.trim())) {
+    throw new TypeError("Synthetic recipient ID must be non-empty when supplied");
+  }
+  const hospital = getProvider(hospitalId);
   if (!hospital || hospital.type !== "hospital") throw new Error("Hospital required");
   if (!hospital.services.includes(service)) throw new Error("Unknown hospital service");
   return { id, hospitalId, service, slot, recipientId, status: "requested", isSimulated: true };

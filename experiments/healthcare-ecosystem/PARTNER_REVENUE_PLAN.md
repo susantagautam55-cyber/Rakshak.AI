@@ -91,3 +91,5 @@ Use explicit synthetic recipient IDs and consent fixtures only. The workflow pla
 The prototype does not implement accounts, real authentication or authorization, atomic database transactions, real calendar rules, or a persistent audit store. The patient cancellation helper only compares fictional recipient IDs; it is not an identity check. Those requirements must be designed before persistent deployment. A real implementation must recheck consent at send time, preserve a manual contact route and handle concurrent bookings atomically.
 
 Run the connected regression tests with `node --test experiments/healthcare-ecosystem/hospital-appointment-workflow.test.js experiments/healthcare-ecosystem/hospital-slot-capacity.test.js experiments/healthcare-ecosystem/hospital-visit-queue.test.js`.
+
+The appointment helper is currently a service-layer simulation and is not connected to the browser care portal. The portal continues to use its existing session-only request model. There must be one source of appointment state before these components are connected; do not synchronize two independent in-memory queues as if either were authoritative.

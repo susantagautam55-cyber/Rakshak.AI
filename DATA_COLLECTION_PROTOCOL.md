@@ -4,7 +4,7 @@
 
 ## Purpose and limits
 
-Discuss with an Arkansas State University faculty adviser whether a later, minimal study of **non-crash vehicle-motion traces** is appropriate. The first aim would be to characterize sensor variability and benign confounders—not to detect crashes, estimate emergency risk, or evaluate a medical product. Any later study question, procedures, consent materials, retention period, and acceptance criteria must be reviewed and approved by the university's designated human-subjects/IRB office and safety reviewers before recruitment or collection.
+Discuss with a future faculty adviser during the upcoming Bachelor of Science in Computer Science whether a later, minimal study of **non-crash vehicle-motion traces** is appropriate. The first aim would be to characterize sensor variability and benign confounders—not to detect crashes, estimate emergency risk, or evaluate a medical product. Any later study question, procedures, consent materials, retention period, and acceptance criteria must be reviewed and approved by the university's designated human-subjects/IRB office and safety reviewers before recruitment or collection.
 
 The current prototype is synthetic-only. Do not send physical measurements to `/analyze` or `/analyze-sequence`; do not adapt either endpoint for participant traces.
 

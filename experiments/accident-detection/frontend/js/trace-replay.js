@@ -65,7 +65,7 @@
     const missingElement = requiredElements.find((id) => !elements[id]);
     if (missingElement) throw new Error(`Trace replay page is missing #${missingElement}`);
     if (!sequenceModule?.generateSequence || !sequenceModule?.SEQUENCE_SCENARIOS) {
-      throw new Error("Synthetic sequence generator is unavailable");
+      throw new Error("Trace generation is unavailable");
     }
     if (!retryQueueModule?.createSequenceRetryQueue) {
       throw new Error("In-memory sequence retry queue is unavailable");

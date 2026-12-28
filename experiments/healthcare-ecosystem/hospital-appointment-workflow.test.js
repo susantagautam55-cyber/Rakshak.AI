@@ -33,7 +33,7 @@ test("confirms a batch, plans patient updates and queues them idempotently", () 
   assert.deepEqual(result.requests.map(item => item.status), ["confirmed", "confirmed", "requested"]);
   assert.equal(requests[0].status, "requested");
   assert.equal(result.notifications.length, 2);
-  assert.equal(result.notifications[0].message.type, "appointment.update");
+  assert.equal(result.notifications[0].message.type, "appointment.confirmed");
   assert.equal(result.notifications[0].plans.length, 2);
   assert.equal(result.action.type, "appointment.batch_confirmed");
 
@@ -58,7 +58,7 @@ test("cancels a pending or confirmed visit and plans a status notification", () 
   });
   assert.equal(result.requests[0].status, "cancelled");
   assert.equal(requests[0].status, "confirmed");
-  assert.equal(result.notification.message.type, "appointment.update");
+  assert.equal(result.notification.message.type, "appointment.cancelled");
   assert.equal(result.notification.plans[0].recipientId, "demo-patient-a");
   assert.equal(result.action.type, "appointment.cancelled");
   assert.throws(() => cancelAppointmentRequest({

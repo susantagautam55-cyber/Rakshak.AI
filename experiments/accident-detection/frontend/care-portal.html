@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rakshak.AI — Patient, Doctor &amp; Responder POV Portal (Simulated)</title>
+  <title>Rakshak.AI | Patient and Care Team Portal</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 24px; background: #0f172a; color: #e2e8f0; line-height: 1.5; }
     .container { max-width: 920px; margin: 0 auto; }
@@ -42,10 +42,10 @@
 <body>
   <div class="container">
     <p><a href="./profile.html">&larr; Back to Profile Access Preview</a></p>
-    <h1>Rakshak.AI — Care Portal (3-Role POV)</h1>
-  <p><a href="./blood-coordination.html">Blood coordination preview</a> · <a href="./healthcare-hub.html">Healthcare POV hub</a></p>
+    <h1>Rakshak.AI Care Portal</h1>
+  <p><a href="./blood-coordination.html">Blood services</a> · <a href="./healthcare-hub.html">Healthcare workspace</a></p>
     <div class="sim-banner">
-      <strong>Simulated Preview Only (<code>is_simulated: true</code>):</strong> Fictional sample data held in memory for this page session. No database, no browser storage, no real patient records, and no live emergency dispatch.
+      <strong>Development environment:</strong> This portal uses sample records held in the current browser session. It is not connected to a patient record system or emergency service. Do not enter real health information.
     </div>
 
     <div class="tabs" role="tablist" aria-label="Care portal roles">
@@ -55,24 +55,24 @@
     </div>
 
     <section id="panel-patient" aria-labelledby="tab-patient" class="card" role="tabpanel">
-      <h2>Patient POV — Consent &amp; Requests</h2>
+      <h2>Patient services and requests</h2>
       <label><input id="consent-doctor" type="checkbox"> Allow Doctor Clinical Summary Access</label>
       <label><input id="consent-responder" type="checkbox"> Allow Responder Emergency Card Access (Blood Group &amp; Allergies Only)</label>
 
-      <h3>Simulated Triage Handoff Preview</h3>
-      <label>Simulated pattern
+      <h3>Emergency Handoff Status</h3>
+      <label>Sample signal pattern
         <select id="triage-pattern">
           <option value="staged_impact_like_pattern">Staged impact-like pattern</option>
           <option value="brief_impulse_with_continued_speed_pattern">Brief impulse with continued speed</option>
         </select>
       </label>
       <div class="action-row">
-        <button id="simulate-triage-btn" class="btn-secondary" type="button">Simulate Handoff</button>
-        <button id="clear-triage-btn" class="btn-secondary" type="button" disabled>Clear Simulated Handoff</button>
+        <button id="simulate-triage-btn" class="btn-secondary" type="button">Review handoff status</button>
+        <button id="clear-triage-btn" class="btn-secondary" type="button" disabled>Clear handoff status</button>
       </div>
-      <p id="patient-triage-status" class="clinician-note">No active simulated triage handoff.</p>
+      <p id="patient-triage-status" class="clinician-note">No active handoff status.</p>
 
-      <h3>Fictional Provider Directory</h3>
+      <h3>Provider Directory</h3>
       <label>Provider Type
         <select id="provider-type">
           <option value="">All providers</option>
@@ -85,9 +85,9 @@
         <select id="provider-location"><option value="">All locations</option></select>
       </label>
       <label>Search providers
-        <input id="provider-search" type="text" maxlength="100" placeholder="Name, location, service or fictional medicine">
+        <input id="provider-search" type="text" maxlength="100" placeholder="Name, location, service or medicine">
       </label>
-      <label>Fictional medicine availability
+      <label>Medicine availability
         <select id="medicine-status">
           <option value="">All providers</option>
           <option value="available">Available</option>
@@ -98,7 +98,7 @@
       <p id="provider-result-count" class="clinician-note" aria-live="polite"></p>
       <ul id="provider-list" aria-live="polite"></ul>
 
-      <h3>Submit Simulated Request</h3>
+      <h3>Submit request</h3>
       <form id="patient-request-form">
         <label>Request Type
           <select id="request-type">
@@ -112,12 +112,12 @@
         <label>Details / Preferred Time or Area
           <input id="request-detail" type="text" maxlength="200" placeholder="e.g., Tomorrow 10:00 AM or North Zone" required>
         </label>
-        <label id="medicine-selection-label" hidden>Fictional medicine (optional)
+        <label id="medicine-selection-label" hidden>Medicine (optional)
           <select id="medicine-selection"><option value="">No catalog item selected</option></select>
         </label>
-        <p id="provider-selection-status" class="clinician-note" aria-live="polite">Choose a fictional provider above or enter an item manually.</p>
+        <p id="provider-selection-status" class="clinician-note" aria-live="polite">Choose a listed provider or enter the service manually.</p>
         <button id="clear-provider-selection" type="button" class="btn-secondary" disabled>Clear provider selection</button>
-        <button type="submit">Submit Simulated Request</button>
+        <button type="submit">Submit request</button>
       </form>
 
       <h3>My Requests</h3>
@@ -173,7 +173,7 @@
     </section>
 
     <section id="panel-doctor" aria-labelledby="tab-doctor" class="card" role="tabpanel" hidden>
-      <h2>Doctor POV — Clinical Queue</h2>
+      <h2>Clinical review queue</h2>
       <div id="doctor-access-status" class="status-banner"></div>
       <div id="doctor-patient-summary" class="card"></div>
       <h3>Pending &amp; Resolved Requests</h3>
@@ -226,7 +226,7 @@
     </section>
 
     <section id="panel-responder" aria-labelledby="tab-responder" class="card" role="tabpanel" hidden>
-      <h2>Responder POV — Least-Privilege Emergency Card &amp; Triage Preview</h2>
+      <h2>Responder information and handoff status</h2>
       <div id="responder-access-status" class="status-banner"></div>
       <div id="responder-triage-box" class="card"></div>
       <div id="responder-emergency-card" class="card"></div>

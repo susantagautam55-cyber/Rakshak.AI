@@ -78,6 +78,27 @@ function submitAppointmentRequest({ id, hospitalId, service, slot, recipientId, 
   };
 }
 
+function planAppointmentRequestAlert(request, { coordinatorRecipientId, createdAt, channels, consentByRecipient }) {
+  if (!request || request.isSimulated !== true || request.status !== "requested") {
+    throw new TypeError("Pending simulated appointment request required");
+  }
+  requireText(coordinatorRecipientId, "Synthetic coordinator recipient ID");
+  const message = createMessage({
+    id: "appointment-" + request.hospitalId + "-" + request.id + "-requested",
+    type: "appointment.requested",
+    recipientId: coordinatorRecipientId,
+    createdAt
+  });
+  return {
+    message,
+    plans: selectNotificationPlans(
+      message,
+      channels,
+      getRecipientConsent(consentByRecipient, coordinatorRecipientId)
+    )
+  };
+}
+
 function confirmAppointmentBatch({ slot, requests, selectedIds, createdAt, channels, consentByRecipient }) {
   if (!Array.isArray(requests) || !Array.isArray(selectedIds) || selectedIds.length === 0) {
     throw new TypeError("Requests and selected visit IDs required");
@@ -129,7 +150,7 @@ function cancelAppointmentRequest({ hospitalId, requestId, requests, createdAt, 
   };
 }
 
-function enqueueAppointmentUpdates(records, notifications) {
+function enqueueAppointmentNotifications(records, notifications) {
   if (!Array.isArray(records) || !Array.isArray(notifications)) {
     throw new TypeError("Notification records and updates required");
   }
@@ -176,8 +197,9 @@ function getHospitalCoordinatorSummary(hospitalId, requests, slotDefinitions = [
 
 module.exports = {
   submitAppointmentRequest,
+  planAppointmentRequestAlert,
   confirmAppointmentBatch,
   cancelAppointmentRequest,
-  enqueueAppointmentUpdates,
+  enqueueAppointmentNotifications,
   getHospitalCoordinatorSummary
 };

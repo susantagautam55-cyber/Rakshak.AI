@@ -330,8 +330,11 @@
         cancel.addEventListener("click", () => {
           if (!window.confirm("Cancel this appointment request?")) return;
           try {
-            appointmentSession.cancelAppointmentByPatient({ requestId: appointment.id, recipientId: reference });
+            const result = appointmentSession.cancelAppointmentByPatient({ requestId: appointment.id, recipientId: reference });
             renderAppointmentRequests();
+            patientAppointmentsSummary.textContent = result.persisted
+              ? "Appointment " + appointment.id + " was cancelled. The coordinator update is queued but has not been sent."
+              : "The cancellation is only in this page's memory. It was not shared with the hospital and will be lost when this page is reloaded.";
           } catch (error) {
             patientAppointmentsSummary.textContent = error.message;
           }
@@ -876,8 +879,9 @@
           slot: appointmentSlot.value,
           recipientId: appointmentPatientReference.value.trim()
         });
-        providerSelectionStatus.textContent =
-          "Appointment " + result.request.id + " has been added to the hospital queue. The coordinator notification is queued but has not been sent.";
+        providerSelectionStatus.textContent = result.persisted
+          ? "Appointment " + result.request.id + " has been added to the hospital queue. The coordinator notification is queued but has not been sent."
+          : "Appointment " + result.request.id + " is only in this page's memory. It was not shared with the hospital and will be lost when this page is reloaded.";
         patientRequestSearch.value = "";
         renderPatientPanel();
         return;

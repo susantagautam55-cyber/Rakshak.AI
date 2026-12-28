@@ -177,7 +177,7 @@ element("cancelHandover").addEventListener("click", () => {
 element("handover").addEventListener("click", () => {
   const from = element("role").value === "primary" ? primary : backup;
   const to = from === primary ? backup : primary;
-  request = api.handoverBloodRequest(request, from, to, dutyRoster(), "Coordinator shift change", timestamp());
+  request = api.handoverBloodRequest(request, from, to, dutyRoster(), "Staff shift change", timestamp());
   render();
 });
 element("ready").addEventListener("click", () => { request = api.markArrangementsReady(request, element("role").value === "primary" ? primary : backup); render(); });

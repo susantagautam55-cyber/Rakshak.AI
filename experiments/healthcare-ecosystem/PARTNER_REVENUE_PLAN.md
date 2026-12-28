@@ -43,3 +43,13 @@ These are hypotheses, not commitments. Essential emergency access should not dep
 5. Seek appropriate partner, faculty, privacy, ethics and operational review before any real-data pilot.
 
 No hardware purchase is needed for the first three steps. Sensor validation and distributed failure testing are separate later work. Keep healthcare events separate from Emergency Core decisions.
+
+## Subscription scenario calculator
+
+`subscription-scenario.js` is a local, synthetic planning helper, not a billing system. Supply non-negative integer values for organization count, monthly price per organization, monthly cost per organization and monthly fixed cost. Use one currency and one minor unit throughout (for example, paisa). No currency conversion is performed.
+
+The result estimates monthly revenue, variable and total cost, balance, contribution per organization and the number of organizations needed to cover fixed cost. A null break-even count means a positive fixed cost cannot be covered at the given per-organization contribution. With zero fixed cost, zero organizations cover fixed cost; this does not imply a profitable business.
+
+Example: 4 organizations, price 1000, variable cost 200 per organization and fixed cost 2400 gives revenue 4000, total cost 3200, balance 800 and break-even at 3 organizations. All amounts are fictional minor units. Taxes, churn, collection delays and other costs are excluded; include them in a separate model before making decisions.
+
+Run the synthetic tests with `node --test experiments/healthcare-ecosystem/subscription-scenario.test.js`. The helper has no UI, database, payment integration or connection to patient records.

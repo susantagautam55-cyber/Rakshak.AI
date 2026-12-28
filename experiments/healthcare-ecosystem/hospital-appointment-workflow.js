@@ -3,7 +3,7 @@
 const { updateVisitRequest, summarizeHospitalVisits, listPendingHospitalVisits } = require("./hospital-visit-queue");
 const { getSlotCapacity, confirmSlotRequests } = require("./hospital-slot-capacity");
 const { createMessage } = require("./message-contract");
-const { selectNotificationPlans } = require("./notification-plan");
+const { CHANNELS, selectNotificationPlans } = require("./notification-plan");
 const { queueNotification } = require("./notification-queue");
 
 function requireText(value, label) {
@@ -17,7 +17,15 @@ function getRecipientConsent(consentByRecipient, recipientId) {
   if (!Object.prototype.hasOwnProperty.call(consentByRecipient, recipientId)) {
     throw new Error("Recipient consent not supplied");
   }
-  return consentByRecipient[recipientId];
+  const source = consentByRecipient[recipientId];
+  if (!source || typeof source !== "object" || Array.isArray(source)) {
+    throw new TypeError("Recipient channel consent required");
+  }
+  const consent = {};
+  for (const channel of CHANNELS) {
+    if (Object.prototype.hasOwnProperty.call(source, channel)) consent[channel] = source[channel];
+  }
+  return consent;
 }
 
 function createAppointmentUpdate(request, status, createdAt, channels, consentByRecipient) {
@@ -28,7 +36,7 @@ function createAppointmentUpdate(request, status, createdAt, channels, consentBy
   };
   if (!messageTypes[status]) throw new Error("Unsupported appointment notification status");
   const message = createMessage({
-    id: "appointment-" + request.id + "-" + status,
+    id: "appointment-" + request.hospitalId + "-" + request.id + "-" + status,
     type: messageTypes[status],
     recipientId: request.recipientId,
     createdAt

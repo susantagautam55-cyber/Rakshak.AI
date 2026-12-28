@@ -17,7 +17,23 @@ test("counts confirmed visits without reserving pending requests", () => {
   assert.equal(result.overCapacity, false);
 });
 
-test("reports over capacity and ignores cancelled and completed visits", () => {
+test("counts completed visits as occupied and cancelled visits as released", () => {
+  const confirmed = id => updateVisitRequest(visit(id), "confirmed");
+  const requests = [
+    confirmed("1"),
+    updateVisitRequest(confirmed("2"), "completed"),
+    updateVisitRequest(visit("3"), "cancelled")
+  ];
+  const result = getSlotCapacity(slot, requests);
+  assert.equal(result.confirmed, 1);
+  assert.equal(result.completed, 1);
+  assert.equal(result.occupied, 2);
+  assert.equal(result.pending, 0);
+  assert.equal(result.available, 0);
+  assert.equal(result.overCapacity, false);
+});
+
+test("reports over capacity when completed and confirmed visits exceed the slot", () => {
   const confirmed = id => updateVisitRequest(visit(id), "confirmed");
   const requests = [confirmed("1"), confirmed("2"), confirmed("3"),
     updateVisitRequest(visit("4"), "cancelled"), updateVisitRequest(confirmed("5"), "completed")];
@@ -25,6 +41,7 @@ test("reports over capacity and ignores cancelled and completed visits", () => {
   assert.equal(result.available, 0);
   assert.equal(result.overCapacity, true);
   assert.equal(result.confirmed, 3);
+  assert.equal(result.completed, 1);
 });
 
 test("lists independent copies of matching pending requests", () => {

@@ -66,6 +66,7 @@
       : "No blood requests have been submitted from this portal in this browser tab.";
     for (const request of requests.slice().reverse()) {
       const item = document.createElement("li");
+      item.className = "card-item";
       const heading = document.createElement("strong");
       heading.textContent = request.id + " · " + statusLabel(request);
       const detail = document.createElement("p");

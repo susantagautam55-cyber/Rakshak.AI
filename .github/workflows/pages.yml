@@ -57,6 +57,7 @@ jobs:
              experiments/healthcare-ecosystem/notification-queue.js \
              experiments/healthcare-ecosystem/notification-tracking.js \
              experiments/healthcare-ecosystem/staff-roster.js \
+             experiments/healthcare-ecosystem/blood-coordination-session.js \
              _site/experiments/healthcare-ecosystem/
 
       - name: Upload website artifact

@@ -56,13 +56,13 @@ Run the synthetic tests with `node --test experiments/healthcare-ecosystem/subsc
 
 ## Synthetic hospital visit queue
 
-The hospital visit queue uses the existing provider directory to validate hospital services. It models requested, confirmed, completed and cancelled visits and summarizes counts by hospital. It does not reserve real slots, send notifications or store patient details. Slot labels and IDs must be fictional.
+The hospital visit queue uses the existing provider directory to validate hospital services. It models requested, confirmed, completed and cancelled visits and summarizes counts by hospital. An optional synthetic recipient ID lets the preview prepare a status notification without adding a person's name, phone number or other contact details. Slot labels and IDs must be fictional.
 
 Run `node --test experiments/healthcare-ecosystem/hospital-visit-queue.test.js` to check the workflow. This is an administrative prototype, separate from blood request coordination and Emergency Core.
 
 ## Synthetic hospital slot capacity
 
-`hospital-slot-capacity.js` calculates available capacity for a fictional hospital, service and slot. Supply a non-negative integer capacity and simulated visit requests. Confirmed visits consume capacity; pending requests do not. Cancelled and completed visits do not consume capacity in this snapshot model. Over-capacity is reported rather than hidden.
+`hospital-slot-capacity.js` calculates available capacity for a fictional hospital, service and slot. Supply a non-negative integer capacity and simulated visit requests. Confirmed and completed visits count as occupying capacity; pending requests do not. Cancellation releases capacity. A slot identifier must represent one specific date-and-time window, not a reusable label such as every day's morning session. Over-capacity is reported rather than hidden.
 
 The candidate list contains pending requests for the selected slot. It does not automatically confirm them or guarantee availability. Capacity is a planning snapshot, not a transactional booking system. Concurrent booking, historical occupancy and time-zone handling are not implemented.
 
@@ -73,3 +73,19 @@ Run `node --test experiments/healthcare-ecosystem/hospital-slot-capacity.test.js
 `confirmSlotRequests` accepts a slot snapshot, simulated requests and selected visit IDs. It returns a new queue with eligible requests confirmed only if the whole selection fits the available capacity. Duplicate, unknown and ineligible selections are rejected. The original queue is unchanged.
 
 This is an in-memory calculation, not a concurrency-safe booking transaction. A future persistent implementation needs atomic capacity checks and conflict handling. It does not send notifications or make real appointments.
+
+## Synthetic appointment operations
+
+`hospital-appointment-workflow.js` connects the visit queue, capacity calculation, notification templates and in-memory notification queue:
+
+- A coordinator can confirm a selected batch only when the full selection fits the slot's remaining capacity.
+- A coordinator can cancel a pending or confirmed request. Repeated or terminal-state cancellation is rejected.
+- Confirmation and cancellation produce separate status-specific message templates for the request's synthetic recipient ID.
+- The existing notification planner checks channel consent and creates per-channel idempotency keys. The existing queue deduplicates repeated plans.
+- The coordinator summary reports status counts, request totals by service, pending requests and capacity for supplied slot definitions.
+
+Use explicit synthetic recipient IDs and consent fixtures only. The workflow plans and queues notifications; it never sends push, SMS or voice messages. A queued or delivered notification is not proof that a patient or coordinator read or acknowledged it.
+
+The prototype does not implement accounts, coordinator authentication, authorization, atomic database transactions, real calendar rules, patient cancellation requests, or an audit store. Those requirements must be designed before persistent deployment. A real implementation must recheck consent at send time, preserve a manual contact route and handle concurrent bookings atomically.
+
+Run the connected regression tests with `node --test experiments/healthcare-ecosystem/hospital-appointment-workflow.test.js experiments/healthcare-ecosystem/hospital-slot-capacity.test.js experiments/healthcare-ecosystem/hospital-visit-queue.test.js`.

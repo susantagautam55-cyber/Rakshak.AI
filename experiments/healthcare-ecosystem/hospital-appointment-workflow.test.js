@@ -92,6 +92,11 @@ test("rejects confirmation when capacity or recipient consent is insufficient", 
     slot, requests, selectedIds: ["visit-a"],
     createdAt: at, channels: ["push"], consentByRecipient: { "demo-patient-a": { push: false } }
   }));
+  const inheritedConsent = Object.create({ push: true });
+  assert.throws(() => confirmAppointmentBatch({
+    slot, requests, selectedIds: ["visit-a"],
+    createdAt: at, channels: ["push"], consentByRecipient: { "demo-patient-a": inheritedConsent }
+  }));
   assert.deepEqual(requests.map(item => item.status), ["requested", "requested", "requested"]);
 });
 

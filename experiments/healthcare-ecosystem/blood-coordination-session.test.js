@@ -67,7 +67,7 @@ test("new requests keep the sequence and existing coordinator records", () => {
 test("intake refuses a request without an available slip or sample-only confirmation", () => {
   const storage = createStorage();
   assert.throws(() => submit(storage, { slipAvailable: false }), /request slip/);
-  assert.throws(() => submit(storage, { sampleOnly: false }), /sample information only/);
+  assert.throws(() => submit(storage, { sampleOnly: false }), /Only sample information/);
   assert.equal(sessionApi.readSession(storage, bloodApi).session, null);
 });
 

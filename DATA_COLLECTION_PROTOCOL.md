@@ -1,17 +1,17 @@
 # Draft non-crash telemetry protocol for faculty discussion
 
-**Status: proposal only. This is not an IRB application, approval, safety plan, or authorization to recruit participants, drive, or collect data. No participant data has been collected.**
+**Status: proposal only. This is not an ethics review submission or approval, safety plan, or authorization to recruit participants, operate a vehicle, or collect data. No participant data has been collected.**
 
 ## Purpose and limits
 
-Discuss with a future faculty adviser during the upcoming Bachelor of Science in Computer Science whether a later, minimal study of **non-crash vehicle-motion traces** is appropriate. The first aim would be to characterize sensor variability and benign confounders—not to detect crashes, estimate emergency risk, or evaluate a medical product. Any later study question, procedures, consent materials, retention period, and acceptance criteria must be reviewed and approved by the university's designated human-subjects/IRB office and safety reviewers before recruitment or collection.
+Discuss with a future faculty adviser during the upcoming Bachelor of Science in Computer Science whether a later, minimal study of **non-crash vehicle-motion traces** is appropriate. The first aim would be to characterize sensor variability and benign confounders—not to detect crashes, estimate emergency risk, or evaluate a medical product. Any later study question, procedures, consent materials, retention period, and acceptance criteria must be reviewed through the research ethics process required by the responsible institution and the rules that apply where the study takes place. Obtain written ethics approval or clearance, plus any required site and safety permissions, before recruitment or collection.
 
 The current prototype is synthetic-only. Do not send physical measurements to `/analyze` or `/analyze-sequence`; do not adapt either endpoint for participant traces.
 
 ## Required approvals before any collection
 
-- Identify a faculty sponsor and obtain a written institutional determination about human-subjects review and any required IRB approval.
-- Obtain review from the relevant road/vehicle safety lead and privacy/security office; resolve jurisdiction, insurance, and site requirements.
+- Identify a faculty supervisor and ask the institution which research ethics committee or authority is responsible for review. Obtain its written decision and any required approval or clearance before recruitment, collection, or access to restricted data.
+- Obtain review from the relevant road/vehicle safety lead and privacy/security office; resolve local legal, insurance, and site requirements.
 - Finalize a written protocol, hazard/stop plan, consent and withdrawal process, data access list, retention/deletion schedule, and analysis plan before recruitment.
 - Do not recruit students in a way that creates instructor, employment, grading, or other coercive pressure. Participation must be voluntary and unrelated to academic standing.
 - Do not collect data until every required institutional approval is documented. If review is not granted, do not proceed.

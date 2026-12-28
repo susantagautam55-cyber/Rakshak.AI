@@ -29,7 +29,7 @@ function restoreSession() {
         !Array.isArray(saved.notifications) || !Number.isSafeInteger(saved.sequence) ||
         saved.sequence < 0 || !Number.isSafeInteger(saved.receiptSequence) ||
         saved.receiptSequence < 0 || !Number.isFinite(saved.clock) ||
-        !saved.requests.every(item => item && /^BLD-\\d{4,}$/.test(item.id) &&
+        !saved.requests.every(item => item && /^BLD-\d{4,}$/.test(item.id) &&
           item.isSimulated === true && api.REQUEST_STATES.includes(item.status) &&
           item.message && Array.isArray(item.history))) {
       storage.removeItem(sessionKey);

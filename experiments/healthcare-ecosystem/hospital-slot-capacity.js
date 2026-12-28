@@ -1,7 +1,16 @@
+(function exposeHospitalSlotCapacity(root, factory) {
+  const directory = typeof module === "object" && module.exports
+    ? require("./provider-directory") : root.RakshakProviderDirectory;
+  const visits = typeof module === "object" && module.exports
+    ? require("./hospital-visit-queue") : root.RakshakHospitalVisitQueue;
+  const api = factory(directory, visits);
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.RakshakHospitalSlotCapacity = api;
+}(typeof globalThis === "object" ? globalThis : this, (directory, visits) => {
 "use strict";
 
-const { getProvider } = require("./provider-directory");
-const { summarizeHospitalVisits, updateVisitRequest } = require("./hospital-visit-queue");
+const { getProvider } = directory;
+const { summarizeHospitalVisits, updateVisitRequest } = visits;
 
 function getSlotCapacity({ hospitalId, service, slot, capacity }, requests) {
   if (![hospitalId, service, slot].every(value => typeof value === "string" && value.trim())) {
@@ -55,4 +64,5 @@ function confirmSlotRequests(slot, requests, selectedIds) {
   );
 }
 
-module.exports = { getSlotCapacity, listSlotCandidates, confirmSlotRequests };
+return { getSlotCapacity, listSlotCandidates, confirmSlotRequests };
+}));

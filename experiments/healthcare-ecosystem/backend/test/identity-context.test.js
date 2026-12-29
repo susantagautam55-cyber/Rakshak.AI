@@ -43,7 +43,7 @@ function poolStub({ personId = "person-001", memberships = membershipRows } = {}
     calls,
     async query(sql, values) {
       calls.push({ sql, values, connection: "pool" });
-      if (sql.includes("FROM platform.identity_link")) {
+      if (sql.includes("platform.resolve_active_identity")) {
         return { rows: personId ? [{ person_id: personId }] : [] };
       }
       throw new Error("UNEXPECTED_POOL_QUERY");
@@ -94,10 +94,9 @@ test("verified identity resolves to a local person and only that person's curren
     "hospital"
   ]);
 
-  const identityQuery = pool.calls.find(call => call.sql.includes("FROM platform.identity_link"));
+  const identityQuery = pool.calls.find(call => call.sql.includes("platform.resolve_active_identity"));
   assert.deepEqual(identityQuery.values, [session.issuer, session.subject]);
-  assert.ok(identityQuery.sql.includes("identity_link.status = 'active'"));
-  assert.ok(identityQuery.sql.includes("person.access_status = 'active'"));
+  assert.match(identityQuery.sql, /platform\.resolve_active_identity\(\$1, \$2\)/);
   const membershipQuery = pool.calls.find(call => call.sql.includes("FROM platform.membership AS membership"));
   assert.deepEqual(membershipQuery.values, ["person-001", now.toISOString()]);
   assert.match(membershipQuery.sql, /membership\.status = 'active'/);

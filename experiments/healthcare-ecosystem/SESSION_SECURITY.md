@@ -24,6 +24,22 @@ The intended flow is:
 
 The current `verifySession(request)` callback is only the boundary for step 5. It expects a verified result containing issuer, subject, session ID and expiry. It does not validate a provider token or create a session itself.
 
+## Provider-neutral application session store
+
+The backend now has an isolated session-store component and migration. It does not provide HTTP login routes or issue browser cookies.
+
+- Session tokens are generated from 32 cryptographically random bytes and encoded as base64url. PostgreSQL stores only the SHA-256 digest, never the raw token.
+- A session is bound to the exact local identity-link row that was verified during sign-in. Creation requires that identity link and its person to be active.
+- Resolving a session requires the link and person to remain active. It returns the exact issuer and subject values, which the existing identity resolver checks again before creating request context.
+- Idle expiry moves forward on valid activity but is capped by the original absolute expiry.
+- Rotation locks the existing session row, revokes the old token and creates its replacement in one transaction. The replacement keeps the original absolute expiry; rotation cannot extend the maximum session lifetime.
+- Logout revocation and its audit event commit together. Session lifecycle events are append-only for the runtime session role.
+- Idle and absolute lifetimes must be supplied by server configuration. This component does not choose policy values or accept lifetimes from a browser request.
+
+The session manager database role can access only the session tables and the identity fields needed to bind a session to an active login. It cannot read blood requests or update identity links. It cannot read, update or delete session audit events.
+
+The session-store component is not wired into the public HTTP server. Cookie flags, cookie parsing, CSRF tokens, origin validation, rate limiting, provider callbacks, session recovery and account-wide revocation remain future work. Keep all authenticated healthcare routes unmounted.
+
 Treat the issuer and subject as exact, case-sensitive identity values. The provider adapter must validate the issuer against the provider's discovered issuer value before returning it. After verification, preserve the issuer, subject and application session ID exactly as returned: do not trim, lowercase, case-fold or URI-normalize them. Resolve a person only from the exact issuer-and-subject pair. Do not substitute email, phone number or display name for this pair.
 
 ## Browser cookie requirements

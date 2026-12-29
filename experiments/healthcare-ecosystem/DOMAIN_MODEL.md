@@ -79,3 +79,5 @@ Blood coordination owns request state. Directory owns organisation and facility 
 - [Roadmap](../../ROADMAP.md)
 
 - [Proposed relational model](RELATIONAL_MODEL.md)
+- [API contract](API_CONTRACT.md)
+- [Event contract](EVENT_CONTRACT.md)

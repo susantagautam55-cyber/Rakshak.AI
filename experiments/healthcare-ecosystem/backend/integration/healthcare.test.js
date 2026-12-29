@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
 import { applyMigrations } from "../src/storage/migrations.js";
@@ -14,6 +14,7 @@ import { listPublicPosts, getPublicPost } from "../src/content/public-posts.js";
 import { createMembershipAuthoriser } from "../src/platform/membership-authoriser.js";
 import { createIdentityContextResolver } from "../src/platform/identity-context.js";
 import { createSessionStore } from "../src/platform/session-store.js";
+import { createRateLimiter } from "../src/platform/rate-limiter.js";
 import { createRouteContextBuilder } from "../src/platform/route-context-builder.js";
 
 const adminUrl = process.env.RAKSHAK_TEST_POSTGRES_URL;
@@ -21,6 +22,7 @@ const id = n => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
 const databaseRoles = new Set([
   "rakshak_identity_resolver",
   "rakshak_session_manager",
+  "rakshak_rate_limit_manager",
   "rakshak_patient_blood",
   "rakshak_coordinator_blood",
   "rakshak_hospital_blood_reader",
@@ -75,7 +77,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
     url.pathname = "/" + name;
     pool = new pg.Pool({ connectionString: url.toString() });
     await t.test("migrations apply once", async () => {
-      assert.equal((await applyMigrations(pool)).length, 6);
+      assert.equal((await applyMigrations(pool)).length, 7);
       assert.deepEqual(await applyMigrations(pool), []);
       for (const file of ["001_fictional.sql", "002_public_content.sql"]) {
         await pool.query(await readFile(new URL(`../fixtures/${file}`, import.meta.url), "utf8"));
@@ -84,7 +86,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       await pool.query("INSERT INTO content.public_post (id, kind, title, body, state, published_at) VALUES ($1, 'news', 'Private draft', 'Not public', 'draft', now())", [id(403)]);
     });
     await t.test("runtime roles enforce schema, column and publication boundaries", async () => {
-      const roleNames = ["rakshak_session_manager", "rakshak_identity_resolver", "rakshak_identity_lookup_owner", "rakshak_membership_reader", "rakshak_patient_blood", "rakshak_coordinator_blood", "rakshak_hospital_blood_reader", "rakshak_public_content_reader", "rakshak_outbox_publisher", "rakshak_outbox_owner"];
+      const roleNames = ["rakshak_rate_limit_manager", "rakshak_rate_limit_owner", "rakshak_session_manager", "rakshak_identity_resolver", "rakshak_identity_lookup_owner", "rakshak_membership_reader", "rakshak_patient_blood", "rakshak_coordinator_blood", "rakshak_hospital_blood_reader", "rakshak_public_content_reader", "rakshak_outbox_publisher", "rakshak_outbox_owner"];
       const roles = await pool.query("SELECT rolname, rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolbypassrls FROM pg_roles WHERE rolname = ANY($1::text[])", [roleNames]);
       assert.equal(roles.rows.length, roleNames.length);
       for (const role of roles.rows) {
@@ -132,7 +134,14 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         "has_column_privilege('rakshak_session_manager', 'platform.session_event', 'event_type', 'UPDATE') AS session_manager_cannot_update_events, " +
         "has_table_privilege('rakshak_session_manager', 'platform.session_event', 'DELETE') AS session_manager_cannot_delete_events, " +
         "has_table_privilege('rakshak_session_manager', 'blood.request', 'SELECT') AS session_manager_cannot_read_blood, " +
-        "has_table_privilege('rakshak_patient_blood', 'platform.app_session', 'SELECT') AS patient_cannot_read_sessions"
+        "has_table_privilege('rakshak_patient_blood', 'platform.app_session', 'SELECT') AS patient_cannot_read_sessions, " +
+        "has_function_privilege('rakshak_rate_limit_manager', 'platform.consume_rate_limit_bucket(bytea,integer)', 'EXECUTE') AS rate_manager_can_consume, " +
+        "has_table_privilege('rakshak_rate_limit_manager', 'platform.rate_limit_bucket', 'SELECT') AS rate_manager_cannot_read_buckets, " +
+        "has_table_privilege('rakshak_rate_limit_manager', 'platform.rate_limit_bucket', 'INSERT') AS rate_manager_cannot_insert_buckets, " +
+        "has_table_privilege('rakshak_rate_limit_manager', 'platform.rate_limit_bucket', 'UPDATE') AS rate_manager_cannot_update_buckets, " +
+        "has_table_privilege('rakshak_rate_limit_manager', 'platform.rate_limit_bucket', 'DELETE') AS rate_manager_cannot_delete_buckets, " +
+        "has_schema_privilege('rakshak_rate_limit_owner', 'platform', 'CREATE') AS rate_owner_cannot_create_objects, " +
+        "has_table_privilege('rakshak_rate_limit_owner', 'platform.rate_limit_bucket', 'DELETE') AS rate_owner_can_prune_buckets"
       );
       const access = privileges.rows[0];
       assert.equal(access.patient_reads_own_scope, true);
@@ -172,8 +181,26 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       assert.equal(access.session_manager_cannot_delete_events, false);
       assert.equal(access.session_manager_cannot_read_blood, false);
       assert.equal(access.patient_cannot_read_sessions, false);
+      assert.equal(access.rate_manager_can_consume, true);
+      assert.equal(access.rate_manager_cannot_read_buckets, false);
+      assert.equal(access.rate_manager_cannot_insert_buckets, false);
+      assert.equal(access.rate_manager_cannot_update_buckets, false);
+      assert.equal(access.rate_manager_cannot_delete_buckets, false);
+      assert.equal(access.rate_owner_cannot_create_objects, false);
+      assert.equal(access.rate_owner_can_prune_buckets, true);
       const client = await pool.connect();
       try {
+        await client.query("SET ROLE rakshak_rate_limit_manager");
+        const rateBucket = await client.query(
+          "SELECT * FROM platform.consume_rate_limit_bucket(decode(repeat('00', 32), 'hex'), 60000)"
+        );
+        assert.equal(rateBucket.rows[0].attempt_count, 1);
+        await assert.rejects(client.query("SELECT * FROM platform.rate_limit_bucket"), error => error.code === "42501");
+        await assert.rejects(
+          client.query("INSERT INTO platform.rate_limit_bucket (key_hash, window_started_at, attempt_count, expires_at) VALUES (decode(repeat('01', 32), 'hex'), now(), 1, now() + interval '1 minute')"),
+          error => error.code === "42501"
+        );
+        await client.query("RESET ROLE");
         await client.query("SET ROLE rakshak_session_manager");
         await assert.rejects(client.query("SELECT * FROM platform.session_event"), error => error.code === "42501");
         await assert.rejects(client.query("SELECT id FROM blood.request"), error => error.code === "42501");
@@ -357,6 +384,74 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       currentTime = new Date(Date.parse(shortLived.expiresAt) + 1);
       assert.equal(await store.resolve(shortLived.token), null);
       assert.equal(await store.rotate(shortLived.token), null);
+    });
+
+    await t.test("rate limiter enforces shared buckets without storing raw identifiers", async () => {
+      const rateLimitPool = roleBoundPool(pool, "rakshak_rate_limit_manager");
+      const limiter = createRateLimiter(rateLimitPool, {
+        keySecret: "integration-test-rate-limit-secret-with-32-bytes",
+        policies: {
+          "auth.login.ip": { limit: 2, windowMs: 86_400_000 },
+          "auth.login.account": { limit: 1, windowMs: 86_400_000 }
+        }
+      });
+
+      const subject = "192.0.2.91";
+      const requests = await Promise.all([
+        limiter.consume({ operation: "auth.login.ip", subject }),
+        limiter.consume({ operation: "auth.login.ip", subject }),
+        limiter.consume({ operation: "auth.login.ip", subject }),
+        limiter.consume({ operation: "auth.login.ip", subject })
+      ]);
+      assert.equal(requests.filter(item => item.allowed).length, 2);
+      assert.equal(requests.filter(item => !item.allowed).length, 2);
+      assert.deepEqual(requests.map(item => item.remaining).sort(), [0, 0, 0, 1]);
+      assert.ok(requests.filter(item => !item.allowed).every(item => item.retryAfterSeconds > 0));
+
+      const separateSubject = await limiter.consume({
+        operation: "auth.login.ip",
+        subject: "192.0.2.92"
+      });
+      assert.equal(separateSubject.allowed, true);
+
+      const accountBucket = await limiter.consume({
+        operation: "auth.login.account",
+        subject: "user@example.test"
+      });
+      assert.equal(accountBucket.allowed, true);
+
+      const keyHash = createHmac("sha256", "integration-test-rate-limit-secret-with-32-bytes")
+        .update("auth.login.ip", "utf8")
+        .update("\\0", "utf8")
+        .update(subject, "utf8")
+        .digest();
+      const stored = await pool.query(
+        "SELECT key_hash, attempt_count FROM platform.rate_limit_bucket WHERE key_hash = $1",
+        [keyHash]
+      );
+      assert.equal(stored.rows.length, 1);
+      assert.equal(stored.rows[0].key_hash.length, 32);
+      assert.equal(stored.rows[0].attempt_count, 4);
+      assert.notEqual(stored.rows[0].key_hash.toString("utf8"), subject);
+
+      const columns = await pool.query(
+        "SELECT column_name FROM information_schema.columns WHERE table_schema = 'platform' AND table_name = 'rate_limit_bucket'"
+      );
+      assert.deepEqual(columns.rows.map(row => row.column_name).sort(), [
+        "attempt_count", "expires_at", "key_hash", "window_started_at"
+      ]);
+
+      const staleHash = Buffer.alloc(32, 77);
+      await pool.query(
+        "INSERT INTO platform.rate_limit_bucket (key_hash, window_started_at, attempt_count, expires_at) VALUES ($1, now() - interval '2 days', 9, now() - interval '1 day')",
+        [staleHash]
+      );
+      await limiter.consume({ operation: "auth.login.ip", subject: "192.0.2.93" });
+      const stale = await pool.query(
+        "SELECT key_hash FROM platform.rate_limit_bucket WHERE key_hash = $1",
+        [staleHash]
+      );
+      assert.equal(stale.rows.length, 0);
     });
 
     await t.test("verified identity resolves local persons and role-limited workspaces", async () => {

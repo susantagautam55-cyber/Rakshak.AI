@@ -1,5 +1,7 @@
 # Healthcare ecosystem foundation
 
+See the [healthcare product specification](PRODUCT_SPEC.md) for the public landing page, shared dashboard, role workspaces and first integrated workflow. It describes the target experience, not completed screens.
+
 > **Canonical healthcare direction:** This directory contains the current
 > synthetic healthcare previews. The planned healthcare platform is defined
 > by the root `ARCHITECTURE.md` and `ROADMAP.md`. It will own its PostgreSQL

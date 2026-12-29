@@ -11,7 +11,8 @@ A patient obtains a hospital blood request slip, submits a request for coordinat
 | Entity | Purpose | Key relationships |
 | --- | --- | --- |
 | Person | Permanent application reference for one individual, identified by an opaque UUID | Remains stable across document changes, login changes and guardian transitions. |
-| Identity link | Reference to an external login identity | Each link belongs to one person; issuer and subject together identify the external identity. |
+| Identity link | Reference to an external login identity | Each link belongs to one person; issuer and subject together identify the external identity. A link can be active or revoked independently. |
+| Person access status | Local access state for one person record | Active or suspended. Suspension blocks all linked sign-in identities without deleting the person or historical references. |
 | Identity document | Optional government-issued identity evidence | Belongs to one person; document type, issuing country and verification status are separate from login and permissions. |
 | Person relationship | Recorded relationship between two people | Can describe a parent, child or other relationship; does not grant access by itself. |
 | Guardian authorization | Scoped permission for a guardian to perform approved actions for a dependent | Must be separately reviewed, time-bound or reviewable, revocable and checked on every protected request. |

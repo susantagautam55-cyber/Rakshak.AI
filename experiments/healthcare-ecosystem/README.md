@@ -52,6 +52,8 @@ The directory supports search by provider name, location, type and service. Phar
 
 The directory should work on mobile and desktop. Show provider type, fictional location and available services. Include loading, empty and error states. Clearly label all content as simulated.
 
+The root landing page also contains a shared-workspace preview. It demonstrates a fictional account with patient services and one additional workspace, with a selector to switch the active workspace. It is not a login system and does not retrieve approved memberships from the backend. The backend workspace model remains a separate presentation function that accepts membership records supplied by its caller.
+
 ## Before a real pilot
 
 A real pilot requires a defined partner and use case, independent clinical and privacy review, applicable legal and institutional approval, and a reviewed plan for consent, access, retention and deletion. Synthetic tests do not establish clinical safety or readiness.

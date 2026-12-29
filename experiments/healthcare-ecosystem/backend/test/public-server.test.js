@@ -68,6 +68,9 @@ test("local landing page and its assets are served", async () => {
         assert.match(html, /id="receivingOrganization"/);
         assert.match(html, /not a live blood service/i);
         assert.match(html, /Request origin and destination/);
+        assert.match(html, /id="organizationOverview" hidden/);
+        assert.match(html, /id="dutyRoster"/);
+        assert.match(html, /id="patientRequestSource"/);
       }
     }
     for (const path of [

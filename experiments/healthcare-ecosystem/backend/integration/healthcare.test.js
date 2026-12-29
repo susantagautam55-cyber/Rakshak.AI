@@ -281,6 +281,34 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         ["rotated", "rotation"]
       ].sort());
 
+      const otherPersonSession = await store.create({
+        issuer: "https://identity.example.test",
+        subject: "staff-subject-001"
+      });
+      assert.equal(otherPersonSession.personId, id(2));
+
+      await assert.rejects(
+        pool.query(
+          "UPDATE platform.app_session SET replaced_by_session_id = $2 WHERE id = $1",
+          [created.sessionId, otherPersonSession.sessionId]
+        ),
+        error => error.code === "23503"
+      );
+      await assert.rejects(
+        pool.query(
+          "INSERT INTO platform.session_event (id, session_id, person_id, event_type, reason, occurred_at) VALUES ($1, $2, $3, 'created', 'sign_in', $4)",
+          [randomUUID(), created.sessionId, id(2), currentTime]
+        ),
+        error => error.code === "23503"
+      );
+      await assert.rejects(
+        pool.query(
+          "INSERT INTO platform.session_event (id, session_id, person_id, event_type, reason, occurred_at, replaced_by_session_id) VALUES ($1, $2, $3, 'rotated', 'rotation', $4, $5)",
+          [randomUUID(), created.sessionId, id(1), currentTime, otherPersonSession.sessionId]
+        ),
+        error => error.code === "23503"
+      );
+
       await assert.rejects(
         store.create({
           issuer: "https://identity.example.test",

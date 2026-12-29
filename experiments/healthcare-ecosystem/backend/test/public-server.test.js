@@ -42,3 +42,27 @@ test("local landing page and its assets are served", async () => {
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
 });
+
+
+test("public server exposes the fictional workspace preview", async () => {
+  let databaseCalls = 0;
+  const server = createPublicServer({ async query() {
+    databaseCalls++;
+    throw new Error("UNEXPECTED_DATABASE_QUERY");
+  } });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const base = "http://127.0.0.1:" + server.address().port;
+    const response = await fetch(base + "/api/public/workspace-preview/blood_coordination");
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      workspaces: [
+        { type: "patient" },
+        { type: "blood_coordination" }
+      ]
+    });
+    assert.equal(databaseCalls, 0);
+  } finally {
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+});

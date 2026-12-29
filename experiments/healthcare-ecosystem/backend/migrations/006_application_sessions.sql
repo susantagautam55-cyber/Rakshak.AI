@@ -6,6 +6,7 @@ CREATE TABLE platform.app_session (
   identity_link_id uuid NOT NULL,
   person_id uuid NOT NULL,
   token_hash bytea NOT NULL UNIQUE,
+  csrf_token_hash bytea NOT NULL,
   created_at timestamptz NOT NULL,
   last_seen_at timestamptz NOT NULL,
   idle_expires_at timestamptz NOT NULL,
@@ -21,6 +22,7 @@ CREATE TABLE platform.app_session (
   FOREIGN KEY (replaced_by_session_id, person_id)
     REFERENCES platform.app_session(id, person_id),
   CHECK (octet_length(token_hash) = 32),
+  CHECK (octet_length(csrf_token_hash) = 32),
   CHECK (last_seen_at >= created_at),
   CHECK (idle_expires_at > created_at),
   CHECK (absolute_expires_at >= idle_expires_at),

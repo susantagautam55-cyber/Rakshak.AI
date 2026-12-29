@@ -823,3 +823,215 @@ CREATE POLICY rakshak_coordinator_blood_audit_insert ON audit_outbox.event
       event_type, operation, reason_code
     )
   );
+
+
+DO $roles$
+BEGIN
+  CREATE ROLE rakshak_audit_check_owner
+    NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END
+$roles$;
+
+ALTER ROLE rakshak_audit_check_owner
+  NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+
+GRANT USAGE ON SCHEMA platform, blood, outbox, audit_outbox
+  TO rakshak_audit_check_owner;
+GRANT SELECT (id, session_id, person_id, event_type, reason, occurred_at)
+  ON platform.session_event TO rakshak_audit_check_owner;
+GRANT SELECT (id, aggregate_id, aggregate_version, event_type, schema_version, payload)
+  ON outbox.event TO rakshak_audit_check_owner;
+GRANT SELECT (request_id, sequence, actor_person_id, previous_status, next_status)
+  ON blood.transition TO rakshak_audit_check_owner;
+GRANT CREATE ON SCHEMA audit_outbox TO rakshak_audit_check_owner;
+
+DROP POLICY IF EXISTS rakshak_audit_check_source_read ON outbox.event;
+CREATE POLICY rakshak_audit_check_source_read ON outbox.event
+  FOR SELECT TO rakshak_audit_check_owner USING (true);
+DROP POLICY IF EXISTS rakshak_audit_check_transition_read ON blood.transition;
+CREATE POLICY rakshak_audit_check_transition_read ON blood.transition
+  FOR SELECT TO rakshak_audit_check_owner USING (true);
+
+GRANT rakshak_audit_check_owner TO CURRENT_USER;
+SET ROLE rakshak_audit_check_owner;
+
+CREATE OR REPLACE FUNCTION audit_outbox.is_valid_session_event(
+  p_source_event_id uuid,
+  p_resource_id uuid,
+  p_actor_person_id uuid,
+  p_event_type text,
+  p_operation text,
+  p_reason_code text,
+  p_occurred_at timestamptz
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM platform.session_event AS source_event
+    WHERE source_event.id = p_source_event_id
+      AND source_event.session_id = p_resource_id
+      AND source_event.person_id = p_actor_person_id
+      AND source_event.occurred_at = p_occurred_at
+      AND (
+        (
+          p_event_type = 'identity.session.created'
+          AND p_operation = 'create'
+          AND p_reason_code = 'sign_in'
+          AND source_event.event_type = 'created'
+          AND source_event.reason = 'sign_in'
+        )
+        OR
+        (
+          p_event_type = 'identity.session.rotated'
+          AND p_operation = 'rotate'
+          AND p_reason_code = 'rotation'
+          AND source_event.event_type = 'rotated'
+          AND source_event.reason = 'rotation'
+        )
+        OR
+        (
+          p_event_type = 'identity.session.revoked'
+          AND p_operation = 'revoke'
+          AND p_reason_code IN ('logout', 'account_recovery', 'security_action')
+          AND source_event.event_type = 'revoked'
+          AND source_event.reason = p_reason_code
+        )
+      )
+  )
+$function$;
+
+CREATE OR REPLACE FUNCTION audit_outbox.is_valid_blood_source_event(
+  p_source_event_id uuid,
+  p_resource_id uuid,
+  p_actor_person_id uuid,
+  p_event_type text,
+  p_operation text,
+  p_reason_code text
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM outbox.event AS source_event
+    JOIN blood.transition AS source_transition
+      ON source_transition.request_id = source_event.aggregate_id
+      AND source_transition.sequence = source_event.aggregate_version
+    WHERE source_event.id = p_source_event_id
+      AND source_event.aggregate_id = p_resource_id
+      AND source_event.schema_version = 1
+      AND source_event.payload ->> 'requestId' = p_resource_id::text
+      AND source_event.payload ->> 'status' = p_reason_code
+      AND source_transition.actor_person_id = p_actor_person_id
+      AND source_transition.next_status = p_reason_code
+      AND (
+        (
+          p_event_type = 'blood.request.submitted'
+          AND p_operation = 'submit'
+          AND p_reason_code = 'submitted'
+          AND source_event.event_type = 'healthcare.blood.request.submitted'
+          AND source_event.aggregate_version = 1
+          AND source_transition.sequence = 1
+          AND source_transition.previous_status IS NULL
+        )
+        OR
+        (
+          p_event_type = 'blood.request.transitioned'
+          AND p_operation = 'transition'
+          AND p_reason_code <> 'submitted'
+          AND source_event.event_type = 'healthcare.blood.request.' || p_reason_code
+          AND source_event.aggregate_version > 1
+        )
+      )
+  )
+$function$;
+
+REVOKE ALL ON FUNCTION audit_outbox.is_valid_session_event(
+  uuid, uuid, uuid, text, text, text, timestamptz
+) FROM PUBLIC;
+REVOKE ALL ON FUNCTION audit_outbox.is_valid_blood_source_event(
+  uuid, uuid, uuid, text, text, text
+) FROM PUBLIC;
+
+RESET ROLE;
+REVOKE CREATE ON SCHEMA audit_outbox FROM rakshak_audit_check_owner;
+REVOKE rakshak_audit_check_owner FROM CURRENT_USER;
+
+GRANT EXECUTE ON FUNCTION audit_outbox.is_valid_session_event(
+  uuid, uuid, uuid, text, text, text, timestamptz
+) TO rakshak_session_manager;
+GRANT EXECUTE ON FUNCTION audit_outbox.is_valid_blood_source_event(
+  uuid, uuid, uuid, text, text, text
+) TO rakshak_patient_blood, rakshak_coordinator_blood;
+
+DROP POLICY IF EXISTS rakshak_identity_session_audit_insert ON audit_outbox.event;
+CREATE POLICY rakshak_identity_session_audit_insert ON audit_outbox.event
+  FOR INSERT TO rakshak_session_manager
+  WITH CHECK (
+    actor_type = 'person'
+    AND actor_person_id IS NOT NULL
+    AND resource_type = 'app_session'
+    AND outcome = 'success'
+    AND audit_outbox.is_valid_session_event(
+      source_event_id, resource_id, actor_person_id,
+      event_type, operation, reason_code, occurred_at
+    )
+  );
+
+DROP POLICY IF EXISTS rakshak_patient_blood_audit_insert ON audit_outbox.event;
+CREATE POLICY rakshak_patient_blood_audit_insert ON audit_outbox.event
+  FOR INSERT TO rakshak_patient_blood
+  WITH CHECK (
+    event_type = 'blood.request.submitted'
+    AND actor_type = 'person'
+    AND actor_person_id =
+      NULLIF(current_setting('rakshak.person_id', true), '')::uuid
+    AND resource_type = 'blood_request'
+    AND operation = 'submit'
+    AND outcome = 'success'
+    AND EXISTS (
+      SELECT 1
+      FROM blood.request AS request
+      WHERE request.id = resource_id
+        AND request.patient_person_id = actor_person_id
+        AND request.status = 'submitted'
+        AND request.version = 1
+    )
+    AND audit_outbox.is_valid_blood_source_event(
+      source_event_id, resource_id, actor_person_id,
+      event_type, operation, reason_code
+    )
+  );
+
+DROP POLICY IF EXISTS rakshak_coordinator_blood_audit_insert ON audit_outbox.event;
+CREATE POLICY rakshak_coordinator_blood_audit_insert ON audit_outbox.event
+  FOR INSERT TO rakshak_coordinator_blood
+  WITH CHECK (
+    event_type = 'blood.request.transitioned'
+    AND actor_type = 'person'
+    AND actor_person_id =
+      NULLIF(current_setting('rakshak.person_id', true), '')::uuid
+    AND resource_type = 'blood_request'
+    AND operation = 'transition'
+    AND outcome = 'success'
+    AND EXISTS (
+      SELECT 1
+      FROM blood.request AS request
+      WHERE request.id = resource_id
+        AND request.receiving_organisation_id =
+          NULLIF(current_setting('rakshak.organisation_id', true), '')::uuid
+    )
+    AND audit_outbox.is_valid_blood_source_event(
+      source_event_id, resource_id, actor_person_id,
+      event_type, operation, reason_code
+    )
+  );

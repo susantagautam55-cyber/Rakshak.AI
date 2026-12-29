@@ -1,29 +1,29 @@
 export async function listFacilities(pool) {
   const { rows } = await pool.query(
-    \`SELECT facility.id, facility.name, facility.organisation_id
+    `SELECT facility.id, facility.name, facility.organisation_id
      FROM directory.facility AS facility
      JOIN platform.organisation AS organisation
        ON organisation.id = facility.organisation_id
      WHERE facility.status = 'active'
        AND organisation.status = 'active'
-     ORDER BY facility.name, facility.id\`
+     ORDER BY facility.name, facility.id`
   );
   return rows;
 }
 
 export async function listBloodServices(pool) {
   const { rows } = await pool.query(
-    \`SELECT id, name
+    `SELECT id, name
      FROM platform.organisation
      WHERE type = 'blood_service' AND status = 'active'
-     ORDER BY name, id\`
+     ORDER BY name, id`
   );
   return rows;
 }
 
 export async function isActiveBloodRequestDestination(pool, facilityId, receivingOrganisationId) {
   const { rows } = await pool.query(
-    \`SELECT facility.id
+    `SELECT facility.id
      FROM directory.facility AS facility
      JOIN platform.organisation AS hospital
        ON hospital.id = facility.organisation_id
@@ -34,7 +34,7 @@ export async function isActiveBloodRequestDestination(pool, facilityId, receivin
        AND receiving.status = 'active'
      WHERE facility.id = $1
        AND facility.status = 'active'
-     LIMIT 1\`,
+     LIMIT 1`,
     [facilityId, receivingOrganisationId]
   );
   return rows.length === 1;

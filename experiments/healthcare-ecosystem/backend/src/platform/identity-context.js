@@ -3,7 +3,7 @@ import { workspaceList } from "./workspaces.js";
 
 const verifiedPrincipals = new WeakSet();
 
-const membershipQuery = \`
+const membershipQuery = `
   SELECT
     membership.id,
     membership.organisation_id,
@@ -31,7 +31,7 @@ const membershipQuery = \`
   GROUP BY membership.id, membership.organisation_id, organisation.name,
            organisation.type, membership.role, membership.starts_at, membership.ends_at
   ORDER BY organisation.name, membership.role, membership.id
-\`;
+`;
 
 function nonEmptyText(value) {
   return typeof value === "string" && value.trim().length > 0;

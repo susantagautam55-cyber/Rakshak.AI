@@ -9,12 +9,12 @@ export async function listRequests(pool, receivingOrganisationId, limit = 25, be
     throw new Error("INVALID_CURSOR");
   }
   const result = await pool.query(
-    \`SELECT id, hospital_facility_id, receiving_organisation_id, status, version,
+    `SELECT id, hospital_facility_id, receiving_organisation_id, status, version,
             created_at, updated_at, created_at::text AS cursor_created_at
      FROM blood.request
      WHERE receiving_organisation_id = $1
        AND ($2::timestamptz IS NULL OR (created_at, id) < ($2::timestamptz, $3::uuid))
-     ORDER BY created_at DESC, id DESC LIMIT $4\`,
+     ORDER BY created_at DESC, id DESC LIMIT $4`,
     [receivingOrganisationId, before?.createdAt ?? null, before?.id ?? null, limit + 1]
   );
   const hasMore = result.rows.length > limit;

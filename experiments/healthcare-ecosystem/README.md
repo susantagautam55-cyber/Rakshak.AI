@@ -1,15 +1,18 @@
 # Healthcare ecosystem foundation
 
-> **Canonical healthcare direction:** This directory is the chosen,
-> actively maintained healthcare experiment. It stays pure, in-memory,
-> synthetic-only and aligned with the shared Kafka/PostgreSQL plans described
-> in `experiments/emergency-core/`.
+See the [healthcare product specification](PRODUCT_SPEC.md) for the public landing page, shared dashboard, role workspaces and first integrated workflow. It describes the target experience, not completed screens.
+
+> **Canonical healthcare direction:** This directory contains the healthcare
+> backend foundation and synthetic interface previews. The target design gives
+> each bounded data domain its own database, credentials and migration history.
+> Identity is separate from personal profile, organisation membership and
+> clinical records. Emergency Core retains separate storage and event access.
 >
 > **Consolidation note:** The earlier standalone four-role Express + SQLite
-> demo in `experiments/health-ecosystem/` is frozen as a legacy reference and
-> must not be extended as the target architecture. It introduced accounts,
-> sessions and a persistent medical-style schema that are outside the roadmap
-> scope for this milestone.
+> application in `experiments/health-ecosystem/` is frozen as a legacy
+> reference and must not be extended as the target foundation. It has a
+> different account/session and SQLite data model. Do not migrate or reuse it
+> without reviewing its design against the new identity and data boundaries.
 >
 > **Verification note:** The automated unit/regression tests in this directory
 > run with `node --test experiments/healthcare-ecosystem/*.test.js` and in CI.
@@ -18,9 +21,9 @@
 
 ## Scope
 
-The healthcare ecosystem is a separate, long-term Rakshak module. It shares the planned PostgreSQL and Kafka foundation with Emergency Core, but keeps its own tables, event types and workflows. Emergency Core remains the priority.
+The healthcare ecosystem is a separate Rakshak application and domain boundary. Each data domain has its own database, migrations and runtime credentials. The application may begin as a modular monolith, while database boundaries remain separate. Local development may use one PostgreSQL service with multiple logical databases; that is not production physical isolation. Emergency Core remains separate, with independently owned storage and restricted event access.
 
-This first phase is a design and synthetic-data experiment only. It does not support real patients, medical records, prescriptions, live provider matching, medicine delivery or emergency dispatch.
+The backend now includes a synthetic-data persistence foundation for identity references, memberships, facilities, blood requests, request history and outbox records. Its protected route factories remain unmounted until real authentication and session security are implemented. The interface pages are still fictional previews. The project does not support real patients, medical records, prescriptions, live provider matching, medicine delivery or emergency dispatch.
 
 ## Proposed roles
 
@@ -31,23 +34,41 @@ This first phase is a design and synthetic-data experiment only. It does not sup
 
 Roles describe future workflows, not implemented accounts or permissions.
 
-## First milestone
+## Current foundation
 
-Build a small fictional provider directory with hospitals, clinicians and pharmacies. Use a common provider identifier and provider type, with type-specific details kept separate. Start with read-only listing and filtering. The existing care portal also supports simulated appointment and refill requests. The directory can fill the request form, and the clinician view can review requests. Manual entry remains available.
+The synthetic provider directory and its read-only listing and filtering are available in the healthcare preview. The backend also provides active facility and blood-service directory reads, plus transactional blood-request operations and patient, coordinator and hospital service layers. The browser previews are not connected to the protected backend routes. Appointment and refill workflows remain preview features and are not part of the persisted healthcare backend workflow.
 
 ## Data and events
 
-Use a separate healthcare schema in the shared PostgreSQL database. Keep emergency tables unchanged. Use synthetic identifiers and clearly marked fictional records. Do not store patient health information.
+Use the separate domain databases described in `DATABASE_MAPPING.md`. New migration histories and runtime pools exist for identity, organisation, blood and notification; the legacy combined-schema migration chain remains only for synthetic regression tests. The blood patient, coordinator, hospital and outbox workloads use separate login identities and CONNECT restrictions. Notification has separate worker and recipient identities; row-level security restricts inbox data to the recipient context. The runtime-login provisioning SQL is not yet applied to a production server. Use fictional records only. The current blood workflow does not store real patient health information.
 
-Kafka events should use a healthcare namespace and a versioned envelope. Publish only after the related database change is committed, using an outbox when event publishing is introduced. Consumers must tolerate duplicate delivery. No healthcare event may trigger emergency dispatch.
+Each domain publishes only its own committed events. Write an outbox record in the same local transaction as the owning domain's change, then publish through the healthcare Kafka namespace using a domain service identity. Consumers must tolerate duplicate delivery and write results to their own database. Do not use cross-database transactions. Healthcare services must not publish to Emergency Core dispatch topics or trigger emergency dispatch.
 
 ## Interface
 
-The directory is available in the simulated care portal at `experiments/accident-detection/frontend/care-portal.html`. Requests are held in memory for the page session and are not saved to a database. The preview limits requests to 20 and preserves existing requests when the limit is reached.
+The directory is available in the healthcare portal at `experiments/accident-detection/frontend/care-portal.html`. The current canonical preview holds requests in page memory and does not save them to a database. The preview limits requests to 20 and preserves existing requests when the limit is reached. PR #129 separately proposes tab-scoped appointment and blood-request workflows, but that pull request remains open and unmerged; its state is not the canonical persistence model.
 
 The directory supports search by provider name, location, type and service. Pharmacy cards also show a fictional medicine availability list. These entries are static examples, not stock, prescription or dispensing information.
 
 The directory should work on mobile and desktop. Show provider type, fictional location and available services. Include loading, empty and error states. Clearly label all content as simulated.
+
+The root landing page also contains a shared-workspace preview. It requests fictional profile options from the local public API, which runs the backend workspace model against sample memberships and returns workspace types. The page uses those types to populate the active-workspace selector. It is not a login system, does not retrieve approved memberships for a real person and does not grant access.
+
+## Identity and session security
+
+The backend identity resolver and route-context builder are provider-neutral
+foundation code only. Before implementing login or mounting patient and staff
+routes, follow [Sign-in and session security](SESSION_SECURITY.md). It records
+the required session lifecycle, cookie controls, CSRF, account linking,
+revocation and verification tests. No provider has been selected and no
+session system is live.
+
+The person record is independent of login identity and government documents.
+Every child has their own person UUID. Family relationships do not grant
+access by themselves; future dependent actions require a separately reviewed
+guardian authorization. See
+[Person identity and guardian model](PERSON_IDENTITY_AND_GUARDIAN_MODEL.md).
+No document verification or guardian workflow is implemented.
 
 ## Before a real pilot
 
@@ -279,10 +300,12 @@ Phase 1 is a source-level simulation milestone. Automated regression tests run l
 
 A design-only boundary for future notification delivery adapters, consent rechecking, durable deduplication, receipt handling and manual fallback is documented in [NOTIFICATION_ADAPTER_DESIGN.md](NOTIFICATION_ADAPTER_DESIGN.md). It is not implemented and does not authorize live messaging.
 
-## Blank POV hub
+## Role workspace previews
 
-The [healthcare POV hub](../accident-detection/frontend/healthcare-hub.html) is a blank static shell for patient, doctor, hospital, pharmacy, blood coordination and responder views. It loads the empty collection shape from `care-hub-store.js`, displays empty states only and does not include seed records, accounts, browser storage or database access. Dedicated [patient](../accident-detection/frontend/patient-pov.html), [doctor](../accident-detection/frontend/doctor-pov.html), [hospital](../accident-detection/frontend/hospital-pov.html), [pharmacy](../accident-detection/frontend/pharmacy-pov.html), [blood coordination](../accident-detection/frontend/blood-pov.html) and [responder](../accident-detection/frontend/responder-pov.html) blank POV pages are linked from the hub.
+The main landing page includes public news and notices and a fictional workspace selector. The existing [healthcare overview](../accident-detection/frontend/healthcare-hub.html), [patient](../accident-detection/frontend/patient-pov.html), [doctor](../accident-detection/frontend/doctor-pov.html), [hospital](../accident-detection/frontend/hospital-pov.html), [pharmacy](../accident-detection/frontend/pharmacy-pov.html), [blood coordination](../accident-detection/frontend/blood-coordination.html) and [responder](../accident-detection/frontend/responder-pov.html) pages are previews, not signed-in workspaces.
 
-## Future database mapping
+The hospital page contains a static sample queue and facility preparation checklist. The blood coordination page simulates a patient submitting a request and a coordinator handling it. In that one browser session, the patient can select their sample requests while the coordinator has a separate organisation queue. The active sample lifecycle follows the backend state sequence: submitted, acknowledged, coordinating, ready for collection and closed. The preview does not use the healthcare database, create separate user sessions or send notifications. The patient and coordinator screens are not connected to each other across different browsers or devices.
 
-A design-only mapping from each feature and POV to future PostgreSQL tables, access boundaries and data-minimization gates is in [DATABASE_MAPPING.md](DATABASE_MAPPING.md). It does not add a database, accounts or persistent records to the project.
+## Database architecture
+
+The target domain database map and current prototype-to-target migration work are documented in [DATABASE_MAPPING.md](DATABASE_MAPPING.md). The supporting [database boundaries](DATABASE_BOUNDARIES.md), [data classification](DATA_CLASSIFICATION.md) and [database security model](DATABASE_SECURITY_MODEL.md) define ownership and isolation. These documents do not mean future databases have already been provisioned.

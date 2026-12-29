@@ -2,6 +2,8 @@
 
 This is a local, non-production starting point, not a live emergency service. No real sensor input, patient data, notifications or dispatch are supported. It does not modify the existing accident-detection API or safety contract.
 
+The target architecture keeps Emergency Core outside the healthcare database and gives it separately scoped service identities and Kafka topics. The healthcare backend must not have credentials or permissions to read Emergency Core storage or publish to its topics. Local or CI infrastructure may be shared only when separate databases, credentials and topic ACLs enforce the boundary. This is a design rule, not a claim that a production isolation environment already exists.
+
 ## Local run
 Install Docker with Compose and Node.js 20+.
 From this directory:

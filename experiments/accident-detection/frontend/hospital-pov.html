@@ -2,76 +2,251 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Blank hospital point-of-view preview for the Rakshak.AI synthetic-only research project.">
-  <title>Rakshak.AI — Hospital POV (blank preview)</title>
+  <meta name="description" content="Fictional hospital workspace preview for Rakshak.AI.">
+  <title>Rakshak.AI — Hospital workspace preview</title>
   <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./css/healthcare-hub.css">
+  <style>
+    .facility-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .facility-label { color: var(--muted); margin-bottom: 4px; }
+    .request-list { display: grid; gap: 12px; }
+    .request-card { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+    .request-card[hidden] { display: none; }
+    .request-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .request-card h3 { margin-bottom: 4px; }
+    .request-details { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .request-details summary { color: var(--accent); cursor: pointer; font-weight: 650; }
+    .request-details ol { margin-bottom: 0; padding-left: 20px; color: var(--muted); }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+    .filter-bar button { border: 1px solid var(--line); border-radius: 999px; background: white; color: var(--ink); padding: 8px 12px; font: inherit; cursor: pointer; }
+    .filter-bar button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: white; }
+    .readiness-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .readiness-item { padding: 14px; border: 1px solid var(--line); border-radius: 11px; }
+    .readiness-item p { margin: 5px 0 0; color: var(--muted); }
+    .status-pending { background: #fff7e6; color: #7b4b08; }
+    .status-progress { background: #e8f0ff; color: #214c88; }
+    .status-ready { background: #e3f0e9; color: #104c3a; }
+    .status-closed { background: #edf0ee; color: #46534d; }
+    @media (max-width: 640px) { .request-card { padding: 13px; } }
+  </style>
 </head>
 <body>
 <main class="page">
   <header class="topbar">
     <div>
-      <p class="eyebrow">Blank preview</p>
-      <h1>Hospital POV</h1>
-      <p class="lead">Facility profile, service listings and coordination overview shell. No records are loaded.</p>
+      <p class="eyebrow">Hospital workspace</p>
+      <h1>Facility coordination</h1>
+      <p class="lead">A shared workspace concept for hospital staff to review facility information and follow blood-coordination requests.</p>
     </div>
-    <nav class="top-links" aria-label="Hospital preview navigation">
-      <a href="./healthcare-hub.html">Healthcare POV hub</a>
-      <a href="./care-portal.html">Care portal</a>
-      <a href="./index.html">Simulation home</a>
+    <nav class="top-links" aria-label="Hospital workspace navigation">
+      <a href="../../../index.html">Main landing page</a>
+      <a href="./patient-pov.html">Patient workspace</a>
+      <a href="./doctor-pov.html">Doctor workspace</a>
+      <a href="./blood-coordination.html">Blood coordination preview</a>
     </nav>
   </header>
 
-  <p class="notice"><strong>Blank preview only:</strong> No hospital, staff, service or request records are loaded. No accounts, cookies, browser storage, database or live integrations are used. This page does not provide medical advice or emergency service access.</p>
+  <p class="notice"><strong>Fictional workspace preview:</strong> All facility details and request records on this page are invented examples. This page is not connected to a hospital, patient account, database or notification service. It must not be used to coordinate real care.</p>
 
-  <section class="notices" aria-labelledby="hospital-status-title">
-    <div class="section-head">
+  <section class="notices" aria-labelledby="facility-title">
+    <div class="facility-heading">
       <div>
-        <p class="eyebrow">Overview</p>
-        <h2 id="hospital-status-title">Facility status</h2>
+        <p class="eyebrow">Selected facility · sample only</p>
+        <h2 id="facility-title">Sample District Hospital</h2>
+        <p class="facility-label">Kushma area · illustrative location only</p>
       </div>
-      <span class="pill">Empty by design</span>
+      <span class="pill">Preview facility</span>
     </div>
-    <div class="grid">
+    <div class="grid" style="margin-top:18px;margin-bottom:0">
       <article class="stat-card">
-        <h3>Facilities</h3>
-        <p><strong data-count="hospitals">0</strong> facility records</p>
-        <p class="muted">No fictional hospital profiles loaded.</p>
+        <h3>Open coordination requests</h3>
+        <p><strong>4</strong> fictional requests</p>
+        <p class="muted">Requests still in progress or waiting for collection.</p>
       </article>
       <article class="stat-card">
-        <h3>Care requests</h3>
-        <p><strong data-count="careRequests">0</strong> request records</p>
-        <p class="muted">No appointment or refill requests loaded.</p>
+        <h3>Awaiting acknowledgment</h3>
+        <p><strong>1</strong> fictional request</p>
+        <p class="muted">A staff response has not been recorded in this example.</p>
       </article>
       <article class="stat-card">
-        <h3>Notices</h3>
-        <p><strong data-count="notices">0</strong> notices</p>
-        <p class="muted">No announcements or service notices loaded.</p>
+        <h3>Accepted by staff</h3>
+        <p><strong>2</strong> fictional requests</p>
+        <p class="muted">One acknowledged and one in active coordination.</p>
+      </article>
+      <article class="stat-card">
+        <h3>Ready for collection</h3>
+        <p><strong>1</strong> fictional request</p>
+        <p class="muted">The sample status does not confirm blood availability.</p>
+      </article>
+      <article class="stat-card">
+        <h3>Closed requests</h3>
+        <p><strong>1</strong> fictional request</p>
+        <p class="muted">Shown for workflow history only.</p>
       </article>
     </div>
   </section>
 
-  <section class="panel" aria-labelledby="hospital-sections-title">
-    <h2 id="hospital-sections-title">Hospital workspace</h2>
-    <p class="muted">Blank sections for future approved data contracts.</p>
-    <div class="empty-grid">
-      <article class="empty"><strong>Facility profile</strong><span>No facility name, location or service details loaded.</span></article>
-      <article class="empty"><strong>Service directory</strong><span>No hospital services or availability records loaded.</span></article>
-      <article class="empty"><strong>Incoming requests</strong><span>No appointment or coordination requests loaded.</span></article>
-      <article class="empty"><strong>Access boundary</strong><span>No patient clinical details or staff accounts are present in this preview.</span></article>
+  <section class="panel" aria-labelledby="request-queue-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Coordination</p>
+        <h2 id="request-queue-title">Blood-request activity</h2>
+      </div>
+      <span class="pill">Sample queue</span>
+    </div>
+    <p class="muted">This view represents requests associated with the selected facility. It contains no patient names, blood-group details or clinical information.</p>
+    <div class="filter-bar" role="group" aria-label="Filter requests by status">
+      <button type="button" data-filter="all" aria-pressed="true">All requests</button>
+      <button type="button" data-filter="submitted" aria-pressed="false">Awaiting response</button>
+      <button type="button" data-filter="acknowledged" aria-pressed="false">Acknowledged</button>
+      <button type="button" data-filter="coordinating" aria-pressed="false">Coordination underway</button>
+      <button type="button" data-filter="ready_for_collection" aria-pressed="false">Ready for collection</button>
+      <button type="button" data-filter="closed" aria-pressed="false">Closed</button>
+    </div>
+    <p class="muted" id="queue-count" role="status" aria-live="polite">Showing 5 fictional requests.</p>
+    <div class="request-list" id="request-list">
+      <article class="request-card" data-request-status="submitted">
+        <div class="request-top">
+          <div>
+            <p class="eyebrow">Request BR-SAMPLE-1001</p>
+            <h3>Blood coordination request</h3>
+            <p class="muted">Receiving organisation: Sample Blood Service</p>
+          </div>
+          <span class="pill status-pending">Awaiting response</span>
+        </div>
+        <p class="muted">Submitted today at 09:10 · fictional timestamp</p>
+        <details class="request-details">
+          <summary>View sample activity</summary>
+          <ol>
+            <li>09:10 — Request submitted by the sample facility.</li>
+            <li>09:10 — Coordination notification planned; no message was sent.</li>
+          </ol>
+        </details>
+      </article>
+
+      <article class="request-card" data-request-status="acknowledged">
+        <div class="request-top">
+          <div>
+            <p class="eyebrow">Request BR-SAMPLE-1002</p>
+            <h3>Blood coordination request</h3>
+            <p class="muted">Receiving organisation: Sample Blood Service</p>
+          </div>
+          <span class="pill status-progress">Acknowledged</span>
+        </div>
+        <p class="muted">Submitted yesterday at 16:20 · fictional timestamp</p>
+        <details class="request-details">
+          <summary>View sample activity</summary>
+          <ol>
+            <li>16:20 — Request submitted by the sample facility.</li>
+            <li>16:27 — Sample coordinator acknowledgment recorded.</li>
+          </ol>
+        </details>
+      </article>
+
+      <article class="request-card" data-request-status="ready_for_collection">
+        <div class="request-top">
+          <div>
+            <p class="eyebrow">Request BR-SAMPLE-1003</p>
+            <h3>Blood coordination request</h3>
+            <p class="muted">Receiving organisation: Sample Blood Service</p>
+          </div>
+          <span class="pill status-ready">Ready for collection</span>
+        </div>
+        <p class="muted">Submitted yesterday at 11:45 · fictional timestamp</p>
+        <details class="request-details">
+          <summary>View sample activity</summary>
+          <ol>
+            <li>11:45 — Request submitted by the sample facility.</li>
+            <li>11:52 — Sample coordinator acknowledgment recorded.</li>
+            <li>12:30 — Collection instructions recorded in the example.</li>
+          </ol>
+        </details>
+      </article>
+
+      <article class="request-card" data-request-status="coordinating">
+        <div class="request-top">
+          <div>
+            <p class="eyebrow">Request BR-SAMPLE-1004</p>
+            <h3>Blood coordination request</h3>
+            <p class="muted">Receiving organisation: Sample Blood Service</p>
+          </div>
+          <span class="pill status-progress">Coordination underway</span>
+        </div>
+        <p class="muted">Submitted today at 08:35 · fictional timestamp</p>
+        <details class="request-details">
+          <summary>View sample activity</summary>
+          <ol>
+            <li>08:35 — Request submitted by the sample facility.</li>
+            <li>08:41 — Sample coordinator acknowledgment recorded.</li>
+            <li>08:48 — Blood-service coordination started in the example.</li>
+          </ol>
+        </details>
+      </article>
+
+      <article class="request-card" data-request-status="closed">
+        <div class="request-top">
+          <div>
+            <p class="eyebrow">Request BR-SAMPLE-1005</p>
+            <h3>Blood coordination request</h3>
+            <p class="muted">Receiving organisation: Sample Blood Service</p>
+          </div>
+          <span class="pill status-closed">Closed</span>
+        </div>
+        <p class="muted">Submitted two days ago · fictional timestamp</p>
+        <details class="request-details">
+          <summary>View sample activity</summary>
+          <ol>
+            <li>10:05 — Request submitted by the sample facility.</li>
+            <li>10:12 — Sample coordinator acknowledgment recorded.</li>
+            <li>10:30 — Blood-service coordination started.</li>
+            <li>11:00 — Collection instructions recorded.</li>
+            <li>11:30 — Coordination closed in the example.</li>
+          </ol>
+        </details>
+      </article>
+    </div>
+    <p id="queue-empty" class="empty" hidden>No sample requests match this filter.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="facility-readiness-title" style="margin-top:24px">
+    <p class="eyebrow">Preparation</p>
+    <h2 id="facility-readiness-title">Facility setup status</h2>
+    <p class="muted">These are items that would need to be agreed with hospital management before a pilot. The current preview has not configured them.</p>
+    <div class="readiness-list">
+      <article class="readiness-item">
+        <strong>Facility profile</strong>
+        <span class="pill status-pending">Not configured</span>
+        <p>Official facility details and service contacts require confirmation.</p>
+      </article>
+      <article class="readiness-item">
+        <strong>Responsible staff</strong>
+        <span class="pill status-pending">Not assigned</span>
+        <p>Hospital management must identify staff responsible for the workflow.</p>
+      </article>
+      <article class="readiness-item">
+        <strong>After-hours process</strong>
+        <span class="pill status-pending">Not agreed</span>
+        <p>Contact coverage, escalation and manual fallback need partner approval.</p>
+      </article>
+      <article class="readiness-item">
+        <strong>Staff training</strong>
+        <span class="pill status-pending">Not started</span>
+        <p>Training and operating instructions must be prepared before a pilot.</p>
+      </article>
     </div>
   </section>
 
   <section class="related" aria-labelledby="hospital-related-title">
-    <h2 id="hospital-related-title">Related previews</h2>
-    <nav class="top-links" aria-label="Related hospital previews">
-      <a href="./pharmacy-pov.html">Pharmacy POV</a>
+    <h2 id="hospital-related-title">Related workspaces</h2>
+    <nav class="top-links" aria-label="Related workspace previews">
+      <a href="./patient-pov.html">Patient</a>
+      <a href="./doctor-pov.html">Doctor</a>
       <a href="./blood-coordination.html">Blood coordination</a>
-      <a href="../../../index.html">Main landing page</a>
+      <a href="./pharmacy-pov.html">Pharmacy</a>
+      <a href="./healthcare-hub.html">Healthcare overview</a>
     </nav>
   </section>
 </main>
-<script src="../../healthcare-ecosystem/care-hub-store.js"></script>
-<script src="./js/healthcare-hub.js"></script>
+<script src="./js/hospital-pov.js"></script>
 </body>
 </html>

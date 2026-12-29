@@ -1,8 +1,16 @@
 # Rakshak
 
+See the [architecture decision register](ARCHITECTURE_DECISIONS.md) for proposed choices, owners and evidence required before acceptance.
+
 [![Backend workflow](https://github.com/susantagautam55-cyber/Rakshak.AI/actions/workflows/backend-tests.yml/badge.svg?branch=main)](https://github.com/susantagautam55-cyber/Rakshak.AI/actions/workflows/backend-tests.yml)
 
-Rakshak.AI's current technical focus is an educational research prototype for **simulated vehicle-impact event review**. It is not a crash detector or emergency service: no live sensors, patient records, provider integrations, or emergency dispatch are connected. The broader connected-care vision remains on the [roadmap](ROADMAP.md), but is not implemented.
+Rakshak is a student-built research and software project with two separate technical areas: Emergency Core and a wider healthcare ecosystem. They are designed to work toward a connected-care vision, but they are not currently one integrated service. The repository contains synthetic experiments and a healthcare backend foundation developed with fictional records.
+
+The foundation branch contains a synthetic healthcare backend with separate PostgreSQL migration histories and runtime pools for identity, organisation, blood coordination and notification. The blood database separates patient, coordinator, hospital and outbox-publisher login identities. The notification database separates worker and recipient logins and scopes recipient inbox reads with row-level security. Identity, Blood and Notification also write selected audit events to source-local outboxes inside their own transactions; the central audit database and relay are not yet implemented. The legacy combined-schema migration chain remains for regression tests only. The new databases are exercised with disposable synthetic integration tests; production databases, passwords and protected routes have not been configured.
+
+These backend components are not a live healthcare API. Protected route factories and the authenticated route-composition adapter remain unmounted. No identity provider, real session verifier, login flow, application session store, browser cookie, CSRF middleware or account-recovery process is connected. The public server is limited to public content and fictional previews. No real patient records, live provider integrations, notifications, calls or emergency dispatch are enabled.
+
+Emergency Core remains a separate deterministic incident-processing experiment with its own Kafka and PostgreSQL work. Its event pipeline is not connected to the healthcare backend, and it does not dispatch real emergencies. The [roadmap](ROADMAP.md) and [system architecture](ARCHITECTURE.md) explain the current boundaries and the remaining implementation stages.
 
 Read the [vehicle-impact problem statement](PROBLEM_STATEMENT.md), [faculty research proposal](RESEARCH_BRIEF.md), [technical discussion paper](A_STATE_TECHNICAL_REPORT.md), [10-slide program pitch](PITCH_DECK_THROWN_TO_THE_WOLVES_EPICENTERU.md), and [draft data-collection protocol](DATA_COLLECTION_PROTOCOL.md) for the research question, current evidence, and approval boundaries.
 
@@ -13,6 +21,9 @@ Read the [vehicle-impact problem statement](PROBLEM_STATEMENT.md), [faculty rese
 ## Repository map
 
 - [Roadmap](ROADMAP.md) and [pilot exit criteria](PILOT_EXIT_CRITERIA.md)
+- [System architecture proposal](ARCHITECTURE.md) (target design; pending review)
+- [Access-control matrix](ACCESS_CONTROL_MATRIX.md) (proposed healthcare permissions; pending implementation)
+- [Identity-provider evaluation](IDENTITY_PROVIDER_EVALUATION.md) (candidate comparison; no provider selected)
 - [Safety contract](SAFETY_CONTRACT.md) and [data-collection protocol](DATA_COLLECTION_PROTOCOL.md)
 - [Blank healthcare POV hub](experiments/accident-detection/frontend/healthcare-hub.html)
 - [Canonical healthcare ecosystem modules](experiments/healthcare-ecosystem/README.md)
@@ -26,13 +37,17 @@ The separate [Emergency Core experiment](experiments/emergency-core/) uses a Kaf
 
 This is a simulation only: no real patient data, live emergency notifications, or automated dispatch. PostgreSQL integration tests run in GitHub Actions; passing them does not establish real-world safety or readiness.
 
-## Healthcare ecosystem: canonical simulation modules
+## Healthcare ecosystem: backend foundation and interface previews
 
-The canonical healthcare experiment is [`experiments/healthcare-ecosystem/`](experiments/healthcare-ecosystem/README.md). It is a set of pure, in-memory, synthetic-only modules (fictional provider directory, message contract, notification planning/tracking, staff roster and blood-request preview) used by the care-portal and blood-coordination preview pages. It has no accounts, database or live integrations and follows the same synthetic-only boundary as the rest of the repository. The [blank healthcare POV hub](experiments/accident-detection/frontend/healthcare-hub.html) links empty patient, doctor, hospital, pharmacy, blood coordination and responder preview pages without seeded records; a [future database mapping](experiments/healthcare-ecosystem/DATABASE_MAPPING.md) is design-only.
+The canonical healthcare code is in [`experiments/healthcare-ecosystem/`](experiments/healthcare-ecosystem/README.md). Its backend contains a synthetic-data persistence foundation: PostgreSQL schema migrations, transactional blood-request submission and transitions, patient history, coordinator queues, hospital read models, membership authorization, identity-context resolution and an outbox. The separate security bootstrap defines restricted database roles, column grants and row-level security policies. The implementation and its limits are documented in the [backend README](experiments/healthcare-ecosystem/backend/README.md).
+
+The healthcare interface remains a preview. Patient, doctor, hospital, pharmacy, blood-coordination and responder pages use fictional records and browser-local or in-memory state; they are not authenticated workspaces and are not connected to the protected backend routes. The authenticated route adapter and patient/staff route factories are deliberately unmounted while the real session-verification and browser-security layers remain unfinished. The [database mapping](experiments/healthcare-ecosystem/DATABASE_MAPPING.md), [database boundaries](experiments/healthcare-ecosystem/DATABASE_BOUNDARIES.md), [data classification](experiments/healthcare-ecosystem/DATA_CLASSIFICATION.md) and [database security model](experiments/healthcare-ecosystem/DATABASE_SECURITY_MODEL.md) describe the target separation; they do not mean every mapped database or feature is already deployed.
+
+PR [#129](https://github.com/susantagautam55-cyber/Rakshak.AI/pull/129) separately proposes appointment and blood-request interface workflows using tab-scoped browser storage. It remains open and unmerged. It is a separate preview change, not the authoritative persistence or authorization architecture.
 
 The older standalone four-role Express + SQLite demo under [`experiments/health-ecosystem/`](experiments/health-ecosystem/README.md) is retained as a frozen reference demo. It is not the target architecture and should not be extended; its fictional accounts and local SQLite database are not part of the approved research scope.
 
-## Architecture
+## Current vehicle-impact simulation flow
 
 ```mermaid
 flowchart LR

@@ -1,14 +1,14 @@
-name: Synthetic health ecosystem
+name: Synthetic healthcare backend tests
 
 on:
   pull_request:
     paths:
-      - 'experiments/health-ecosystem/**'
+      - 'experiments/healthcare-ecosystem/**'
       - '.github/workflows/synthetic-health-ecosystem.yml'
   push:
     branches: [main]
     paths:
-      - 'experiments/health-ecosystem/**'
+      - 'experiments/healthcare-ecosystem/**'
       - '.github/workflows/synthetic-health-ecosystem.yml'
   workflow_dispatch:
 
@@ -16,20 +16,36 @@ permissions:
   contents: read
 
 jobs:
-  health-ecosystem:
+  healthcare-backend:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: healthcare_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test -d healthcare_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
-        working-directory: experiments/health-ecosystem/backend
+        working-directory: experiments/healthcare-ecosystem/backend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: experiments/health-ecosystem/backend/package-lock.json
+          node-version: '22'
       - name: Install backend dependencies
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Run health ecosystem smoke tests
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run healthcare backend tests
         run: npm test
+      - name: Run PostgreSQL authorization and workflow tests
+        env:
+          RAKSHAK_TEST_POSTGRES_URL: postgres://test:test@localhost:5432/healthcare_test
+        run: npm run test:integration

@@ -1,0 +1,16 @@
+{
+  "name": "rakshak-healthcare-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:integration": "node --test --test-concurrency=1 integration/*.test.js",
+    "migrate:domains": "node scripts/migrate-domains.js",
+    "start:public": "node scripts/public-api.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.0",
+    "kafkajs": "2.2.4"
+  }
+}

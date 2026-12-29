@@ -130,6 +130,24 @@ test("invalid, expired or missing sessions are rejected before identity lookup",
   }
 });
 
+test("an identity context is rejected after its verified session expires", async () => {
+  const pool = poolStub();
+  const expiresAt = new Date(Date.now() - 1000).toISOString();
+  const resolver = resolverFor(pool, {
+    verifySession: async () => ({ ...session, expiresAt }),
+    clock: () => new Date(Date.parse(expiresAt) - 1000)
+  });
+  const identity = await resolver.resolve({});
+  const builder = createRouteContextBuilder({
+    async requireOrganisationMembership() { throw new Error("SHOULD_NOT_RUN"); },
+    async requireFacilityMembership() { throw new Error("SHOULD_NOT_RUN"); }
+  });
+  assert.throws(
+    () => builder.patient(identity),
+    { message: "SESSION_NOT_AUTHENTICATED" }
+  );
+});
+
 test("an authenticated identity without a local person link is not admitted", async () => {
   const pool = poolStub({ personId: null });
   await assert.rejects(

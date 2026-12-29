@@ -49,13 +49,15 @@ non-login exception, is never granted to application logins, and owns two
 fixed-search-path functions plus only the outbox columns needed to claim and
 mark pending events. It is the sole row-security-bypass role in this role set.
 
-These controls are groundwork, not a deployed authentication system. No
-identity provider, login/session integration, service login credentials or
-deployed database roles are configured. The person, organisation and facility
-context must be created from a verified server-side session and membership
+These controls are groundwork, not a deployed authentication system. The
+provider-neutral identity resolver and trusted route-context builder are now
+implemented and tested with fictional sessions, but no identity provider,
+actual session-verification adapter, login/session integration, service login
+credentials or deployed database roles are configured. The route context must
+be created from a verified server-side session and database membership
 lookup; it must never come from browser-supplied identifiers. The patient,
-coordinator and hospital route factories remain unmounted until the trusted
-identity context builder and its integration tests exist.
+coordinator and hospital route factories remain unmounted until a real session
+adapter and HTTP security integration are implemented and reviewed.
 
 ## Verified identity and route context
 
@@ -73,13 +75,13 @@ context. It always provides the patient workspace and adds organisation or
 facility workspaces from the person's current memberships. A person may have
 more than one workspace or more than one organisation membership.
 
-The route-context builder accepts only a principal created by the resolver.
-For coordinator and hospital operations it checks the selected membership
-against the resolved membership list, then asks the database-backed
-membership authoriser to check it again before producing route context. A
-revoked or expired membership is denied even when an earlier identity result
-still contains it. Patient context is derived only from the verified local
-person identifier.
+The route-context builder accepts only a principal created by the resolver
+and rejects an expired principal. For coordinator and hospital operations it
+checks the selected membership against the resolved membership list, then
+asks the database-backed membership authoriser to check it again before
+producing route context. A revoked or expired membership is denied even when
+an earlier identity result still contains it. Patient context is derived only
+from the verified local person identifier.
 
 No identity provider has been selected and no session verifier, login flow,
 cookie, session revocation store or account-linking process is configured.
@@ -133,7 +135,7 @@ An unmounted `createCoordinatorBloodRouter` factory now describes the intended s
 | GET /api/v1/organisations/current/blood/requests/{id} | Read one request and its transition history within that organisation. |
 | POST /api/v1/organisations/current/blood/requests/{id}/transitions | Record an allowed transition for a request within that organisation. |
 
-The route factory requires a database-backed membership authoriser. Before every queue, detail or transition operation, it verifies that the trusted caller's `principal.personId` and selected membership belong to the requested organisation, that the membership has the `coordinator` role, that the membership and organisation are active, and that the membership is within its validity dates. Transition audit actor details are taken from the verified membership result. The route factory does not authenticate a person or verify identity-provider tokens. Its `principal.personId` must be populated by a future server-side identity session and must never come from browser-supplied data. The factory remains unmounted until that session and trusted context builder exist.
+The route factory requires a database-backed membership authoriser. Before every queue, detail or transition operation, it verifies that the caller's principal and selected membership belong to the requested organisation, that the membership has the `coordinator` role, that the membership and organisation are active, and that the membership is within its validity dates. Transition audit actor details are taken from the verified membership result. The route factory does not authenticate a person or verify identity-provider tokens by itself; its trusted context is intended to be created by the provider-neutral identity resolver and route-context builder. The factory remains unmounted until a real server-side session verifier and HTTP security integration are connected.
 
 The backend also contains an internal `createHospitalBloodService` for read-only outgoing request history. It lists requests by the supplied hospital facility ID and returns one request with its transition history only when the request belongs to that facility. The result includes the receiving blood-service name and omits patient person identifiers. The service is an internal domain operation and must not be exposed directly to HTTP callers.
 
@@ -144,7 +146,7 @@ An unmounted `createHospitalBloodRouter` factory describes the intended read-onl
 | GET /api/v1/facilities/current/blood/requests | List requests submitted against the active facility context, with bounded cursor pagination. |
 | GET /api/v1/facilities/current/blood/requests/{id} | Read one facility-scoped request and its transition history. |
 
-The route factory requires the database-backed membership authoriser. Before every read, it verifies that the trusted caller's person and selected membership match an active `hospital_staff` membership in the organisation that owns the selected active facility, and that the membership is within its validity dates. It does not authenticate a person or verify identity-provider tokens. Its `principal.personId` must come from a future server-side identity session, never browser-supplied data. The factory remains unmounted until that session and trusted context builder exist.
+The route factory requires the database-backed membership authoriser. Before every read, it verifies that the caller's person and selected membership match an active `hospital_staff` membership in the organisation that owns the selected active facility, and that the membership is within its validity dates. The factory relies on the provider-neutral identity resolver and route-context builder for trusted person context, but no real session verifier or HTTP composition is connected. The factory remains unmounted until that integration is completed and reviewed.
 
 A new request is accepted only when the selected facility and receiving organisation are active and the receiving organisation is a blood service. The request stores the current person ID supplied to the service, a submission key, facility and receiving organisation. It does not accept patient IDs, names, phone numbers, blood group, units, diagnoses or uploaded slips from the request body.
 

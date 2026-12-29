@@ -13,12 +13,14 @@ import { publishPending } from "../src/events/publisher.js";
 import { listPublicPosts, getPublicPost } from "../src/content/public-posts.js";
 import { createMembershipAuthoriser } from "../src/platform/membership-authoriser.js";
 import { createIdentityContextResolver } from "../src/platform/identity-context.js";
+import { createSessionStore } from "../src/platform/session-store.js";
 import { createRouteContextBuilder } from "../src/platform/route-context-builder.js";
 
 const adminUrl = process.env.RAKSHAK_TEST_POSTGRES_URL;
 const id = n => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
 const databaseRoles = new Set([
   "rakshak_identity_resolver",
+  "rakshak_session_manager",
   "rakshak_patient_blood",
   "rakshak_coordinator_blood",
   "rakshak_hospital_blood_reader",
@@ -73,7 +75,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
     url.pathname = "/" + name;
     pool = new pg.Pool({ connectionString: url.toString() });
     await t.test("migrations apply once", async () => {
-      assert.equal((await applyMigrations(pool)).length, 5);
+      assert.equal((await applyMigrations(pool)).length, 6);
       assert.deepEqual(await applyMigrations(pool), []);
       for (const file of ["001_fictional.sql", "002_public_content.sql"]) {
         await pool.query(await readFile(new URL(`../fixtures/${file}`, import.meta.url), "utf8"));
@@ -82,7 +84,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       await pool.query("INSERT INTO content.public_post (id, kind, title, body, state, published_at) VALUES ($1, 'news', 'Private draft', 'Not public', 'draft', now())", [id(403)]);
     });
     await t.test("runtime roles enforce schema, column and publication boundaries", async () => {
-      const roleNames = ["rakshak_identity_resolver", "rakshak_identity_lookup_owner", "rakshak_membership_reader", "rakshak_patient_blood", "rakshak_coordinator_blood", "rakshak_hospital_blood_reader", "rakshak_public_content_reader", "rakshak_outbox_publisher", "rakshak_outbox_owner"];
+      const roleNames = ["rakshak_session_manager", "rakshak_identity_resolver", "rakshak_identity_lookup_owner", "rakshak_membership_reader", "rakshak_patient_blood", "rakshak_coordinator_blood", "rakshak_hospital_blood_reader", "rakshak_public_content_reader", "rakshak_outbox_publisher", "rakshak_outbox_owner"];
       const roles = await pool.query("SELECT rolname, rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolbypassrls FROM pg_roles WHERE rolname = ANY($1::text[])", [roleNames]);
       assert.equal(roles.rows.length, roleNames.length);
       for (const role of roles.rows) {
@@ -118,7 +120,17 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         "has_column_privilege('rakshak_outbox_publisher', 'outbox.event', 'payload', 'UPDATE') AS publisher_cannot_rewrite_payload, " +
         "has_column_privilege('rakshak_outbox_owner', 'outbox.event', 'published_at', 'UPDATE') AS outbox_owner_can_mark_published, " +
         "has_column_privilege('rakshak_outbox_owner', 'outbox.event', 'payload', 'SELECT') AS outbox_owner_can_read_payload, " +
-        "has_schema_privilege('rakshak_outbox_owner', 'outbox', 'CREATE') AS outbox_owner_can_create_objects"
+        "has_schema_privilege('rakshak_outbox_owner', 'outbox', 'CREATE') AS outbox_owner_can_create_objects, " +
+        "has_table_privilege('rakshak_session_manager', 'platform.app_session', 'SELECT') AS session_manager_can_read_sessions, " +
+        "has_table_privilege('rakshak_session_manager', 'platform.app_session', 'INSERT') AS session_manager_can_create_sessions, " +
+        "has_table_privilege('rakshak_session_manager', 'platform.app_session', 'UPDATE') AS session_manager_can_update_sessions, " +
+        "has_table_privilege('rakshak_session_manager', 'platform.app_session', 'DELETE') AS session_manager_cannot_delete_sessions, " +
+        "has_table_privilege('rakshak_session_manager', 'platform.session_event', 'INSERT') AS session_manager_can_append_events, " +
+        "has_table_privilege('rakshak_session_manager', 'platform.session_event', 'SELECT') AS session_manager_cannot_read_events, " +
+        "has_table_privilege('rakshak_session_manager', 'platform.session_event', 'UPDATE') AS session_manager_cannot_update_events, " +
+        "has_table_privilege('rakshak_session_manager', 'platform.session_event', 'DELETE') AS session_manager_cannot_delete_events, " +
+        "has_table_privilege('rakshak_session_manager', 'blood.request', 'SELECT') AS session_manager_cannot_read_blood, " +
+        "has_table_privilege('rakshak_patient_blood', 'platform.app_session', 'SELECT') AS patient_cannot_read_sessions"
       );
       const access = privileges.rows[0];
       assert.equal(access.patient_reads_own_scope, true);
@@ -146,8 +158,22 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       assert.equal(access.outbox_owner_can_mark_published, true);
       assert.equal(access.outbox_owner_can_read_payload, true);
       assert.equal(access.outbox_owner_can_create_objects, false);
+      assert.equal(access.session_manager_can_read_sessions, true);
+      assert.equal(access.session_manager_can_create_sessions, true);
+      assert.equal(access.session_manager_can_update_sessions, true);
+      assert.equal(access.session_manager_cannot_delete_sessions, false);
+      assert.equal(access.session_manager_can_append_events, true);
+      assert.equal(access.session_manager_cannot_read_events, false);
+      assert.equal(access.session_manager_cannot_update_events, false);
+      assert.equal(access.session_manager_cannot_delete_events, false);
+      assert.equal(access.session_manager_cannot_read_blood, false);
+      assert.equal(access.patient_cannot_read_sessions, false);
       const client = await pool.connect();
       try {
+        await client.query("SET ROLE rakshak_session_manager");
+        await assert.rejects(client.query("SELECT * FROM platform.session_event"), error => error.code === "42501");
+        await assert.rejects(client.query("SELECT id FROM blood.request"), error => error.code === "42501");
+        await client.query("RESET ROLE");
         await client.query("SET ROLE rakshak_public_content_reader");
         const published = await client.query("SELECT id FROM content.public_post ORDER BY id");
         assert.equal(published.rows.length, 2);
@@ -195,6 +221,96 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         client.release();
       }
     });
+    await t.test("application sessions are hashed, bounded, rotated and revocable", async () => {
+      let currentTime = new Date("2026-12-29T04:45:00.000Z");
+      const sessionPool = roleBoundPool(pool, "rakshak_session_manager");
+      const store = createSessionStore(sessionPool, {
+        idleTimeoutMs: 60_000,
+        absoluteTimeoutMs: 300_000,
+        clock: () => new Date(currentTime)
+      });
+
+      const created = await store.create({
+        issuer: "https://identity.example.test",
+        subject: "patient-subject-001"
+      });
+      assert.equal(created.personId, id(1));
+      assert.match(created.token, /^[A-Za-z0-9_-]{43}$/);
+
+      const stored = await pool.query(
+        "SELECT token_hash, idle_expires_at, absolute_expires_at FROM platform.app_session WHERE id = $1",
+        [created.sessionId]
+      );
+      assert.equal(stored.rows.length, 1);
+      assert.equal(stored.rows[0].token_hash.length, 32);
+      assert.notEqual(stored.rows[0].token_hash.toString("base64url"), created.token);
+
+      currentTime = new Date(currentTime.getTime() + 30_000);
+      const resolved = await store.resolve(created.token);
+      assert.equal(resolved.sessionId, created.sessionId);
+      assert.equal(resolved.personId, id(1));
+      assert.equal(resolved.issuer, "https://identity.example.test");
+      assert.equal(resolved.subject, "patient-subject-001");
+      assert.equal(
+        resolved.idleExpiresAt,
+        new Date(currentTime.getTime() + 60_000).toISOString()
+      );
+      assert.equal(resolved.expiresAt, created.expiresAt);
+
+      currentTime = new Date(currentTime.getTime() + 15_000);
+      const rotated = await store.rotate(created.token);
+      assert.ok(rotated);
+      assert.notEqual(rotated.token, created.token);
+      assert.equal(rotated.expiresAt, created.expiresAt);
+      assert.equal(await store.resolve(created.token), null);
+      assert.equal((await store.resolve(rotated.token)).sessionId, rotated.sessionId);
+
+      assert.equal(await store.revoke(rotated.token), true);
+      assert.equal(await store.revoke(rotated.token), false);
+      assert.equal(await store.resolve(rotated.token), null);
+
+      const events = await pool.query(
+        "SELECT event_type, reason FROM platform.session_event WHERE person_id = $1",
+        [id(1)]
+      );
+      const recordedEvents = events.rows.map(row => [row.event_type, row.reason]).sort();
+      assert.deepEqual(recordedEvents, [
+        ["created", "rotation"],
+        ["created", "sign_in"],
+        ["revoked", "logout"],
+        ["rotated", "rotation"]
+      ].sort());
+
+      await assert.rejects(
+        store.create({
+          issuer: "https://identity.example.test",
+          subject: "not-linked-subject"
+        }),
+        /IDENTITY_NOT_AVAILABLE/
+      );
+
+      const concurrent = await store.create({
+        issuer: "https://identity.example.test",
+        subject: "patient-subject-001"
+      });
+      const rotations = await Promise.all([
+        store.rotate(concurrent.token),
+        store.rotate(concurrent.token)
+      ]);
+      assert.equal(rotations.filter(Boolean).length, 1);
+      const winner = rotations.find(Boolean);
+      assert.equal(await store.resolve(concurrent.token), null);
+      assert.equal((await store.resolve(winner.token)).sessionId, winner.sessionId);
+
+      const shortLived = await store.create({
+        issuer: "https://identity.example.test",
+        subject: "patient-subject-001"
+      });
+      currentTime = new Date(Date.parse(shortLived.expiresAt) + 1);
+      assert.equal(await store.resolve(shortLived.token), null);
+      assert.equal(await store.rotate(shortLived.token), null);
+    });
+
     await t.test("verified identity resolves local persons and role-limited workspaces", async () => {
       const identityPool = roleBoundPool(pool, "rakshak_identity_resolver");
       const resolver = createIdentityContextResolver({

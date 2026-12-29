@@ -81,6 +81,13 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         allowedRoles: ["hospital_staff"]
       }), /MEMBERSHIP_NOT_AUTHORIZED/);
 
+      await assert.rejects(authoriser.requireOrganisationMembership({
+        personId: id(2),
+        membershipId: id(303),
+        organisationId: id(102),
+        allowedRoles: ["coordinator"]
+      }), /MEMBERSHIP_NOT_AUTHORIZED/);
+
       await pool.query(
         "UPDATE platform.membership SET status = 'inactive' WHERE id = $1",
         [id(302)]

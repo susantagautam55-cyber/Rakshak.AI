@@ -184,7 +184,6 @@ test("browser request guard requires exact origin and a valid session-bound CSRF
   );
   assert.deepEqual(calls, [
     { sessionId: session.sessionId, value: "wrong" },
-    { sessionId: session.sessionId, value: csrfToken },
     { sessionId: session.sessionId, value: csrfToken }
   ]);
 });

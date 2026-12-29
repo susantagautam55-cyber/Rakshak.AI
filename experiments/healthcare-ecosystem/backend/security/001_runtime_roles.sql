@@ -3,6 +3,9 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rakshak_identity_resolver') THEN
     CREATE ROLE rakshak_identity_resolver NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rakshak_identity_lookup_owner') THEN
+    CREATE ROLE rakshak_identity_lookup_owner NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rakshak_membership_reader') THEN
     CREATE ROLE rakshak_membership_reader NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
   END IF;
@@ -28,6 +31,7 @@ END
 $roles$;
 
 ALTER ROLE rakshak_identity_resolver NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE rakshak_identity_lookup_owner NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE rakshak_membership_reader NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE rakshak_patient_blood NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE rakshak_coordinator_blood NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
@@ -41,9 +45,45 @@ REVOKE ALL ON ALL TABLES IN SCHEMA platform, directory, blood, outbox, integrati
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA platform, directory, blood, outbox, integration, content FROM PUBLIC;
 
 GRANT USAGE ON SCHEMA platform, directory TO rakshak_membership_reader, rakshak_identity_resolver;
-GRANT SELECT (person_id, issuer, subject, status) ON platform.identity_link TO rakshak_identity_resolver;
-GRANT SELECT (id, access_status) ON platform.person TO rakshak_identity_resolver;
 GRANT rakshak_membership_reader TO rakshak_identity_resolver;
+
+GRANT USAGE ON SCHEMA platform TO rakshak_identity_lookup_owner;
+GRANT SELECT (person_id, issuer, subject, status)
+  ON platform.identity_link TO rakshak_identity_lookup_owner;
+GRANT SELECT (id, access_status)
+  ON platform.person TO rakshak_identity_lookup_owner;
+GRANT CREATE ON SCHEMA platform TO rakshak_identity_lookup_owner;
+GRANT rakshak_identity_lookup_owner TO CURRENT_USER;
+SET ROLE rakshak_identity_lookup_owner;
+
+CREATE OR REPLACE FUNCTION platform.resolve_active_identity(p_issuer text, p_subject text)
+RETURNS uuid
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $function$
+  SELECT identity_link.person_id
+  FROM platform.identity_link AS identity_link
+  JOIN platform.person AS person
+    ON person.id = identity_link.person_id
+  WHERE identity_link.issuer = p_issuer
+    AND identity_link.subject = p_subject
+    AND identity_link.status = 'active'
+    AND person.access_status = 'active'
+  LIMIT 1
+$function$;
+
+REVOKE ALL ON FUNCTION platform.resolve_active_identity(text, text) FROM PUBLIC;
+RESET ROLE;
+REVOKE CREATE ON SCHEMA platform FROM rakshak_identity_lookup_owner;
+REVOKE rakshak_identity_lookup_owner FROM CURRENT_USER;
+GRANT EXECUTE ON FUNCTION platform.resolve_active_identity(text, text)
+  TO rakshak_identity_resolver;
+REVOKE SELECT (person_id, issuer, subject, status)
+  ON platform.identity_link FROM rakshak_identity_resolver;
+REVOKE SELECT (id, access_status)
+  ON platform.person FROM rakshak_identity_resolver;
 GRANT SELECT (id, person_id, organisation_id, role, status, starts_at, ends_at)
   ON platform.membership TO rakshak_membership_reader;
 GRANT SELECT (id, status, name, type)

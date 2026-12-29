@@ -2,6 +2,7 @@ import { getOrganisationRequest } from "./get-request.js";
 import { listRequests } from "./list-requests.js";
 import { requestHistory } from "./request-history.js";
 import { recordOrganisationTransition } from "./requests.js";
+import { createRequestContextPool } from "../storage/request-context-pool.js";
 
 function requireOrganisationId(organisationId) {
   if (typeof organisationId !== "string" || !organisationId.trim()) {
@@ -15,20 +16,26 @@ export function createBloodCoordinatorService(pool) {
   return {
     async list(organisationId, limit = 25, before = null) {
       requireOrganisationId(organisationId);
-      return listRequests(pool, organisationId, limit, before);
+      const scopedPool = typeof pool.connect === "function"
+        ? createRequestContextPool(pool, { organisationId }) : pool;
+      return listRequests(scopedPool, organisationId, limit, before);
     },
 
     async detail(organisationId, requestId) {
       requireOrganisationId(organisationId);
-      const request = await getOrganisationRequest(pool, requestId, organisationId);
+      const scopedPool = typeof pool.connect === "function"
+        ? createRequestContextPool(pool, { organisationId }) : pool;
+      const request = await getOrganisationRequest(scopedPool, requestId, organisationId);
       if (!request) return null;
-      const history = await requestHistory(pool, requestId);
+      const history = await requestHistory(scopedPool, requestId);
       return { request, history };
     },
 
     async transition(organisationId, requestId, actor, input) {
       requireOrganisationId(organisationId);
-      return recordOrganisationTransition(pool, organisationId, requestId, actor, input);
+      const scopedPool = typeof pool.connect === "function"
+        ? createRequestContextPool(pool, { organisationId }) : pool;
+      return recordOrganisationTransition(scopedPool, organisationId, requestId, actor, input);
     }
   };
 }

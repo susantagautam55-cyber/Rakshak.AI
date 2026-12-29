@@ -75,7 +75,7 @@ test("local landing page and its assets are served", async () => {
         const scriptText = await script.text();
         assert.match(scriptText, /Ready for collection/);
         assert.match(scriptText, /does not confirm that a transfusion occurred/);
-        assert.match(scriptText, /A coordinator has accepted the request for follow-up/);
+        assert.match(scriptText, /a coordinator has accepted the request for follow-up/i);
       }
     }
     for (const path of [

@@ -1,0 +1,297 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import pg from "pg";
+import { applyDomainMigrations } from "../src/storage/domain-migrations.js";
+import { createIdentityContextResolver } from "../src/platform/identity-context.js";
+import { createMembershipAuthoriser } from "../src/platform/membership-authoriser.js";
+import { createRouteContextBuilder } from "../src/platform/route-context-builder.js";
+import { createPatientBloodService } from "../src/blood/patient-service.js";
+import { createBloodCoordinatorService } from "../src/blood/coordinator-service.js";
+import { createHospitalBloodService } from "../src/blood/hospital-service.js";
+
+const adminUrl = process.env.RAKSHAK_TEST_POSTGRES_URL;
+const personId = "00000000-0000-4000-8000-000000000001";
+const coordinatorId = "00000000-0000-4000-8000-000000000002";
+const otherPersonId = "00000000-0000-4000-8000-000000000003";
+const hospitalOrgId = "00000000-0000-4000-8000-000000000101";
+const bloodOrgId = "00000000-0000-4000-8000-000000000102";
+const facilityId = "00000000-0000-4000-8000-000000000201";
+const coordinatorMembershipId = "00000000-0000-4000-8000-000000000301";
+const hospitalMembershipId = "00000000-0000-4000-8000-000000000302";
+
+function roleBoundPool(pool, role) {
+  const approved = new Set([
+    "rakshak_identity_resolver",
+    "rakshak_organisation_membership_reader",
+    "rakshak_organisation_directory_reader",
+    "rakshak_blood_patient",
+    "rakshak_blood_coordinator",
+    "rakshak_blood_hospital_reader"
+  ]);
+  if (!approved.has(role)) throw new Error("UNAPPROVED_TEST_ROLE");
+  return {
+    async connect() {
+      const client = await pool.connect();
+      try {
+        await client.query("SET ROLE " + role);
+      } catch (error) {
+        client.release(error);
+        throw error;
+      }
+      return {
+        query: client.query.bind(client),
+        async release(error) {
+          try {
+            await client.query("RESET ROLE");
+          } finally {
+            client.release(error);
+          }
+        }
+      };
+    },
+    async query(statement, values) {
+      const client = await this.connect();
+      try {
+        return await client.query(statement, values);
+      } finally {
+        await client.release();
+      }
+    }
+  };
+}
+
+function databaseUrl(baseUrl, name) {
+  const url = new URL(baseUrl);
+  url.pathname = "/" + name;
+  return url.toString();
+}
+
+test("identity, organisation and blood domains operate from separate databases",
+  { skip: !adminUrl }, async t => {
+    const domains = ["identity", "organisation", "blood"];
+    const names = domains.map(domain =>
+      "rakshak_split_" + domain + "_" + randomUUID().replaceAll("-", "")
+    );
+    const admin = new pg.Client({ connectionString: adminUrl });
+    const pools = {};
+    const created = [];
+
+    await admin.connect();
+    try {
+      for (const name of names) {
+        await admin.query('CREATE DATABASE "' + name + '"');
+        created.push(name);
+      }
+
+      for (let index = 0; index < domains.length; index++) {
+        const domain = domains[index];
+        pools[domain] = new pg.Pool({
+          connectionString: databaseUrl(adminUrl, names[index]),
+          max: 4
+        });
+        assert.equal((await applyDomainMigrations(pools[domain], domain)).length, 2);
+        assert.deepEqual(await applyDomainMigrations(pools[domain], domain), []);
+      }
+
+      const identity = pools.identity;
+      const organisation = pools.organisation;
+      const blood = pools.blood;
+
+      await identity.query(
+        "INSERT INTO platform.person (id) VALUES ($1), ($2), ($3)",
+        [personId, coordinatorId, otherPersonId]
+      );
+      await identity.query(
+        "INSERT INTO platform.identity_link (id, person_id, issuer, subject) VALUES " +
+        "($1, $2, $4, $5), ($3, $6, $4, $7)",
+        [
+          "00000000-0000-4000-8000-000000000401",
+          personId,
+          "00000000-0000-4000-8000-000000000402",
+          coordinatorId,
+          "https://identity.example.test",
+          "coordinator-001",
+          "patient-001"
+        ]
+      );
+
+      await organisation.query(
+        "INSERT INTO platform.organisation (id, name, type, status) VALUES " +
+        "($1, 'Fictional Hospital', 'hospital', 'active'), " +
+        "($2, 'Fictional Blood Service', 'blood_service', 'active')",
+        [hospitalOrgId, bloodOrgId]
+      );
+      await organisation.query(
+        "INSERT INTO directory.facility (id, organisation_id, name, status) " +
+        "VALUES ($1, $2, 'Fictional Hospital Facility', 'active')",
+        [facilityId, hospitalOrgId]
+      );
+      await organisation.query(
+        "INSERT INTO platform.membership " +
+        "(id, person_id, organisation_id, role, status, starts_at) VALUES " +
+        "($1, $2, $3, 'coordinator', 'active', now() - interval '1 day'), " +
+        "($4, $2, $5, 'hospital_staff', 'active', now() - interval '1 day')",
+        [coordinatorMembershipId, coordinatorId, bloodOrgId, hospitalMembershipId, hospitalOrgId]
+      );
+
+      const identityRuntime = roleBoundPool(identity, "rakshak_identity_resolver");
+      const membershipRuntime = roleBoundPool(
+        organisation, "rakshak_organisation_membership_reader"
+      );
+      const identityResolver = createIdentityContextResolver({
+        identityPool: identityRuntime,
+        organisationPool: membershipRuntime,
+        verifySession: async request => request.session
+      });
+
+      const patientIdentity = await identityResolver.resolve({
+        session: {
+          issuer: "https://identity.example.test",
+          subject: "patient-001",
+          sessionId: "synthetic-patient-session",
+          expiresAt: new Date(Date.now() + 60000).toISOString()
+        }
+      });
+      assert.equal(patientIdentity.principal.personId, personId);
+      assert.equal(patientIdentity.memberships.length, 0);
+
+      const staffIdentity = await identityResolver.resolve({
+        session: {
+          issuer: "https://identity.example.test",
+          subject: "coordinator-001",
+          sessionId: "synthetic-staff-session",
+          expiresAt: new Date(Date.now() + 60000).toISOString()
+        }
+      });
+      assert.equal(staffIdentity.principal.personId, coordinatorId);
+      assert.equal(staffIdentity.memberships.length, 2);
+      assert.equal(staffIdentity.memberships.some(item =>
+        item.role === "hospital_staff" &&
+        item.facilities.some(facility => facility.id === facilityId)
+      ), true);
+
+      const authoriser = createMembershipAuthoriser(membershipRuntime);
+      const contexts = createRouteContextBuilder(authoriser);
+      const coordinatorContext = await contexts.coordinator(staffIdentity, {
+        membershipId: coordinatorMembershipId,
+        organisationId: bloodOrgId
+      });
+      const hospitalContext = await contexts.hospital(staffIdentity, {
+        membershipId: hospitalMembershipId,
+        facilityId
+      });
+      assert.equal(coordinatorContext.organisationId, bloodOrgId);
+      assert.equal(hospitalContext.facilityId, facilityId);
+      await assert.rejects(
+        contexts.coordinator(patientIdentity, {
+          membershipId: coordinatorMembershipId,
+          organisationId: bloodOrgId
+        }),
+        /MEMBERSHIP_NOT_AUTHORIZED/
+      );
+
+      const directoryRuntime = roleBoundPool(
+        organisation, "rakshak_organisation_directory_reader"
+      );
+      const patientRuntime = roleBoundPool(blood, "rakshak_blood_patient");
+      const patientService = createPatientBloodService({
+        bloodPool: patientRuntime,
+        organisationPool: directoryRuntime
+      });
+      const directory = await patientService.directory();
+      assert.equal(directory.facilities.some(item => item.id === facilityId), true);
+      assert.equal(directory.bloodServices.some(item => item.id === bloodOrgId), true);
+
+      const submitted = await patientService.submit(personId, {
+        submissionKey: "separate-db-001",
+        hospitalFacilityId: facilityId,
+        receivingOrganisationId: bloodOrgId
+      });
+      assert.equal(submitted.created, true);
+
+      await blood.query(
+        "INSERT INTO blood.request " +
+        "(id, patient_person_id, hospital_facility_id, receiving_organisation_id, " +
+        "status, version, submission_key) VALUES " +
+        "('00000000-0000-4000-8000-000000000501', $1, $2, $3, 'submitted', 1, 'other-person')",
+        [otherPersonId, facilityId, bloodOrgId]
+      );
+      const ownRequests = await patientService.list(personId);
+      assert.equal(ownRequests.requests.length, 1);
+      assert.equal(ownRequests.requests[0].id, submitted.request.id);
+
+      const coordinatorService = createBloodCoordinatorService({
+        bloodPool: roleBoundPool(blood, "rakshak_blood_coordinator"),
+        organisationPool: directoryRuntime
+      });
+      const coordinatorQueue = await coordinatorService.list(bloodOrgId);
+      assert.equal(coordinatorQueue.requests.length, 1);
+      assert.equal(
+        coordinatorQueue.requests[0].hospital_facility_name,
+        "Fictional Hospital Facility"
+      );
+      const changed = await coordinatorService.transition(
+        bloodOrgId,
+        submitted.request.id,
+        { personId: coordinatorId, membershipId: coordinatorMembershipId },
+        { nextStatus: "acknowledged", expectedVersion: 1 }
+      );
+      assert.equal(changed.status, "acknowledged");
+
+      const hospitalService = createHospitalBloodService({
+        bloodPool: roleBoundPool(blood, "rakshak_blood_hospital_reader"),
+        organisationPool: directoryRuntime
+      });
+      const hospitalQueue = await hospitalService.list(facilityId);
+      assert.equal(hospitalQueue.requests.length, 1);
+      assert.equal(
+        hospitalQueue.requests[0].receiving_organisation_name,
+        "Fictional Blood Service"
+      );
+      assert.equal(
+        (await patientService.detail(personId, submitted.request.id)).request.status,
+        "acknowledged"
+      );
+
+      assert.equal(
+        (await identity.query("SELECT to_regclass('platform.organisation') AS name")).rows[0].name,
+        null
+      );
+      assert.equal(
+        (await organisation.query("SELECT to_regclass('platform.identity_link') AS name")).rows[0].name,
+        null
+      );
+      assert.equal(
+        (await blood.query("SELECT to_regclass('platform.membership') AS name")).rows[0].name,
+        null
+      );
+      assert.equal(
+        (await blood.query("SELECT to_regclass('directory.facility') AS name")).rows[0].name,
+        null
+      );
+
+      await assert.rejects(
+        patientRuntime.query("SELECT * FROM blood.request"),
+        error => error.code === "42501"
+      );
+      await assert.rejects(
+        identityRuntime.query("SELECT * FROM platform.identity_link"),
+        error => error.code === "42501"
+      );
+      await assert.rejects(
+        identity.query("SELECT * FROM platform.membership"),
+        error => error.code === "42P01"
+      );
+      await assert.rejects(
+        blood.query("SELECT * FROM platform.identity_link"),
+        error => error.code === "42P01"
+      );
+    } finally {
+      await Promise.all(Object.values(pools).map(pool => pool.end()));
+      for (const name of created.reverse()) {
+        await admin.query('DROP DATABASE IF EXISTS "' + name + '" WITH (FORCE)');
+      }
+      await admin.end();
+    }
+  });

@@ -1,6 +1,6 @@
 # Healthcare relational model
 
-Status: proposal for Milestone 0 review. No migrations or live database are introduced by this document. All examples and tests must use fictional data.
+Status: architecture reference. Migrations 001–006 implement the initial platform, directory, blood-request and application-session structures; future healthcare tables remain proposals. All examples and tests must use fictional data.
 
 ## Scope
 
@@ -12,6 +12,8 @@ The first implementation covers person references, organisations, facilities, me
 | --- | --- | --- |
 | platform.person | id, access_status, created_at | Permanent opaque UUID for one individual; active or suspended local access state is independent of documents, login accounts and family relationships. |
 | platform.identity_link | id, person_id, issuer, subject, status | References person; unique issuer and subject pair; each external login link is active or revoked independently. |
+| platform.app_session | id, identity_link_id, person_id, token_hash, created_at, last_seen_at, idle_expires_at, absolute_expires_at, revoked_at | References one exact identity link and person; stores only a hash of the opaque application token; idle expiry cannot exceed absolute expiry. |
+| platform.session_event | id, session_id, person_id, event_type, reason, occurred_at, replaced_by_session_id | Append-only session lifecycle history for creation, rotation and revocation. |
 | platform.person_document (future) | id, person_id, document_type, issuing_country, encrypted_number, keyed_fingerprint, verification_status | Optional government identity evidence. Sensitive storage and verification policy must be approved before migration. |
 | platform.person_relationship (future) | id, subject_person_id, related_person_id, relationship_type, status, starts_at, ends_at | Records a relationship between two distinct person records; relationship alone grants no access. |
 | platform.guardian_authorization (future) | id, dependent_person_id, guardian_person_id, scopes, status, starts_at, ends_at, review_basis | Separate, scoped and revocable authority for approved dependent actions. Must be rechecked on every protected request. |
@@ -36,10 +38,14 @@ context. Suspending a person blocks every linked sign-in identity; revoking
 one identity link blocks only that provider account. These states do not
 delete person records or history and are separate from document verification.
 
-The identity-resolver role can read the two status fields but cannot update
-them. An account-administration process, audit event and operator permissions
-must be designed before any live status changes can be made through the
-application. Do not add an admin route as part of the initial blood workflow.
+The identity-resolver role cannot directly read or change the two status fields.
+A separate session-manager role can check the active identity link and person
+when creating or resolving an application session, but cannot modify either
+state. Session tokens are stored as SHA-256 hashes and session lifecycle events
+are append-only for that runtime role. An account-administration process,
+operator permissions and audit procedure must be designed before any live
+status changes can be made through the application. Do not add an admin route
+as part of the initial blood workflow.
 
 ## Relationships
 
@@ -64,7 +70,8 @@ The first blood workflow still assumes the requester is the patient. Dependent r
 ## Migration sequence
 
 1. Create platform and directory structures, then person, identity link, organisation, membership and facility.
-2. Create blood request, transition and assignment structures.
+2. Add application sessions bound to identity links, hashed tokens and lifecycle events.
+3. Create blood request, transition and assignment structures.
 3. Create outbox and notification attempt structures.
 4. Add fictional fixtures and run the acceptance checks in an isolated database.
 5. Review the resulting schema and recovery procedure before enabling persistent application use.

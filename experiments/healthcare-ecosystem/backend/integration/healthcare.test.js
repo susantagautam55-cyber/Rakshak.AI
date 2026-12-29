@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
 import { applyMigrations } from "../src/storage/migrations.js";
+import { createRequestContextPool } from "../src/storage/request-context-pool.js";
 import { submitRequest, recordOrganisationTransition } from "../src/blood/requests.js";
 import { createPatientBloodService } from "../src/blood/patient-service.js";
 import { createBloodCoordinatorService } from "../src/blood/coordinator-service.js";
@@ -314,6 +315,22 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       const patientDetails = await patientService.detail(id(1), submitted.request.id);
       assert.equal(patientDetails.history[0].next_status, "submitted");
 
+      const patientScopedPool = createRequestContextPool(patientPool, { personId: id(1) });
+      await assert.rejects(
+        patientScopedPool.query(
+          "INSERT INTO blood.request (id, patient_person_id, hospital_facility_id, receiving_organisation_id, status, version, submission_key) VALUES ($1, $2, $3, $4, 'closed', 1, $5)",
+          [id(505), id(1), id(201), id(102), "invalid-patient-state"]
+        ),
+        error => error.code === "42501"
+      );
+      await assert.rejects(
+        patientScopedPool.query(
+          "INSERT INTO blood.transition (id, request_id, sequence, actor_person_id, next_status) VALUES ($1, $2, 2, $3, 'closed')",
+          [id(601), submitted.request.id, id(1)]
+        ),
+        error => error.code === "42501"
+      );
+
       const coordinatorPool = roleBoundPool(pool, "rakshak_coordinator_blood");
       const coordinatorAuthoriser = createMembershipAuthoriser(coordinatorPool, {
         clock: () => new Date("2026-12-29T04:45:00.000Z")
@@ -325,6 +342,24 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         allowedRoles: ["coordinator"]
       });
       const coordinatorService = createBloodCoordinatorService(coordinatorPool);
+      const coordinatorScopedPool = createRequestContextPool(coordinatorPool, {
+        organisationId: id(102),
+        personId: id(2)
+      });
+      await assert.rejects(
+        coordinatorScopedPool.query(
+          "INSERT INTO blood.transition (id, request_id, sequence, actor_person_id, actor_membership_id, previous_status, next_status) VALUES ($1, $2, 2, $3, $4, 'submitted', 'acknowledged')",
+          [id(602), id(501), id(1), id(301)]
+        ),
+        error => error.code === "42501"
+      );
+      await assert.rejects(
+        coordinatorScopedPool.query(
+          "INSERT INTO blood.transition (id, request_id, sequence, actor_person_id, actor_membership_id, previous_status, next_status) VALUES ($1, $2, 2, $3, $4, 'submitted', 'acknowledged')",
+          [id(603), id(501), id(2), id(302)]
+        ),
+        error => error.code === "42501"
+      );
       const coordinatorQueue = await coordinatorService.list(id(102));
       assert.equal(coordinatorQueue.requests.some(request => request.id === id(503)), false);
       assert.equal(coordinatorQueue.requests.some(request => request.id === id(501)), true);

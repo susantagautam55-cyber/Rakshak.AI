@@ -7,6 +7,26 @@ function pickFields(body, allowed) {
   return result;
 }
 
+function errorResponse(error) {
+  const errors = {
+    SESSION_NOT_AUTHENTICATED: [401, "AUTHENTICATION_REQUIRED"],
+    VERIFIED_IDENTITY_REQUIRED: [401, "AUTHENTICATION_REQUIRED"],
+    IDENTITY_NOT_LINKED: [403, "IDENTITY_NOT_LINKED"],
+    MEMBERSHIP_NOT_AUTHORIZED: [403, "MEMBERSHIP_NOT_AUTHORIZED"],
+    INVALID_MEMBERSHIP_SELECTION: [400, "INVALID_MEMBERSHIP_SELECTION"]
+  };
+  const [status, code] = errors[error?.message] ?? [500, "INTERNAL_ERROR"];
+  return { status, body: { error: code } };
+}
+
+async function safely(operation) {
+  try {
+    return await operation();
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
 export function createAuthenticatedBloodRoutes({
   identityResolver,
   contextBuilder,
@@ -27,59 +47,67 @@ export function createAuthenticatedBloodRoutes({
   if (typeof hospitalRouter !== "function") throw new Error("HOSPITAL_BLOOD_ROUTER_REQUIRED");
 
   return Object.freeze({
-    async me(request) {
-      const identity = await identityResolver.resolve(request);
-      return {
-        status: 200,
-        body: {
-          person: { id: identity.principal.personId },
-          memberships: identity.memberships.map(item => ({
-            id: item.id,
-            organisationId: item.organisationId,
-            organisationName: item.organisationName,
-            organisationType: item.organisationType,
-            role: item.role,
-            facilities: item.facilities
-          })),
-          workspaces: identity.workspaces
-        }
-      };
+    me(request) {
+      return safely(async () => {
+        const identity = await identityResolver.resolve(request);
+        return {
+          status: 200,
+          body: {
+            person: { id: identity.principal.personId },
+            memberships: identity.memberships.map(item => ({
+              id: item.id,
+              organisationId: item.organisationId,
+              organisationName: item.organisationName,
+              organisationType: item.organisationType,
+              role: item.role,
+              facilities: item.facilities
+            })),
+            workspaces: identity.workspaces
+          }
+        };
+      });
     },
 
     async directory(method, url) {
       return patientRouter(method, url, {});
     },
 
-    async patient(method, url, request) {
-      const identity = await identityResolver.resolve(request);
-      const context = contextBuilder.patient(identity);
-      return patientRouter(method, url, {
-        ...context,
-        body: pickFields(request?.body, [
-          "submissionKey",
-          "hospitalFacilityId",
-          "receivingOrganisationId"
-        ])
+    patient(method, url, request) {
+      return safely(async () => {
+        const identity = await identityResolver.resolve(request);
+        const context = contextBuilder.patient(identity);
+        return patientRouter(method, url, {
+          ...context,
+          body: pickFields(request?.body, [
+            "submissionKey",
+            "hospitalFacilityId",
+            "receivingOrganisationId"
+          ])
+        });
       });
     },
 
-    async coordinator(method, url, request, selection) {
-      const identity = await identityResolver.resolve(request);
-      const context = await contextBuilder.coordinator(identity, selection);
-      return coordinatorRouter(method, url, {
-        ...context,
-        body: pickFields(request?.body, [
-          "expectedVersion",
-          "nextStatus",
-          "reason"
-        ])
+    coordinator(method, url, request, selection) {
+      return safely(async () => {
+        const identity = await identityResolver.resolve(request);
+        const context = await contextBuilder.coordinator(identity, selection);
+        return coordinatorRouter(method, url, {
+          ...context,
+          body: pickFields(request?.body, [
+            "expectedVersion",
+            "nextStatus",
+            "reason"
+          ])
+        });
       });
     },
 
-    async hospital(method, url, request, selection) {
-      const identity = await identityResolver.resolve(request);
-      const context = await contextBuilder.hospital(identity, selection);
-      return hospitalRouter(method, url, context);
+    hospital(method, url, request, selection) {
+      return safely(async () => {
+        const identity = await identityResolver.resolve(request);
+        const context = await contextBuilder.hospital(identity, selection);
+        return hospitalRouter(method, url, context);
+      });
     }
   });
 }

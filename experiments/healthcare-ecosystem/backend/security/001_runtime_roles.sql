@@ -120,15 +120,43 @@ CREATE POLICY rakshak_public_posts_only ON content.public_post
   );
 
 GRANT USAGE ON SCHEMA outbox TO rakshak_outbox_publisher;
+GRANT USAGE, CREATE ON SCHEMA outbox TO rakshak_outbox_owner;
 GRANT SELECT (
   id, aggregate_id, aggregate_version, event_type, schema_version,
   payload, created_at, published_at
-) ON outbox.event TO rakshak_outbox_publisher;
-GRANT USAGE, CREATE ON SCHEMA outbox TO rakshak_outbox_owner;
-GRANT SELECT (id, published_at), UPDATE (published_at)
-  ON outbox.event TO rakshak_outbox_owner;
+), UPDATE (published_at) ON outbox.event TO rakshak_outbox_owner;
 GRANT rakshak_outbox_owner TO CURRENT_USER;
 SET ROLE rakshak_outbox_owner;
+
+CREATE OR REPLACE FUNCTION outbox.claim_pending(p_limit integer)
+RETURNS TABLE (
+  id uuid,
+  aggregate_id uuid,
+  aggregate_version integer,
+  event_type text,
+  schema_version integer,
+  payload jsonb,
+  created_at timestamptz
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $function$
+BEGIN
+  IF p_limit IS NULL OR p_limit < 1 OR p_limit > 500 THEN
+    RAISE EXCEPTION 'INVALID_LIMIT';
+  END IF;
+
+  RETURN QUERY
+    SELECT event.id, event.aggregate_id, event.aggregate_version,
+           event.event_type, event.schema_version, event.payload, event.created_at
+    FROM outbox.event AS event
+    WHERE event.published_at IS NULL
+    ORDER BY event.created_at, event.id
+    LIMIT p_limit
+    FOR UPDATE SKIP LOCKED;
+END
+$function$;
 
 CREATE OR REPLACE FUNCTION outbox.mark_published(p_event_id uuid)
 RETURNS boolean
@@ -145,8 +173,10 @@ BEGIN
 END
 $function$;
 
+REVOKE ALL ON FUNCTION outbox.claim_pending(integer) FROM PUBLIC;
 REVOKE ALL ON FUNCTION outbox.mark_published(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION outbox.mark_published(uuid) TO rakshak_outbox_publisher;
+GRANT EXECUTE ON FUNCTION outbox.claim_pending(integer), outbox.mark_published(uuid)
+  TO rakshak_outbox_publisher;
 
 RESET ROLE;
 REVOKE rakshak_outbox_owner FROM CURRENT_USER;

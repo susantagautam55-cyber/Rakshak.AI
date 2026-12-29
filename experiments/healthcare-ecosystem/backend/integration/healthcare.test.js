@@ -73,7 +73,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
     url.pathname = "/" + name;
     pool = new pg.Pool({ connectionString: url.toString() });
     await t.test("migrations apply once", async () => {
-      assert.equal((await applyMigrations(pool)).length, 4);
+      assert.equal((await applyMigrations(pool)).length, 5);
       assert.deepEqual(await applyMigrations(pool), []);
       for (const file of ["001_fictional.sql", "002_public_content.sql"]) {
         await pool.query(await readFile(new URL(`../fixtures/${file}`, import.meta.url), "utf8"));
@@ -102,6 +102,10 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         "has_column_privilege('rakshak_hospital_blood_reader', 'blood.request', 'status', 'UPDATE') AS hospital_cannot_update_status, " +
         "has_table_privilege('rakshak_public_content_reader', 'blood.request', 'SELECT') AS public_cannot_read_blood, " +
         "has_column_privilege('rakshak_identity_resolver', 'platform.identity_link', 'subject', 'SELECT') AS identity_can_resolve_subject, " +
+        "has_column_privilege('rakshak_identity_resolver', 'platform.identity_link', 'status', 'SELECT') AS identity_can_read_link_status, " +
+        "has_column_privilege('rakshak_identity_resolver', 'platform.person', 'access_status', 'SELECT') AS identity_can_read_person_access_status, " +
+        "has_column_privilege('rakshak_identity_resolver', 'platform.identity_link', 'status', 'UPDATE') AS identity_cannot_change_link_status, " +
+        "has_column_privilege('rakshak_identity_resolver', 'platform.person', 'access_status', 'UPDATE') AS identity_cannot_change_person_access_status, " +
         "has_table_privilege('rakshak_identity_resolver', 'blood.request', 'SELECT') AS identity_cannot_read_blood, " +
         "has_table_privilege('rakshak_outbox_publisher', 'outbox.event', 'SELECT') AS publisher_cannot_read_table, " +
         "has_column_privilege('rakshak_outbox_publisher', 'outbox.event', 'published_at', 'UPDATE') AS publisher_cannot_update_directly, " +
@@ -121,6 +125,10 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       assert.equal(access.hospital_cannot_update_status, false);
       assert.equal(access.public_cannot_read_blood, false);
       assert.equal(access.identity_can_resolve_subject, true);
+      assert.equal(access.identity_can_read_link_status, true);
+      assert.equal(access.identity_can_read_person_access_status, true);
+      assert.equal(access.identity_cannot_change_link_status, false);
+      assert.equal(access.identity_cannot_change_person_access_status, false);
       assert.equal(access.identity_cannot_read_blood, false);
       assert.equal(access.publisher_cannot_read_table, false);
       assert.equal(access.publisher_cannot_update_directly, false);
@@ -236,6 +244,53 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         "UPDATE platform.membership SET status = 'active' WHERE id = $1",
         [id(301)]
       );
+    });
+
+    await t.test("suspended people and revoked sign-in links cannot resolve", async () => {
+      const identityPool = roleBoundPool(pool, "rakshak_identity_resolver");
+      const resolver = createIdentityContextResolver({
+        pool: identityPool,
+        verifySession: async request => request.session,
+        clock: () => new Date("2026-12-29T04:45:00.000Z")
+      });
+      const patientSession = {
+        issuer: "https://identity.example.test",
+        subject: "patient-subject-001",
+        sessionId: "fictional-session-patient",
+        expiresAt: "2027-01-01T00:00:00.000Z"
+      };
+
+      await pool.query(
+        "UPDATE platform.person SET access_status = 'suspended' WHERE id = $1",
+        [id(1)]
+      );
+      try {
+        await assert.rejects(
+          resolver.resolve({ session: patientSession }),
+          /IDENTITY_NOT_AVAILABLE/
+        );
+      } finally {
+        await pool.query(
+          "UPDATE platform.person SET access_status = 'active' WHERE id = $1",
+          [id(1)]
+        );
+      }
+
+      await pool.query(
+        "UPDATE platform.identity_link SET status = 'revoked' WHERE issuer = $1 AND subject = $2",
+        [patientSession.issuer, patientSession.subject]
+      );
+      try {
+        await assert.rejects(
+          resolver.resolve({ session: patientSession }),
+          /IDENTITY_NOT_AVAILABLE/
+        );
+      } finally {
+        await pool.query(
+          "UPDATE platform.identity_link SET status = 'active' WHERE issuer = $1 AND subject = $2",
+          [patientSession.issuer, patientSession.subject]
+        );
+      }
     });
 
     await t.test("public content list and detail", async () => {

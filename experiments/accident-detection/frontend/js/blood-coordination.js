@@ -63,12 +63,13 @@ function render() {
   picker.replaceChildren();
   const placeholder = document.createElement("option");
   placeholder.value = "";
-  placeholder.textContent = "Select a request";
+  placeholder.textContent = entries.length ? "Select a request" : "No requests in this view";
   picker.appendChild(placeholder);
   for (const entry of entries) {
     const option = document.createElement("option");
     option.value = entry.id;
-    option.textContent = entry.id + " · " + entry.status + " · " + entry.attention.replaceAll("_", " ");
+    const source = entry.sourceFacility ? entry.sourceFacility.name : "Unknown facility";
+    option.textContent = source + " · " + entry.id + " · " + entry.status + " · " + entry.attention.replaceAll("_", " ");
     picker.appendChild(option);
   }
   picker.value = request ? request.id : "";
@@ -79,6 +80,9 @@ function render() {
   element("workload").textContent = "Total: " + workload.total + " · Active: " + workload.active + " · Attention needed: " + workload.attention + " · Awaiting acknowledgment: " + workload.submitted + " · Arrangements ready: " + workload.arrangements_ready + " · Closed: " + workload.closed + " · Cancelled: " + workload.cancelled;
   const overview = api.summarizeBloodRequest(request, timestamp());
   element("overview").textContent = "Request: " + overview.status + " · Owner: " + (overview.ownerId || "Unassigned") + " · Attention: " + overview.attention.replaceAll("_", " ");
+  element("requestSource").textContent = request
+    ? "Requesting hospital: " + request.sourceFacility.name + " · Receiving blood service: " + request.receivingOrganization.name
+    : "Select a request to see the requesting hospital and receiving blood service.";
   const summary = queue.getDeliverySummary(notifications);
   element("queueStatus").textContent = "Simulated notification queue: " + Object.entries(summary).map(([state, count]) => state + ": " + count).join(" · ");
   element("rosterStatus").textContent = rosterReady() ? "Two coordinators available for new requests." : "Insufficient on-duty staff. Use the existing manual process.";
@@ -136,7 +140,17 @@ element("primaryDuty").addEventListener("change", render);
 element("backupDuty").addEventListener("change", render);
 element("submit").addEventListener("click", () => {
   const assignment = api.selectDutyCoordinators(dutyRoster());
-  request = api.createBloodRequest({ id: "demo-" + (++sequence), ...assignment, createdAt: timestamp() });
+  const sourceFacility = element("sourceFacility");
+  const receivingOrganization = element("receivingOrganization");
+  request = api.createBloodRequest({
+    id: "demo-" + (++sequence),
+    ...assignment,
+    createdAt: timestamp(),
+    sourceFacilityId: sourceFacility.value,
+    sourceFacilityName: sourceFacility.selectedOptions[0].textContent,
+    receivingOrganizationId: receivingOrganization.value,
+    receivingOrganizationName: receivingOrganization.selectedOptions[0].textContent
+  });
   queueAlert(request.message);
   element("queueFilter").value = "all";
   render();
@@ -231,6 +245,8 @@ element("reset").addEventListener("click", () => {
   clock = Date.parse("2026-01-01T09:00:00Z");
   element("role").value = "patient";
   element("queueFilter").value = "all";
+  element("sourceFacility").value = "sample-facility-kushma";
+  element("receivingOrganization").value = "sample-blood-service-kushma";
   element("primaryDuty").checked = true;
   element("backupDuty").checked = true;
   render();

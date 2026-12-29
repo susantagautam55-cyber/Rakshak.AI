@@ -34,6 +34,16 @@ These operations are implemented as `createPatientBloodService` and `createPatie
 
 The backend also contains an internal `createBloodCoordinatorService` for organisation-scoped queue listing, request detail and workflow transitions. It returns the requesting facility name, request status and transition history for the supplied receiving-organisation ID. It deliberately omits the patient person ID from the coordinator read model. A transition locks and updates the request within that receiving organisation, checks the expected version and allowed next state, and commits the request, transition history and outbox event together. The service receives actor person and membership references from its caller, but it does not authenticate staff or verify that the supplied membership is active or belongs to the organisation. It has no HTTP route. A future staff API must receive verified person and organisation membership context from the signed-in application.
 
+An unmounted `createCoordinatorBloodRouter` factory now describes the intended staff endpoints:
+
+| Method and path | Purpose |
+| --- | --- |
+| GET /api/v1/organisations/current/blood/requests | List the active organisation's requests with bounded cursor pagination. |
+| GET /api/v1/organisations/current/blood/requests/{id} | Read one request and its transition history within that organisation. |
+| POST /api/v1/organisations/current/blood/requests/{id}/transitions | Record an allowed transition for a request within that organisation. |
+
+The route factory receives `organisationId`, actor person and membership references through a context supplied by its caller. The factory is not mounted on the public server and is not itself an authentication or membership-verification layer. The route must not be mounted until a signed-in application can establish that the person is an active member of the selected organisation and is permitted to perform the requested action.
+
 A new request is accepted only when the selected facility and receiving organisation are active and the receiving organisation is a blood service. The request stores the current person ID supplied to the service, a submission key, facility and receiving organisation. It does not accept patient IDs, names, phone numbers, blood group, units, diagnoses or uploaded slips from the request body.
 
 ## Endpoints

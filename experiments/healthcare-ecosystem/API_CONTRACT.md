@@ -35,6 +35,9 @@ person, coordinator rows by the receiving blood-service organisation, hospital
 rows by the selected facility, and public content by its publication window.
 The backend's request-context database wrapper sets these values only for the
 current database transaction so they do not remain on a pooled connection.
+Patient write policies restrict request creation to the initial submitted
+state and initial history entry. Coordinator history writes must match the
+current principal and an active coordinator membership in that organisation.
 
 The bootstrap file is not a numbered schema migration and must be applied by
 a privileged deployment operator after reviewing the schema. It creates

@@ -50,8 +50,8 @@ export function createPatientBloodRouter(service) {
           }
           const result = await service.submit(context.personId, {
             submissionKey: context.body.submissionKey.trim(),
-            hospitalFacilityId: context.body.hospitalFacilityId,
-            receivingOrganisationId: context.body.receivingOrganisationId
+            hospitalFacilityId: context.body.hospitalFacilityId.trim(),
+            receivingOrganisationId: context.body.receivingOrganisationId.trim()
           });
           return {
             status: result.created ? 201 : 200,

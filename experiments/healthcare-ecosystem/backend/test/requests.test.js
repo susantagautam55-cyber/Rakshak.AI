@@ -34,14 +34,15 @@ const request = {
 };
 
 test("submission writes history and event before commit", async () => {
-  const pool = scriptedPool([[request], [], []]);
+  const pool = scriptedPool([[request], [{ facility_id: input.hospitalFacilityId, receiving_organisation_id: input.receivingOrganisationId }], [], []]);
   const result = await submitRequest(pool, "person-001", input);
   assert.equal(result.created, true);
   assert.equal(result.request.id, request.id);
-  assert.match(pool.calls[2].statement, /INSERT INTO blood.transition/);
-  assert.match(pool.calls[3].statement, /INSERT INTO outbox.event/);
-  assert.equal(pool.calls[4].statement, "COMMIT");
-  assert.equal(pool.calls[5].statement, "RELEASE");
+  assert.match(pool.calls[2].statement, /JOIN platform.organisation receiving/);
+  assert.match(pool.calls[3].statement, /INSERT INTO blood.transition/);
+  assert.match(pool.calls[4].statement, /INSERT INTO outbox.event/);
+  assert.equal(pool.calls[5].statement, "COMMIT");
+  assert.equal(pool.calls[6].statement, "RELEASE");
 });
 
 test("repeated submission returns the existing request", async () => {
@@ -61,7 +62,7 @@ test("reusing a submission key with different details fails", async () => {
 });
 
 test("event failure rolls back the submission", async () => {
-  const pool = scriptedPool([[request], [], new Error("EVENT_FAILED")]);
+  const pool = scriptedPool([[request], [{ facility_id: input.hospitalFacilityId, receiving_organisation_id: input.receivingOrganisationId }], [], new Error("EVENT_FAILED")]);
   await assert.rejects(submitRequest(pool, "person-001", input), /EVENT_FAILED/);
   assert.equal(pool.calls.at(-2).statement, "ROLLBACK");
 });
@@ -86,4 +87,21 @@ test("transition records the new version and event", async () => {
   assert.match(pool.calls[3].statement, /INSERT INTO blood.transition/);
   assert.match(pool.calls[4].statement, /INSERT INTO outbox.event/);
   assert.equal(pool.calls[5].statement, "COMMIT");
+});
+
+
+test("new submissions require an active facility and active blood service", async () => {
+  const pool = scriptedPool([[request], []]);
+  await assert.rejects(submitRequest(pool, "person-001", input), /DIRECTORY_SELECTION_UNAVAILABLE/);
+  assert.match(pool.calls[2].statement, /f.status = 'active'/);
+  assert.match(pool.calls[2].statement, /receiving.type = 'blood_service'/);
+  assert.equal(pool.calls.at(-2).statement, "ROLLBACK");
+  assert.equal(pool.calls.some(call => /INSERT INTO blood.transition/.test(call.statement)), false);
+});
+
+test("retries return the original request even if directory availability changed", async () => {
+  const pool = scriptedPool([[], [request]]);
+  const result = await submitRequest(pool, "person-001", input);
+  assert.equal(result.created, false);
+  assert.equal(pool.calls.some(call => /JOIN platform.organisation receiving/.test(call.statement)), false);
 });

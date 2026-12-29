@@ -95,9 +95,13 @@ Directory and inbox tests use a fake pool. Database integration testing remains 
 
 ## Workspace menu model
 
-The workspace model maps supplied membership records to menu entries and includes patient services. It is a presentation model, not an access decision. The caller must supply the current person's eligible memberships after checking their organisation and effective dates. The role names are provisional and require partner review.
+The workspace model maps supplied membership records to workspace entries and always includes patient services. It maps coordinator, doctor, hospital staff, ambulance driver and pharmacy staff memberships to blood coordination, doctor, hospital, ambulance and pharmacy workspaces. Separate active memberships remain separate when they belong to different organisations.
 
-The public landing page, signed-in shell, identity integration and HTTP routes are not connected to this backend yet. The existing interface remains in the separate healthcare experiment. The workspace tests use fictional membership records.
+This is a presentation model, not an access decision. The caller must supply the current person's eligible memberships after the identity and membership process has established them. The model does not load accounts, verify membership approval, authenticate a person or authorize a request. Role names remain subject to partner review.
+
+The root landing page now contains a fictional account preview. A sample doctor, hospital, ambulance, Red Cross coordinator or medical store account can switch between patient services and one additional workspace. The preview uses hard-coded fictional profiles and is not connected to this model or an identity provider. It does not grant access or make private API calls. A real signed-in shell and identity integration remain unimplemented.
+
+The workspace unit tests cover the supported role mappings, inactive and unknown roles, multiple workspaces and separate organisation memberships. They use fictional membership records and do not verify live identity or membership state.
 
 ## Public news and notices
 

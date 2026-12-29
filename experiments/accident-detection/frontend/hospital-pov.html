@@ -60,8 +60,8 @@
     <div class="grid" style="margin-top:18px;margin-bottom:0">
       <article class="stat-card">
         <h3>Open coordination requests</h3>
-        <p><strong>3</strong> fictional requests</p>
-        <p class="muted">Submitted, acknowledged or awaiting arrangements.</p>
+        <p><strong>4</strong> fictional requests</p>
+        <p class="muted">Requests still in progress or waiting for collection.</p>
       </article>
       <article class="stat-card">
         <h3>Awaiting acknowledgment</h3>
@@ -69,7 +69,7 @@
         <p class="muted">A staff response has not been recorded in this example.</p>
       </article>
       <article class="stat-card">
-        <h3>Arrangements ready</h3>
+        <h3>Ready for collection</h3>
         <p><strong>1</strong> fictional request</p>
         <p class="muted">The sample status does not confirm blood availability.</p>
       </article>
@@ -94,10 +94,11 @@
       <button type="button" data-filter="all" aria-pressed="true">All requests</button>
       <button type="button" data-filter="submitted" aria-pressed="false">Awaiting response</button>
       <button type="button" data-filter="acknowledged" aria-pressed="false">Acknowledged</button>
-      <button type="button" data-filter="arrangements_ready" aria-pressed="false">Arrangements ready</button>
+      <button type="button" data-filter="coordinating" aria-pressed="false">Coordination underway</button>
+      <button type="button" data-filter="ready_for_collection" aria-pressed="false">Ready for collection</button>
       <button type="button" data-filter="closed" aria-pressed="false">Closed</button>
     </div>
-    <p class="muted" id="queue-count" role="status" aria-live="polite">Showing 4 fictional requests.</p>
+    <p class="muted" id="queue-count" role="status" aria-live="polite">Showing 5 fictional requests.</p>
     <div class="request-list" id="request-list">
       <article class="request-card" data-request-status="submitted">
         <div class="request-top">
@@ -137,7 +138,7 @@
         </details>
       </article>
 
-      <article class="request-card" data-request-status="arrangements_ready">
+      <article class="request-card" data-request-status="ready_for_collection">
         <div class="request-top">
           <div>
             <p class="eyebrow">Request BR-SAMPLE-1003</p>
@@ -152,7 +153,7 @@
           <ol>
             <li>11:45 — Request submitted by the sample facility.</li>
             <li>11:52 — Sample coordinator acknowledgment recorded.</li>
-            <li>12:30 — Arrangements marked ready in the example.</li>
+            <li>12:30 — Collection instructions recorded in the example.</li>
           </ol>
         </details>
       </article>
@@ -160,7 +161,7 @@
       <article class="request-card" data-request-status="closed">
         <div class="request-top">
           <div>
-            <p class="eyebrow">Request BR-SAMPLE-1004</p>
+            <p class="eyebrow">Request BR-SAMPLE-1005</p>
             <h3>Blood coordination request</h3>
             <p class="muted">Receiving organisation: Sample Blood Service</p>
           </div>

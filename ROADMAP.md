@@ -17,7 +17,9 @@ The first platform scope is deliberately limited:
 - One maintainable backend organised as domain modules, rather than immediate microservices.
 - PostgreSQL as the proposed durable store for healthcare workflows, with explicit domain ownership. The initial recommendation is one healthcare database with separate schemas and runtime roles, but physical separation by domain remains an explicit Milestone 0 decision.
 - An established OpenID Connect identity provider, server-side sessions and authorization enforced by the backend.
-- Permanent person records separated from login identities, organisation memberships, professional verification and service identities.\n- Optional government identity documents kept separate from login and application identifiers.\n- Parent and guardian relationships represented independently from scoped permission to act for a dependent.
+- Permanent person records separated from login identities, organisation memberships, professional verification and service identities.
+- Optional government identity documents kept separate from login and application identifiers.
+- Parent and guardian relationships represented independently from scoped permission to act for a dependent.
 - Versioned API contracts and durable audit events.
 - Kafka retained for asynchronous processing, using a transactional outbox and idempotent consumers as the system is integrated.
 - Synthetic test accounts and fictional records until the required reviews and partner arrangements are in place.
@@ -30,7 +32,9 @@ The first database is **not** a general electronic medical record system. It wil
 
 - Review [ARCHITECTURE.md](ARCHITECTURE.md) and resolve the remaining system-boundary and workflow questions.
 - Align the README, roadmap, healthcare documentation and Emergency Core documentation with one consistent description of current and target state.
-- Confirm the first synthetic use case, domain ownership, person and organisation model, data categories and first permission rules in [ACCESS_CONTROL_MATRIX.md](ACCESS_CONTROL_MATRIX.md).\n- Review the proposed [Person identity and guardian model](experiments/healthcare-ecosystem/PERSON_IDENTITY_AND_GUARDIAN_MODEL.md), including optional document evidence, dependent access boundaries and open policy decisions.
+- Confirm the first synthetic use case, domain ownership, person and organisation model, data categories and first permission rules in [ACCESS_CONTROL_MATRIX.md](ACCESS_CONTROL_MATRIX.md).
+- Review the proposed [Person identity and guardian model](experiments/healthcare-ecosystem/PERSON_IDENTITY_AND_GUARDIAN_MODEL.md), including optional document evidence, dependent access boundaries and open policy decisions.
+- Review the proposed [Person identity and guardian model](experiments/healthcare-ecosystem/PERSON_IDENTITY_AND_GUARDIAN_MODEL.md), including optional document evidence, dependent access boundaries and open policy decisions.
 - Convert the access-control matrix into a list of required allow and deny API tests, including cross-user and cross-organisation checks.
 - Review the identity-provider candidates, license boundaries, maintenance requirements and resource notes in [IDENTITY_PROVIDER_EVALUATION.md](IDENTITY_PROVIDER_EVALUATION.md). Do not select a provider until a synthetic proof of concept passes.
 - Compare whether each healthcare domain should begin as a separately permissioned schema in one database or as its own physical database. Record the cost, transaction, event-consistency, data-isolation, backup and operating trade-offs.
@@ -61,10 +65,16 @@ The patient route factory is not mounted on the public server. It depends on a p
 
 - Select and configure an OpenID Connect provider after evaluating maintenance, hosting, recovery, MFA, accessibility and operating costs.
 - Implement server-side sessions, logout, expiry and revocation.
-- Model permanent person records, external login identities, organisations, memberships and service identities separately.\n- Keep optional government identity-document evidence separate from authentication and staff permissions.\n- Design relationship and scoped guardian-authorization records before enabling any dependent workflow.
+- Model permanent person records, external login identities, organisations, memberships and service identities separately.
+- Keep optional government identity-document evidence separate from authentication and staff permissions.
+- Design relationship and scoped guardian-authorization records before enabling any dependent workflow.
+- Keep optional government identity-document evidence separate from authentication and staff permissions.
+- Design relationship and scoped guardian-authorization records before enabling any dependent workflow.
 - Add server-side permissions with resource and organisation scoping.
 - Create fictional test accounts for patient, coordinator, hospital staff and platform operator roles.
-- Test cross-user and cross-organisation access denial, suspended membership, revoked sessions and privileged actions.\n- Add deny tests for unverified family relationships, expired or revoked guardian authorization and access outside an approved dependent scope.
+- Test cross-user and cross-organisation access denial, suspended membership, revoked sessions and privileged actions.
+- Add deny tests for unverified family relationships, expired or revoked guardian authorization and access outside an approved dependent scope.
+- Add deny tests for unverified family relationships, expired or revoked guardian authorization and access outside an approved dependent scope.
 
 **Exit criteria:** every protected API route has automated allowed and denied authorization tests. A frontend role flag cannot grant access.
 

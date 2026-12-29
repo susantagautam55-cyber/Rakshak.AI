@@ -31,7 +31,11 @@ CREATE TABLE platform.app_session (
     OR
     (revoked_at IS NOT NULL AND revocation_reason IS NOT NULL)
   ),
-  CHECK (revocation_reason IS DISTINCT FROM 'rotated' OR replaced_by_session_id IS NOT NULL),
+  CHECK (
+    (revocation_reason = 'rotated' AND replaced_by_session_id IS NOT NULL)
+    OR
+    (revocation_reason IS DISTINCT FROM 'rotated' AND replaced_by_session_id IS NULL)
+  ),
   CHECK (replaced_by_session_id IS NULL OR replaced_by_session_id <> id)
 );
 

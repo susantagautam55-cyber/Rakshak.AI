@@ -26,7 +26,7 @@ These modules establish server-side boundaries; they do not create or verify a r
 - The patient, coordinator and hospital route factories and authenticated route adapter remain unmounted.
 - The public HTTP server serves public content and fictional previews only. It does not expose protected patient or staff operations.
 - No real patient or staff data, hospital or Red Cross integration, notification delivery, SMS, phone calls or emergency dispatch is enabled.
-- A broker-neutral worker composition accepts a Kafka-compatible client for outbox publication and notification consumption. No broker client is configured or started by the application yet. Notification planning does not send messages.
+- A broker-neutral worker composition accepts a Kafka-compatible client for outbox publication and notification consumption. A KafkaJS client factory is available for local integration; the application does not start it automatically. Notification planning does not send messages.
 - The browser interface is not connected to these protected backend operations.
 
 Do not mount the protected route factories or use real patient information until the identity, session, browser-security, partner and operational requirements have been implemented, tested and reviewed.
@@ -92,3 +92,11 @@ The worker in `src/events/blood-worker.js` accepts a Kafka-compatible client, a 
 The consumer commits the next offset after processing. Failed messages are not committed. A new group reads retained messages from the beginning. Duplicate notification plans are handled by the existing database uniqueness constraint.
 
 The current tests use fake clients. A real broker integration test, retry and failed-message handling, operational monitoring and deployment configuration remain outstanding. Do not use this worker with real patient information.
+
+## Local Kafka round trip
+
+Install the backend dependencies with `npm install` from this directory. The KafkaJS version matches the Emergency Core experiment. The local broker compose file is in `experiments/emergency-core/compose.yaml`.
+
+The optional integration test uses a unique synthetic topic and consumer group. Set `RAKSHAK_TEST_KAFKA_BROKER` to the local broker address (for example `localhost:9092`) before running `npm run test:integration`. Without this variable the Kafka test is skipped. Use only an isolated local broker. The test uses a simulated outbox pool, not a real database, and removes its test topic afterward. It does not test actual notification delivery.
+
+The worker is not started by the public API. A full PostgreSQL-to-Kafka integration test and failed-message recovery remain to be implemented.

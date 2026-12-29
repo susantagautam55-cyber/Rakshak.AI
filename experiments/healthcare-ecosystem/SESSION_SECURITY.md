@@ -30,6 +30,7 @@ The backend now has an isolated session-store component and migration. It does n
 
 - Session tokens are generated from 32 cryptographically random bytes and encoded as base64url. PostgreSQL stores only the SHA-256 digest, never the raw token.
 - A session is bound to the exact local identity-link row that was verified during sign-in. Creation requires that identity link and its person to be active.
+- Composite PostgreSQL foreign keys keep each session attached to the same person as its identity link. Replacement-session references and lifecycle events are also constrained to that same person, so an event cannot attribute another person's session to the current account.
 - Resolving a session requires the link and person to remain active. It returns the exact issuer and subject values, which the existing identity resolver checks again before creating request context.
 - Idle expiry moves forward on valid activity but is capped by the original absolute expiry.
 - Rotation locks the existing session row, revokes the old token and creates its replacement in one transaction. The replacement keeps the original absolute expiry; rotation cannot extend the maximum session lifetime.

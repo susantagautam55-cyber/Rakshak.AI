@@ -1,5 +1,11 @@
 DO $roles$
 BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rakshak_rate_limit_manager') THEN
+    CREATE ROLE rakshak_rate_limit_manager NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rakshak_rate_limit_owner') THEN
+    CREATE ROLE rakshak_rate_limit_owner NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rakshak_session_manager') THEN
     CREATE ROLE rakshak_session_manager NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
   END IF;
@@ -33,6 +39,8 @@ BEGIN
 END
 $roles$;
 
+ALTER ROLE rakshak_rate_limit_manager NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE rakshak_rate_limit_owner NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE rakshak_session_manager NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE rakshak_identity_resolver NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE rakshak_identity_lookup_owner NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
@@ -47,6 +55,79 @@ ALTER ROLE rakshak_outbox_owner NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATER
 REVOKE ALL ON SCHEMA platform, directory, blood, outbox, integration, content FROM PUBLIC;
 REVOKE ALL ON ALL TABLES IN SCHEMA platform, directory, blood, outbox, integration, content FROM PUBLIC;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA platform, directory, blood, outbox, integration, content FROM PUBLIC;
+
+GRANT USAGE ON SCHEMA platform TO rakshak_rate_limit_owner;
+GRANT SELECT (key_hash, window_started_at, attempt_count, expires_at)
+  ON platform.rate_limit_bucket TO rakshak_rate_limit_owner;
+GRANT INSERT (key_hash, window_started_at, attempt_count, expires_at)
+  ON platform.rate_limit_bucket TO rakshak_rate_limit_owner;
+GRANT UPDATE (attempt_count)
+  ON platform.rate_limit_bucket TO rakshak_rate_limit_owner;
+GRANT DELETE ON platform.rate_limit_bucket TO rakshak_rate_limit_owner;
+GRANT CREATE ON SCHEMA platform TO rakshak_rate_limit_owner;
+GRANT rakshak_rate_limit_owner TO CURRENT_USER;
+SET ROLE rakshak_rate_limit_owner;
+
+CREATE OR REPLACE FUNCTION platform.consume_rate_limit_bucket(
+  p_key_hash bytea,
+  p_window_ms integer
+)
+RETURNS TABLE (
+  attempt_count integer,
+  window_started_at timestamptz,
+  window_ends_at timestamptz
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $function$
+DECLARE
+  v_now timestamptz := clock_timestamp();
+  v_window_started_at timestamptz;
+  v_window_ends_at timestamptz;
+  v_attempt_count integer;
+BEGIN
+  IF p_key_hash IS NULL OR octet_length(p_key_hash) <> 32 THEN
+    RAISE EXCEPTION 'INVALID_RATE_LIMIT_KEY' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_window_ms IS NULL OR p_window_ms < 1 OR p_window_ms > 86400000 THEN
+    RAISE EXCEPTION 'INVALID_RATE_LIMIT_WINDOW' USING ERRCODE = '22023';
+  END IF;
+
+  v_window_started_at := to_timestamp(
+    floor(extract(epoch FROM v_now) * 1000 / p_window_ms) * p_window_ms / 1000.0
+  );
+  v_window_ends_at := v_window_started_at + (p_window_ms * interval '1 millisecond');
+
+  DELETE FROM platform.rate_limit_bucket AS expired
+  WHERE expired.ctid IN (
+    SELECT stale.ctid
+    FROM platform.rate_limit_bucket AS stale
+    WHERE stale.expires_at <= v_now
+    ORDER BY stale.expires_at
+    LIMIT 25
+    FOR UPDATE SKIP LOCKED
+  );
+
+  INSERT INTO platform.rate_limit_bucket AS existing (
+    key_hash, window_started_at, attempt_count, expires_at
+  )
+  VALUES (p_key_hash, v_window_started_at, 1, v_window_ends_at)
+  ON CONFLICT (key_hash, window_started_at)
+  DO UPDATE SET attempt_count = existing.attempt_count + 1
+  RETURNING attempt_count INTO v_attempt_count;
+
+  RETURN QUERY SELECT v_attempt_count, v_window_started_at, v_window_ends_at;
+END
+$function$;
+
+REVOKE ALL ON FUNCTION platform.consume_rate_limit_bucket(bytea, integer) FROM PUBLIC;
+RESET ROLE;
+REVOKE CREATE ON SCHEMA platform FROM rakshak_rate_limit_owner;
+REVOKE rakshak_rate_limit_owner FROM CURRENT_USER;
+GRANT EXECUTE ON FUNCTION platform.consume_rate_limit_bucket(bytea, integer)
+  TO rakshak_rate_limit_manager;
 
 GRANT USAGE ON SCHEMA platform TO rakshak_session_manager;
 GRANT SELECT (id, person_id, issuer, subject, status)

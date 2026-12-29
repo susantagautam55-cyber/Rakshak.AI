@@ -151,6 +151,7 @@ Keep these concepts separate:
 - Organisation: a hospital, blood service, pharmacy or other approved provider.
 - Membership: the relationship between a person and an organisation, including its status and granted permissions.
 - Government identity document: optional evidence associated with a person; it is not a primary key, login credential or proof of staff permission.
+- Local access state: the person record can be active or suspended; an individual external login link can be active or revoked. A suspended person cannot resolve through any linked sign-in, while revoking one link does not disable the person's other active links.
 - Professional credential: a separately verified claim or registration relevant to a professional role.
 - Person relationship: a recorded connection between two people, such as parent and child. The relationship alone grants no access.
 - Guardian authorization: a separately reviewed, scoped and revocable permission for a guardian to take specified actions for a dependent.

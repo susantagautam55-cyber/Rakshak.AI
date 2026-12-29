@@ -103,7 +103,7 @@ GRANT SELECT (request_id, sequence, previous_status, next_status, occurred_at)
   ON blood.transition TO rakshak_hospital_blood_reader;
 
 GRANT USAGE ON SCHEMA content TO rakshak_public_content_reader;
-GRANT SELECT (id, kind, title, body, published_at, ends_at)
+GRANT SELECT (id, kind, title, body, state, published_at, ends_at)
   ON content.public_post TO rakshak_public_content_reader;
 ALTER TABLE content.public_post ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS rakshak_public_posts_only ON content.public_post;

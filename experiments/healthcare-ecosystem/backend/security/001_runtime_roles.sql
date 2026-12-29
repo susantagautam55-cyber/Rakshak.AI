@@ -541,3 +541,73 @@ CREATE POLICY rakshak_outbox_pending_read ON outbox.event
   FOR SELECT TO rakshak_outbox_publisher
   USING (published_at IS NULL);
 DROP POLICY IF EXISTS rakshak_outbox_mark_published ON outbox.event;
+
+GRANT USAGE ON SCHEMA audit_outbox
+  TO rakshak_session_manager, rakshak_patient_blood, rakshak_coordinator_blood;
+GRANT INSERT (
+  id, event_type, source_event_id, actor_type, actor_person_id,
+  resource_type, resource_id, operation, outcome, reason_code,
+  correlation_id, occurred_at
+) ON audit_outbox.event
+  TO rakshak_session_manager, rakshak_patient_blood, rakshak_coordinator_blood;
+
+DROP POLICY IF EXISTS rakshak_identity_session_audit_insert ON audit_outbox.event;
+CREATE POLICY rakshak_identity_session_audit_insert ON audit_outbox.event
+  FOR INSERT TO rakshak_session_manager
+  WITH CHECK (
+    actor_type = 'person'
+    AND actor_person_id IS NOT NULL
+    AND outcome = 'success'
+    AND (
+      (event_type = 'identity.session.created' AND operation = 'create')
+      OR (event_type = 'identity.session.rotated' AND operation = 'rotate')
+      OR (event_type = 'identity.session.revoked' AND operation = 'revoke')
+    )
+    AND EXISTS (
+      SELECT 1
+      FROM platform.app_session AS session
+      WHERE session.id = resource_id
+        AND session.person_id = actor_person_id
+    )
+  );
+
+DROP POLICY IF EXISTS rakshak_patient_blood_audit_insert ON audit_outbox.event;
+CREATE POLICY rakshak_patient_blood_audit_insert ON audit_outbox.event
+  FOR INSERT TO rakshak_patient_blood
+  WITH CHECK (
+    event_type = 'blood.request.submitted'
+    AND actor_type = 'person'
+    AND actor_person_id =
+      NULLIF(current_setting('rakshak.person_id', true), '')::uuid
+    AND resource_type = 'blood_request'
+    AND operation = 'submit'
+    AND outcome = 'success'
+    AND EXISTS (
+      SELECT 1
+      FROM blood.request AS request
+      WHERE request.id = resource_id
+        AND request.patient_person_id = actor_person_id
+        AND request.status = 'submitted'
+        AND request.version = 1
+    )
+  );
+
+DROP POLICY IF EXISTS rakshak_coordinator_blood_audit_insert ON audit_outbox.event;
+CREATE POLICY rakshak_coordinator_blood_audit_insert ON audit_outbox.event
+  FOR INSERT TO rakshak_coordinator_blood
+  WITH CHECK (
+    event_type = 'blood.request.transitioned'
+    AND actor_type = 'person'
+    AND actor_person_id =
+      NULLIF(current_setting('rakshak.person_id', true), '')::uuid
+    AND resource_type = 'blood_request'
+    AND operation = 'transition'
+    AND outcome = 'success'
+    AND EXISTS (
+      SELECT 1
+      FROM blood.request AS request
+      WHERE request.id = resource_id
+        AND request.receiving_organisation_id =
+          NULLIF(current_setting('rakshak.organisation_id', true), '')::uuid
+    )
+  );

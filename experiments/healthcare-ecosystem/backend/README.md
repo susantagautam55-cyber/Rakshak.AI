@@ -99,9 +99,11 @@ The workspace model maps supplied membership records to workspace entries and al
 
 This is a presentation model, not an access decision. The caller must supply the current person's eligible memberships after the identity and membership process has established them. The model does not load accounts, verify membership approval, authenticate a person or authorize a request. Role names remain subject to partner review.
 
-The root landing page now contains a fictional account preview. A sample doctor, hospital, ambulance, Red Cross coordinator or medical store account can switch between patient services and one additional workspace. The preview uses hard-coded fictional profiles and is not connected to this model or an identity provider. It does not grant access or make private API calls. A real signed-in shell and identity integration remain unimplemented.
+The root landing page now loads its sample account workspaces from GET /api/public/workspace-preview/:profile. The endpoint creates a fixed fictional membership example, passes it through workspaceList and returns only workspace types. The browser uses those types to populate the active-workspace selector and display the sample menu. This keeps the preview's role mapping aligned with the backend model.
 
-The workspace unit tests cover the supported role mappings, inactive and unknown roles, multiple workspaces and separate organisation memberships. They use fictional membership records and do not verify live identity or membership state.
+The sample memberships are not real identity or organisation records. The endpoint is public and does not authenticate a person, look up an account, verify a real membership or grant access. The signed-in shell and identity integration remain unimplemented. The preview requires the local public server; serving the HTML files without that API shows an unavailable state.
+
+The workspace unit tests cover the supported role mappings, inactive and unknown roles, multiple workspaces and separate organisation memberships. The preview module and HTTP route tests use fictional profiles and do not verify live identity or membership state.
 
 ## Public news and notices
 

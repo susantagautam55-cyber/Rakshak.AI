@@ -6,7 +6,7 @@ export async function recordNotificationOutcome(pool, attemptId, outcome) {
   notificationOutcome("planned", outcome);
   return transaction(pool, async client => {
     const found = await client.query(
-      "SELECT id, status FROM notification.attempt WHERE id = $1",
+      "SELECT id, status FROM notification.attempt WHERE id = $1 FOR UPDATE",
       [attemptId]
     );
     const attempt = found.rows[0];
@@ -15,20 +15,9 @@ export async function recordNotificationOutcome(pool, attemptId, outcome) {
     const status = notificationOutcome(attempt.status, outcome);
     const updated = await client.query(
       `UPDATE notification.attempt SET status = $2, attempted_at = clock_timestamp()
-       WHERE id = $1 AND status = 'planned'
-       RETURNING id, status`,
+       WHERE id = $1 RETURNING id, status`,
       [attemptId, status]
     );
-    if (updated.rows.length) return { attempt: updated.rows[0], changed: true };
-
-    const latest = await client.query(
-      "SELECT id, status FROM notification.attempt WHERE id = $1",
-      [attemptId]
-    );
-    const current = latest.rows[0];
-    if (!current) throw new Error("ATTEMPT_NOT_FOUND");
-    if (current.status === outcome) return { attempt: current, changed: false };
-    notificationOutcome(current.status, outcome);
-    throw new Error("NOTIFICATION_OUTCOME_CONFLICT");
+    return { attempt: updated.rows[0], changed: true };
   });
 }

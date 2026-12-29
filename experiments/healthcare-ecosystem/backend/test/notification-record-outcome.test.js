@@ -22,7 +22,8 @@ test("records a planned attempt outcome", async () => {
     attempt: { id: "a", status: "sent" }, changed: true
   });
   assert.deepEqual(pool.calls.slice(-2), ["COMMIT", "RELEASE"]);
-  assert.match(pool.calls[1], /status = 'planned'/);
+  assert.doesNotMatch(pool.calls[1], /FOR UPDATE/);
+  assert.match(pool.calls[2], /status = 'planned'/);
 });
 
 test("repeated outcome does not update the attempt", async () => {

@@ -91,9 +91,10 @@ The backend is authoritative for workspace access and request state. The fronten
 1. A fictional patient obtains a hospital blood request slip outside the application.
 2. The patient submits a minimal coordination request.
 3. The designated Red Cross coordinator receives a notification.
-4. The coordinator acknowledges the request and records coordination progress.
-5. The patient sees the updated status and collection instructions when provided by staff.
-6. The coordinator closes the request when coordination ends.
+4. The coordinator acknowledges the request and accepts responsibility for follow-up.
+5. The coordinator records that coordination has started.
+6. When the blood service has confirmed the next step with the patient, the coordinator marks the request ready for collection and provides the agreed instructions.
+7. The coordinator closes the request when the coordination process ends.
 
 A notification delivery receipt is not a staff acknowledgment. The system does not determine blood compatibility, guarantee stock, arrange transfusion or replace Red Cross forms. Slip uploads and automated phone calls are outside the first milestone.
 
@@ -109,7 +110,8 @@ Use distinct workflow meanings:
 
 - **Submitted:** the request has been recorded and is waiting for a coordinator response.
 - **Acknowledged:** a coordinator has explicitly accepted responsibility for following up.
-- **Arrangements ready:** the responsible blood-service staff member has recorded that the next collection step is ready and can provide the agreed instructions. This does not prove transfusion or guarantee clinical suitability.
+- **Coordinating:** a coordinator has started working on the request after acknowledging responsibility.
+- **Ready for collection:** the blood-service staff member has recorded that the next collection step is ready and can provide the agreed instructions. This status does not verify stock, compatibility or clinical suitability.
 - **Closed:** the coordination process has ended. It does not assert that a transfusion occurred.
 - **Cancelled:** the request was withdrawn before coordination was completed.
 
@@ -128,6 +130,7 @@ The current browser preview now lets a fictional requester choose a sample hospi
 - Public landing content is available without login.
 - A signed-in person sees their name and only their approved workspaces.
 - A person with multiple approved roles can switch workspaces without a second account.
+- Patient-facing request status distinguishes submitted, acknowledged, coordinating and ready for collection.
 - Shared notices are consistent across workspaces; private updates stay within their intended scope.
 - Separate fictional patient and coordinator sessions can observe the same request lifecycle.
 - No live healthcare service or real patient data is enabled by this specification.

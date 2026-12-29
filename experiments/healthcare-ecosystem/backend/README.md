@@ -94,7 +94,7 @@ The current roles are:
 - `rakshak_hospital_blood_reader`: read-only blood-request history within the selected facility.
 - `rakshak_public_content_reader`: published news and notices only.
 - `rakshak_outbox_publisher`: has no direct access to the outbox table. It can execute `outbox.claim_pending(limit)` to claim pending events inside the current transaction and `outbox.mark_published(event_id)` to mark one event as published.
-- `rakshak_outbox_owner`: a non-login function-owner role with access to only the outbox event ID and publication timestamp. It has `BYPASSRLS` solely so the restricted publication function can update the event without exposing general table-update access to the publisher. It must never be granted to an application login.
+- `rakshak_outbox_owner`: a non-login function-owner role with only the outbox event projection and publication timestamp privileges required by the two functions. It has `BYPASSRLS` solely for those fixed-purpose functions and must never be granted to an application login.
 - `rakshak_membership_reader`: shared, limited membership lookup privileges inherited by the patient, coordinator and hospital roles.
 
 These roles are `NOLOGIN`. They are permission groups, not connection accounts. Deployment must create separate login identities for the relevant application processes and grant each login only its required group role. Do not give a runtime process the database owner, migration, superuser, `CREATEROLE` or `BYPASSRLS` privileges. Do not share one login across patient, coordinator, hospital, public-content and publisher processes.

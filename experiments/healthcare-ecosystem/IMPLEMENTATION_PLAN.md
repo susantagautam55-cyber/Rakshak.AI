@@ -76,10 +76,11 @@ session rotation, revocation, rate limits and account recovery. Keep the route
 factories unmounted until that integration is complete and tested.
 
 Before wiring the authenticated-route adapter into the HTTP server,
-complete the provider and session design in
-[Sign-in and session security](SESSION_SECURITY.md). Do not create a login
-cookie, session table or provider integration until that design has been
-reviewed and the identity provider has been selected.
+complete the remaining provider and HTTP security design in
+[Sign-in and session security](SESSION_SECURITY.md). The application session
+tables and provider-neutral lifecycle component now exist, but do not create
+a login cookie or provider callback until the selected provider, cookie,
+CSRF, origin, rate-limit and recovery controls have been reviewed.
 
 ### 3B. Person identity and guardian model
 

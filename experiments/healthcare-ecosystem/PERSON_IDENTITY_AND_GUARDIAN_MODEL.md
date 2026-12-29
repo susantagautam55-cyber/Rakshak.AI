@@ -31,6 +31,31 @@ Organisation membership, professional verification, patient consent and service 
 - A person does not need a login account to be represented in a permitted dependent-care workflow.
 - Two people in one family always have separate person records.
 
+### Local access status
+
+The application needs a local access control that remains effective even if an
+external provider continues to recognize a credential.
+
+- `platform.person.access_status` is either `active` or `suspended`.
+  Suspending a person blocks all linked external sign-in identities from
+  resolving into a Rakshak session. It does not delete the person's record or
+  historical references.
+- `platform.identity_link.status` is either `active` or `revoked`.
+  Revoking one external login identity blocks that link only. Other active
+  identities mapped to the same person are not automatically revoked.
+- The identity resolver reads these fields and fails closed before it loads
+  memberships. Its restricted database role cannot change either status.
+- No account-administration API or user-facing suspension process is
+  implemented yet. Before live use, status changes need an authorized review
+  process and an audit event that records the actor, reason category and time
+  without copying credentials or identity-document contents into the log.
+- Unknown, revoked and suspended local identities should produce the same
+  generic external response so callers cannot use the sign-in API to discover
+  whether a person or identity link exists.
+
+These access states are not document-verification states and do not change a
+person's UUID.
+
 Do not create a parent-based identifier such as a parent's document number followed by a child letter or suffix. Such identifiers can expose family relationships, collide, change when a parent changes documents and incorrectly make one person's identity depend on another person's record. Family membership belongs in relationship records, not in person identifiers.
 
 The existing `platform.person.id` and `platform.identity_link` design already follows the required separation. Preserve it.

@@ -71,6 +71,11 @@ test("local landing page and its assets are served", async () => {
         assert.match(html, /id="organizationOverview" hidden/);
         assert.match(html, /id="dutyRoster"/);
         assert.match(html, /id="patientRequestSource"/);
+        const script = await fetch(base + "/experiments/accident-detection/frontend/js/blood-coordination.js");
+        const scriptText = await script.text();
+        assert.match(scriptText, /Ready for collection/);
+        assert.match(scriptText, /does not confirm that a transfusion occurred/);
+        assert.match(scriptText, /A coordinator has accepted the request for follow-up/);
       }
     }
     for (const path of [

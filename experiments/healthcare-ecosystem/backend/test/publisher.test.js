@@ -17,6 +17,7 @@ function poolFor(rows) {
   const client = {
     async query(sql, values) {
       calls.push({ sql: sql.trim(), values });
+      if (sql.includes("outbox.mark_published")) return { rows: [{ published: true }] };
       return { rows: sql.includes("SELECT") ? rows : [] };
     },
     release() { calls.push({ sql: "RELEASE" }); }
@@ -39,7 +40,7 @@ test("publication sends the event envelope and marks it published", async () => 
     payload: event.payload
   });
   assert.match(pool.calls[1].sql, /SKIP LOCKED/);
-  assert.match(pool.calls[2].sql, /UPDATE outbox.event/);
+  assert.match(pool.calls[2].sql, /outbox\.mark_published/);
   assert.deepEqual(pool.calls[2].values, [event.id]);
   assert.equal(pool.calls[3].sql, "COMMIT");
   assert.equal(pool.calls[4].sql, "RELEASE");

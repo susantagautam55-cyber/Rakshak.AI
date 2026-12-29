@@ -26,3 +26,15 @@ The SQL files in `migrations` describe the proposed PostgreSQL foundation. Apply
 - Resolve the outstanding partner and infrastructure decisions before any live use.
 
 See the [implementation plan](../IMPLEMENTATION_PLAN.md), [acceptance plan](../ACCEPTANCE_PLAN.md) and [relational model](../RELATIONAL_MODEL.md).
+
+## Current implementation
+
+The request operations accept a PostgreSQL-compatible pool supplied by the caller. Submission writes the request, initial history and outbox event together. Transition updates lock the request row and compare the expected version. The caller must supply a valid actor and apply the agreed workflow rules before invoking these operations. Organisation eligibility, assignment validation and actor permissions are not implemented here. Do not expose these functions as a live service.
+
+The publication adapter accepts a publish callback. A failure can cause previously sent events in the same batch to be sent again after rollback. Consumers must deduplicate using the event identifier. Kafka wiring, consumer persistence and notification delivery are not implemented.
+
+The fictional fixture file assumes an empty database with both migrations applied. It is not a reset script. The transaction tests use a fake pool and do not establish PostgreSQL behaviour.
+
+## Next verification
+
+Run the Node tests, then apply migrations and fixtures to an isolated PostgreSQL instance. Verify duplicate submissions, concurrent transitions and rollback with real database transactions. Record the results before adding the HTTP interface. Review event ordering, correlation identifiers and publication retry behaviour before connecting Kafka.

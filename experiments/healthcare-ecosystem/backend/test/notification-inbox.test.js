@@ -2,20 +2,34 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { listInbox } from "../src/notifications/inbox.js";
 
-test("inbox returns sent in-app notifications for the recipient", async () => {
+function poolWith(rows) {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      if (["BEGIN", "COMMIT", "ROLLBACK"].includes(sql)) return { rows: [] };
+      if (sql.includes("set_config")) return { rows: [] };
+      return { rows };
+    },
+    release() { calls.push({ sql: "RELEASE" }); }
+  };
+  return { calls, async connect() { return client; } };
+}
+
+test("inbox returns only sent in-app notifications under recipient context", async () => {
   const rows = [{ id: "attempt", request_id: "request", read_at: null }];
-  const pool = { async query(sql, params) {
-    assert.match(sql, /recipient_person_id = \$1/);
-    assert.match(sql, /status = 'sent'/);
-    assert.match(sql, /channel = 'in_app'/);
-    assert.deepEqual(params, ["person", 25]);
-    return { rows };
-  } };
+  const pool = poolWith(rows);
   assert.deepEqual(await listInbox(pool, "person"), rows);
+  assert.deepEqual(pool.calls[1].params, ["rakshak.person_id", "person"]);
+  assert.match(pool.calls[2].sql, /recipient_person_id = \$1/);
+  assert.match(pool.calls[2].sql, /status = 'sent'/);
+  assert.match(pool.calls[2].sql, /channel = 'in_app'/);
+  assert.deepEqual(pool.calls[2].params, ["person", 25]);
+  assert.equal(pool.calls.at(-2).sql, "COMMIT");
 });
 
-test("inbox validates inputs before querying", async () => {
-  const pool = { async query() { throw new Error("UNEXPECTED_QUERY"); } };
+test("inbox validates inputs before opening a connection", async () => {
+  const pool = { async connect() { throw new Error("UNEXPECTED_CONNECTION"); } };
   await assert.rejects(listInbox(pool, ""), /INVALID_PERSON/);
   await assert.rejects(listInbox(pool, "person", 101), /INVALID_LIMIT/);
 });

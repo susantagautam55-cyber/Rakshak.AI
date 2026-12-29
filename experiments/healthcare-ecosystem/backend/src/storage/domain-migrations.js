@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 export const DOMAIN_MIGRATIONS = Object.freeze({
   identity: Object.freeze(["001_identity.sql", "002_security.sql"]),
   organisation: Object.freeze(["001_organisation.sql", "002_security.sql"]),
-  blood: Object.freeze(["001_blood.sql", "002_security.sql"])
+  blood: Object.freeze(["001_blood.sql", "002_security.sql"]),
+  notification: Object.freeze(["001_notification.sql", "002_security.sql"])
 });
 
 function assertDomain(domain) {

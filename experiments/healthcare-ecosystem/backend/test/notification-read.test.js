@@ -16,21 +16,30 @@ function poolWith(responses) {
   return { calls, async connect() { return client; } };
 }
 
-test("a sent notification can be marked read", async () => {
-  const pool = poolWith([[{ id: "attempt", status: "sent" }], [{ read_at: "time" }]]);
-  assert.deepEqual(await markNotificationRead(pool, "attempt", "person"), { created: true, readAt: "time" });
-  assert.deepEqual(pool.calls[1].params, ["attempt", "person"]);
+test("a sent notification can be marked read inside recipient context", async () => {
+  const pool = poolWith([
+    [], [{ id: "attempt", status: "sent" }], [{ read_at: "time" }]
+  ]);
+  assert.deepEqual(await markNotificationRead(pool, "attempt", "person"), {
+    created: true, readAt: "time"
+  });
+  assert.deepEqual(pool.calls[1].params, ["person"]);
+  assert.deepEqual(pool.calls[3].params, ["attempt", "person"]);
   assert.equal(pool.calls.at(-2).sql, "COMMIT");
 });
 
 test("repeated reads preserve the first timestamp", async () => {
-  const pool = poolWith([[{ id: "attempt", status: "sent" }], [], [{ read_at: "first" }]]);
-  assert.deepEqual(await markNotificationRead(pool, "attempt", "person"), { created: false, readAt: "first" });
+  const pool = poolWith([
+    [], [{ id: "attempt", status: "sent" }], [], [{ read_at: "first" }]
+  ]);
+  assert.deepEqual(await markNotificationRead(pool, "attempt", "person"), {
+    created: false, readAt: "first"
+  });
 });
 
 test("missing or unsent notifications are not marked read", async () => {
   for (const [rows, error] of [[[], "NOTIFICATION_NOT_FOUND"], [[{ status: "planned" }], "NOTIFICATION_NOT_SENT"]]) {
-    const pool = poolWith([rows]);
+    const pool = poolWith([[], rows]);
     await assert.rejects(markNotificationRead(pool, "attempt", "person"), new RegExp(error));
     assert.equal(pool.calls.at(-2).sql, "ROLLBACK");
   }

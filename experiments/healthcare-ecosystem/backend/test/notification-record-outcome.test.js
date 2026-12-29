@@ -7,7 +7,7 @@ function poolFor(status) {
   const client = {
     async query(sql, params) {
       calls.push(sql.trim());
-      if (sql.includes("SELECT *")) return { rows: status ? [{ id: "a", status }] : [] };
+      if (sql.includes("SELECT id, status")) return { rows: status ? [{ id: "a", status }] : [] };
       if (sql.includes("UPDATE")) return { rows: [{ id: "a", status: params[1] }] };
       return { rows: [] };
     },

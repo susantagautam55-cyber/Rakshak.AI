@@ -20,7 +20,16 @@ function fixture(fail = false) {
     producer() { return producer; },
     consumer({ groupId }) { assert.equal(groupId, "test-group"); return consumer; }
   };
-  return { calls, options: { kafka, pool: {}, topic: "healthcare.blood", groupId: "test-group", resolveRecipients: async () => [] } };
+  const bloodOutboxPool = { async connect() {} };
+  const notificationWorkerPool = { async connect() {} };
+  return {
+    calls,
+    options: {
+      kafka, bloodOutboxPool, notificationWorkerPool,
+      topic: "healthcare.blood", groupId: "test-group",
+      resolveRecipients: async () => []
+    }
+  };
 }
 
 test("worker starts and stops both connections", async () => {

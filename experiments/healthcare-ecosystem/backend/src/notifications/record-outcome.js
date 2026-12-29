@@ -6,7 +6,7 @@ export async function recordNotificationOutcome(pool, attemptId, outcome) {
   notificationOutcome("planned", outcome);
   return transaction(pool, async client => {
     const found = await client.query(
-      "SELECT * FROM integration.notification_attempt WHERE id = $1 FOR UPDATE",
+      "SELECT id, status FROM notification.attempt WHERE id = $1 FOR UPDATE",
       [attemptId]
     );
     const attempt = found.rows[0];
@@ -14,8 +14,8 @@ export async function recordNotificationOutcome(pool, attemptId, outcome) {
     if (attempt.status === outcome) return { attempt, changed: false };
     const status = notificationOutcome(attempt.status, outcome);
     const updated = await client.query(
-      `UPDATE integration.notification_attempt SET status = $2, attempted_at = now()
-       WHERE id = $1 RETURNING *`,
+      `UPDATE notification.attempt SET status = $2, attempted_at = clock_timestamp()
+       WHERE id = $1 RETURNING id, status`,
       [attemptId, status]
     );
     return { attempt: updated.rows[0], changed: true };

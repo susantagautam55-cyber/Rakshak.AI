@@ -2,8 +2,13 @@ import { publishPending } from "./publisher.js";
 import { createBloodEventPublisher } from "./blood-transport.js";
 import { startBloodEventConsumer } from "./blood-consumer.js";
 
-export async function createBloodEventWorker({ kafka, pool, resolveRecipients, topic, groupId }) {
+export async function createBloodEventWorker({
+  kafka, bloodOutboxPool, notificationWorkerPool, resolveRecipients, topic, groupId
+}) {
   if (!kafka || typeof kafka.producer !== "function" || typeof kafka.consumer !== "function" ||
+      !bloodOutboxPool || typeof bloodOutboxPool.connect !== "function" ||
+      !notificationWorkerPool || typeof notificationWorkerPool.connect !== "function" ||
+      bloodOutboxPool === notificationWorkerPool ||
       typeof topic !== "string" || !topic.trim() || typeof groupId !== "string" || !groupId.trim() ||
       typeof resolveRecipients !== "function") throw new Error("INVALID_WORKER_CONFIG");
   const producer = kafka.producer();
@@ -28,7 +33,7 @@ export async function createBloodEventWorker({ kafka, pool, resolveRecipients, t
     producerConnected = true;
     await consumer.connect();
     consumerConnected = true;
-    await startBloodEventConsumer(consumer, topic, pool, resolveRecipients);
+    await startBloodEventConsumer(consumer, topic, notificationWorkerPool, resolveRecipients);
     running = true;
   } catch (error) {
     await stop();
@@ -37,7 +42,7 @@ export async function createBloodEventWorker({ kafka, pool, resolveRecipients, t
   return {
     async publishBatch(limit = 50) {
       if (!running) throw new Error("WORKER_STOPPED");
-      return publishPending(pool, publish, limit);
+      return publishPending(bloodOutboxPool, publish, limit);
     },
     stop
   };

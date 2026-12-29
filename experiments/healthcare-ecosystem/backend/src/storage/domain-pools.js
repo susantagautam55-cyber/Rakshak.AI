@@ -52,7 +52,9 @@ export function createDomainPools({
     bloodPatient: "RAKSHAK_BLOOD_PATIENT_" + urlSuffix,
     bloodCoordinator: "RAKSHAK_BLOOD_COORDINATOR_" + urlSuffix,
     bloodHospital: "RAKSHAK_BLOOD_HOSPITAL_" + urlSuffix,
-    bloodOutbox: "RAKSHAK_BLOOD_OUTBOX_" + urlSuffix
+    bloodOutbox: "RAKSHAK_BLOOD_OUTBOX_" + urlSuffix,
+    notificationRecipient: "RAKSHAK_NOTIFICATION_RECIPIENT_" + urlSuffix,
+    notificationWorker: "RAKSHAK_NOTIFICATION_WORKER_" + urlSuffix
   };
   const connections = Object.fromEntries(Object.entries(variables).map(([key, variable]) => [
     key, connectionDetails(env[variable], variable)
@@ -61,7 +63,8 @@ export function createDomainPools({
   const domainTargets = [
     connections.identity.target,
     connections.organisation.target,
-    connections.bloodPatient.target
+    connections.bloodPatient.target,
+    connections.notificationWorker.target
   ];
   if (new Set(domainTargets).size !== domainTargets.length) {
     throw new Error("DOMAIN_DATABASES_MUST_BE_DISTINCT");
@@ -81,6 +84,19 @@ export function createDomainPools({
     throw new Error("BLOOD_RUNTIME_LOGINS_MUST_BE_DISTINCT");
   }
 
+  const notificationTarget = connections.notificationWorker.target;
+  const notificationUsers = ["notificationRecipient", "notificationWorker"].map(key => {
+    const connection = connections[key];
+    if (connection.target !== notificationTarget) {
+      throw new Error("NOTIFICATION_RUNTIME_DATABASE_MISMATCH");
+    }
+    if (!connection.username) throw new Error("RUNTIME_USERNAME_REQUIRED:" + key);
+    return connection.username;
+  });
+  if (new Set(notificationUsers).size !== notificationUsers.length) {
+    throw new Error("NOTIFICATION_RUNTIME_LOGINS_MUST_BE_DISTINCT");
+  }
+
   const allRuntimeUsers = Object.values(connections).map(connection => connection.username);
   if (allRuntimeUsers.some(username => !username) ||
       new Set(allRuntimeUsers).size !== allRuntimeUsers.length) {
@@ -96,7 +112,7 @@ export function createMigrationPools({
   if (!env || typeof env !== "object" || typeof PoolClass !== "function") {
     throw new Error("INVALID_MIGRATION_DATABASE_CONFIGURATION");
   }
-  const domains = ["identity", "organisation", "blood"];
+  const domains = ["identity", "organisation", "blood", "notification"];
   const connections = Object.fromEntries(domains.map(domain => {
     const variable = "RAKSHAK_" + domain.toUpperCase() + "_" + urlSuffix;
     return [domain, connectionDetails(env[variable], variable)];

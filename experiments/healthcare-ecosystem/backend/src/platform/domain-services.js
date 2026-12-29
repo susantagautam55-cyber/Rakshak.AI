@@ -5,6 +5,8 @@ import { createSessionStore } from "./session-store.js";
 import { createPatientBloodService } from "../blood/patient-service.js";
 import { createBloodCoordinatorService } from "../blood/coordinator-service.js";
 import { createHospitalBloodService } from "../blood/hospital-service.js";
+import { listInbox } from "../notifications/inbox.js";
+import { markNotificationRead } from "../notifications/mark-read.js";
 
 function requirePool(pool, domain) {
   if (!pool || typeof pool.query !== "function" || typeof pool.connect !== "function") {
@@ -22,16 +24,21 @@ export function createHealthcareDomainServices({
   const bloodCoordinatorPool = pools.bloodCoordinator;
   const bloodHospitalPool = pools.bloodHospital;
   const bloodOutboxPool = pools.bloodOutbox;
+  const notificationRecipientPool = pools.notificationRecipient;
+  const notificationWorkerPool = pools.notificationWorker;
   requirePool(identityPool, "identity");
   requirePool(organisationPool, "organisation");
   requirePool(bloodPatientPool, "blood_patient");
   requirePool(bloodCoordinatorPool, "blood_coordinator");
   requirePool(bloodHospitalPool, "blood_hospital");
   requirePool(bloodOutboxPool, "blood_outbox");
+  requirePool(notificationRecipientPool, "notification_recipient");
+  requirePool(notificationWorkerPool, "notification_worker");
 
   const runtimePools = [
     identityPool, organisationPool, bloodPatientPool, bloodCoordinatorPool,
-    bloodHospitalPool, bloodOutboxPool
+    bloodHospitalPool, bloodOutboxPool, notificationRecipientPool,
+    notificationWorkerPool
   ];
   if (new Set(runtimePools).size !== runtimePools.length) {
     throw new Error("DOMAIN_RUNTIME_POOLS_MUST_BE_DISTINCT");
@@ -60,6 +67,12 @@ export function createHealthcareDomainServices({
     hospitalBlood: createHospitalBloodService({
       bloodPool: bloodHospitalPool, organisationPool
     }),
-    bloodOutboxPool
+    notificationInbox: Object.freeze({
+      list: (personId, limit) => listInbox(notificationRecipientPool, personId, limit),
+      markRead: (attemptId, personId) =>
+        markNotificationRead(notificationRecipientPool, attemptId, personId)
+    }),
+    bloodOutboxPool,
+    notificationWorkerPool
   });
 }

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { createSessionStore } from "../src/platform/session-store.js";
 
 const now = new Date("2026-12-29T04:45:00.000Z");
@@ -60,13 +61,19 @@ test("session creation stores only a hash and records a lifecycle event", async 
   assert.equal(created.sessionId, sessionId);
   assert.equal(created.personId, personId);
   assert.match(created.token, /^[A-Za-z0-9_-]{43}$/);
+  assert.match(created.csrfToken, /^[A-Za-z0-9_-]{43}$/);
+  assert.notEqual(created.csrfToken, created.token);
   assert.equal(created.expiresAt, new Date(now.getTime() + 12 * 60 * 60 * 1000).toISOString());
 
   const insert = state.calls.find(call => call.sql.includes("INSERT INTO platform.app_session"));
   const tokenHash = insert.values[3];
+  const csrfHash = insert.values[4];
   assert.equal(Buffer.isBuffer(tokenHash), true);
   assert.equal(tokenHash.length, 32);
   assert.notEqual(tokenHash.toString("base64url"), created.token);
+  assert.equal(Buffer.isBuffer(csrfHash), true);
+  assert.equal(csrfHash.length, 32);
+  assert.notEqual(csrfHash.toString("base64url"), created.csrfToken);
   assert.equal(insert.values[1], "https://identity.example.test/tenant-a");
   assert.equal(insert.values[2], "Subject-001 ");
 
@@ -94,6 +101,29 @@ test("malformed tokens are rejected before reaching the database", async () => {
   assert.equal(await store.rotate("not-a-session-token"), null);
   assert.equal(await store.revoke("not-a-session-token"), false);
   assert.equal(state.calls.length, 0);
+});
+
+test("CSRF verification is session-bound and rejects malformed credentials before querying", async () => {
+  const csrfToken = "A".repeat(43);
+  const digest = createHash("sha256")
+    .update(Buffer.from(csrfToken, "base64url"))
+    .digest();
+  const state = poolStub(sql => {
+    if (sql.includes("SELECT session.csrf_token_hash")) {
+      return { rows: [{ csrf_token_hash: digest }] };
+    }
+    throw new Error("UNEXPECTED_QUERY");
+  });
+  const store = storeFor(state.pool);
+  const sessionId = "00000000-0000-4000-8000-000000000099";
+
+  assert.equal(await store.verifyCsrf(sessionId, csrfToken), true);
+  assert.equal(await store.verifyCsrf(sessionId, "B".repeat(43)), false);
+  assert.equal(await store.verifyCsrf("not-a-session-id", csrfToken), false);
+  assert.equal(await store.verifyCsrf(sessionId, "malformed"), false);
+  assert.equal(state.calls.length, 2);
+  assert.ok(state.calls.every(call => call.sql.includes("identity_link.status = 'active'")));
+  assert.ok(state.calls.every(call => call.sql.includes("person.access_status = 'active'")));
 });
 
 test("a failed audit write rolls session creation back", async () => {

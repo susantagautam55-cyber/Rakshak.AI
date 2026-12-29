@@ -98,6 +98,15 @@ changes also need CSRF and origin protections. The patient, coordinator and
 hospital route factories remain unmounted until these pieces are supplied and
 reviewed.
 
+The current API contract does not expose identity-document submission,
+document verification, dependent-profile or guardian-authorization routes.
+The patient blood-request route remains self-request only; a client cannot
+supply another person's ID to act on their behalf. Government documents are
+optional evidence and are not application identifiers. A relationship between
+people does not grant access. Any future dependent workflow must follow the
+separate [Person identity and guardian model](PERSON_IDENTITY_AND_GUARDIAN_MODEL.md)
+and the reviewed access-control matrix.
+
 The backend also contains a composition adapter,
 `createAuthenticatedBloodRoutes`, which resolves the incoming server
 request's identity and creates the patient or selected staff context before

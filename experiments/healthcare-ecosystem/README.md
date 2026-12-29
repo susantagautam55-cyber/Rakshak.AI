@@ -52,7 +52,7 @@ The directory supports search by provider name, location, type and service. Phar
 
 The directory should work on mobile and desktop. Show provider type, fictional location and available services. Include loading, empty and error states. Clearly label all content as simulated.
 
-The root landing page also contains a shared-workspace preview. It demonstrates a fictional account with patient services and one additional workspace, with a selector to switch the active workspace. It is not a login system and does not retrieve approved memberships from the backend. The backend workspace model remains a separate presentation function that accepts membership records supplied by its caller.
+The root landing page also contains a shared-workspace preview. It requests fictional profile options from the local public API, which runs the backend workspace model against sample memberships and returns workspace types. The page uses those types to populate the active-workspace selector. It is not a login system, does not retrieve approved memberships for a real person and does not grant access.
 
 ## Before a real pilot
 

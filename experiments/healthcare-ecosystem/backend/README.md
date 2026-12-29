@@ -33,7 +33,7 @@ The request operations accept a PostgreSQL-compatible pool supplied by the calle
 
 The publication adapter accepts a publish callback. A failure can cause previously sent events in the same batch to be sent again after rollback. Consumers must deduplicate using the event identifier. Kafka wiring, consumer persistence and notification delivery are not implemented.
 
-The fictional fixture file assumes an empty database with both migrations applied. It is not a reset script. The transaction tests use a fake pool and do not establish PostgreSQL behaviour.
+The fictional fixture file assumes an empty database with all numbered schema migrations applied. It is not a reset script. The transaction tests use a fake pool and do not establish PostgreSQL behaviour.
 
 ## Next verification
 

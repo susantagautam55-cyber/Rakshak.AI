@@ -5,7 +5,6 @@ import { createRateLimiter } from "../src/platform/rate-limiter.js";
 
 const secret = "a-secure-test-secret-with-at-least-32-bytes";
 const now = new Date("2026-12-29T04:45:00.000Z");
-const windowEnd = new Date(now.getTime() + 60_000);
 
 function poolStub(handler) {
   const calls = [];
@@ -200,17 +199,17 @@ test("malformed database results fail closed instead of allowing the request", a
     /INVALID_RATE_LIMIT_RESULT/
   );
 
-  const badWindow = poolStub(() => ({
+  const inconsistentDecision = poolStub(() => ({
     rows: [{
-      allowed: false,
+      allowed: true,
       tokens_remaining: "0.5",
       retry_after_ms: "1000",
       checked_at: now
     }]
   }));
   await assert.rejects(
-    limiterFor(badWindow.pool).consume({ operation: "auth.login.ip", subject: "192.0.2.10" }),
-    /INVALID_RATE_LIMIT_WINDOW_RESULT/
+    limiterFor(inconsistentDecision.pool).consume({ operation: "auth.login.ip", subject: "192.0.2.10" }),
+    /INVALID_RATE_LIMIT_RESULT/
   );
 });
 

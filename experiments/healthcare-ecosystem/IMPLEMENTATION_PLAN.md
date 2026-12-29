@@ -60,9 +60,17 @@ coordinator or hospital route factory. It forwards only approved patient
 submission and coordinator transition fields; person, membership and actor
 fields supplied in request bodies are removed. The adapter also defines a minimal account summary for the future `GET /api/v1/me` endpoint, returning local memberships and workspaces without external identity or session identifiers. This method is not mounted as an HTTP endpoint yet.
 
-This is not a sign-in implementation. No identity provider, token/session
-verifier, login or logout endpoint, cookie, session revocation store or
-account-linking process has been selected. Before routes are mounted, implement
+A provider-neutral application session store is now implemented for fictional
+identities. It stores only a hash of a 256-bit random token, binds the session
+to an active local identity link, applies configured idle and absolute expiry,
+rotates sessions transactionally without extending the absolute expiry, and
+records append-only lifecycle events. The session manager role has narrow
+column and table permissions. This store is not mounted on an HTTP server and
+does not create cookies.
+
+No identity provider, provider callback, login or logout endpoint, cookie,
+cookie parser, CSRF middleware, origin validation, rate limit, account-wide
+revocation or account-linking process has been selected or connected. Before routes are mounted, implement
 the real session adapter and review cookie security, CSRF, origin validation,
 session rotation, revocation, rate limits and account recovery. Keep the route
 factories unmounted until that integration is complete and tested.

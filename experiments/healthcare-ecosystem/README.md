@@ -54,6 +54,15 @@ The directory should work on mobile and desktop. Show provider type, fictional l
 
 The root landing page also contains a shared-workspace preview. It requests fictional profile options from the local public API, which runs the backend workspace model against sample memberships and returns workspace types. The page uses those types to populate the active-workspace selector. It is not a login system, does not retrieve approved memberships for a real person and does not grant access.
 
+## Identity and session security
+
+The backend identity resolver and route-context builder are provider-neutral
+foundation code only. Before implementing login or mounting patient and staff
+routes, follow [Sign-in and session security](SESSION_SECURITY.md). It records
+the required session lifecycle, cookie controls, CSRF, account linking,
+revocation and verification tests. No provider has been selected and no
+session system is live.
+
 ## Before a real pilot
 
 A real pilot requires a defined partner and use case, independent clinical and privacy review, applicable legal and institutional approval, and a reviewed plan for consent, access, retention and deletion. Synthetic tests do not establish clinical safety or readiness.

@@ -53,7 +53,12 @@ export function createCoordinatorBloodRouter(service) {
 
   return async function route(method, url, context = {}) {
     try {
-      const parsed = new URL(url, "http://localhost");
+      let parsed;
+      try {
+        parsed = new URL(url, "http://localhost");
+      } catch {
+        return { status: 400, body: { error: "INVALID_URL" } };
+      }
       const path = parsed.pathname.replace(/\/+$/, "") || "/";
       const base = "/api/v1/organisations/current/blood/requests";
       if (path === base) {

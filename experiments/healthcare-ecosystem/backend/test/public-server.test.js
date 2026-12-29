@@ -49,6 +49,12 @@ test("local landing page and its assets are served", async () => {
       const response = await fetch(base + path);
       assert.equal(response.status, 200, path);
       assert.match(response.headers.get("content-type"), /text\/html/);
+      if (path.endsWith("/patient-pov.html")) {
+        const html = await response.text();
+        assert.match(html, /href="\.\/blood-coordination\.html"/);
+        assert.match(html, /href="\.\/care-portal\.html"/);
+        assert.match(html, /do not use a signed-in account/i);
+      }
     }
     for (const path of [
       "/experiments/accident-detection/frontend/css/healthcare-hub.css",

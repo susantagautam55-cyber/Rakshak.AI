@@ -105,7 +105,7 @@ export function createMembershipAuthoriser(pool, { clock = () => new Date() } = 
         personId.trim(),
         facilityId.trim(),
         roles
-      ]);
+      ], personId);
     }
   });
 }

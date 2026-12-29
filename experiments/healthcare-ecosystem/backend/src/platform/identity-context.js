@@ -121,7 +121,12 @@ export function createIdentityContextResolver({ pool, verifySession, clock = () 
       return Object.freeze({
         principal,
         memberships,
-        workspaces: Object.freeze(workspaceList(memberships))
+        workspaces: Object.freeze(workspaceList(memberships.map(item => ({
+          id: item.id,
+          organisation_id: item.organisationId,
+          role: item.role,
+          status: item.status
+        }))))
       });
     }
   });

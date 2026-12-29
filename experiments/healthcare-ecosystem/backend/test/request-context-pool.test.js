@@ -6,7 +6,7 @@ function poolStub(failure = null) {
   const calls = [];
   const client = {
     async query(statement, values) {
-      calls.push({ statement, values });
+      calls.push(values === undefined ? { statement } : { statement, values });
       if (failure && statement === failure.statement) throw failure.error;
       return { rows: [] };
     },

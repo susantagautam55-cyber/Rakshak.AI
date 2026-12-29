@@ -278,7 +278,7 @@ A notification worker consumes an eligible minimal event and writes delivery sta
 
 Emergency Core remains separately owned. Healthcare runtime roles have no Emergency Core database credentials or grants. Emergency Core has its own service identities and restricted Kafka namespace or topic permissions. Any future one-way exchange requires a versioned minimal contract through a separately controlled gateway. Healthcare events must never create, approve or execute dispatch actions.
 
-### 5.2 Record lifecycle and audit history
+### 5.5 Record lifecycle and audit history
 
 For important workflows, store the current state and a durable history of permitted transitions. Do not rely on browser memory or an editable text field as the audit record.
 
@@ -294,7 +294,7 @@ An audit event should capture only what is necessary to explain an action, such 
 
 Do not copy passwords, session tokens, access tokens, full medical notes, document contents or unnecessary personal information into logs. Restrict audit read access. Make application audit records append-only for normal application roles; define retention, export, tamper detection, backup and review procedures before relying on them for accountability.
 
-### 5.3 Data minimisation and document storage
+### 5.6 Data minimisation and document storage
 
 The first integrated workflow should collect the minimum fields needed to coordinate a request. Do not start by creating a broad electronic medical record.
 
@@ -333,7 +333,7 @@ Keep Kafka for asynchronous domain events and background work. It is not the pri
 The required pattern is:
 
 1. The API validates the request and authorizes the actor.
-2. The API commits the domain change and an outbox event in the same PostgreSQL transaction.
+2. The API commits the domain change and its outbox event in the same transaction in the owning domain database.
 3. A publisher reads pending outbox rows and publishes the event to Kafka.
 4. A consumer processes the event and records an idempotency/inbox result with its own database changes.
 5. The consumer acknowledges or commits its offset only after its durable work succeeds.

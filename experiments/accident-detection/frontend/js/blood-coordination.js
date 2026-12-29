@@ -44,8 +44,17 @@ function cancelAlert(message) {
 }
 
 function recordReceipt(message, state) {
-  const receipt = { id: "demo-receipt-" + (++receiptSequence), state, at: timestamp(), attempt: message.attempts };
+  const receipt = { id: "sample-receipt-" + (++receiptSequence), state, at: timestamp(), attempt: message.attempts };
   notifications = queue.recordProviderReceipt(notifications, notificationKey(message), receipt).records;
+}
+
+function patientEventLabel(event) {
+  if (event === "Request submitted") return "Your request was submitted.";
+  if (event.startsWith("Acknowledged by ")) return "A coordinator acknowledged your request.";
+  if (event === "Arrangements marked ready") return "Collection arrangements were marked ready by the blood service.";
+  if (event === "Request closed") return "The coordination process was closed.";
+  if (event === "Request cancelled") return "Your request was cancelled.";
+  return null;
 }
 
 function render() {
@@ -83,14 +92,20 @@ function render() {
   element("requestSource").textContent = request
     ? "Requesting hospital: " + request.sourceFacility.name + " · Receiving blood service: " + request.receivingOrganization.name
     : "Select a request to see the requesting hospital and receiving blood service.";
+  element("patientRequestSource").textContent = request
+    ? "Reference: " + request.id + " · Hospital: " + request.sourceFacility.name + " · Blood service: " + request.receivingOrganization.name
+    : "No request has been submitted in this sample session.";
   const summary = queue.getDeliverySummary(notifications);
-  element("queueStatus").textContent = "Simulated notification queue: " + Object.entries(summary).map(([state, count]) => state + ": " + count).join(" · ");
+  element("queueStatus").textContent = "Sample notification queue: " + Object.entries(summary).map(([state, count]) => state + ": " + count).join(" · ");
   element("rosterStatus").textContent = rosterReady() ? "Two coordinators available for new requests." : "Insufficient on-duty staff. Use the existing manual process.";
   element("patient").hidden = !isPatient;
+  element("dutyRoster").hidden = isPatient;
+  element("organizationOverview").hidden = isPatient;
   element("staff").hidden = isPatient;
+  element("coordinatorTools").hidden = isPatient;
   element("submit").disabled = !rosterReady();
   element("cancel").disabled = !request || ["closed", "cancelled"].includes(status);
-  element("patientStatus").textContent = status;
+  element("patientStatus").textContent = request ? "Request status: " + status.replaceAll("_", " ") : "No request submitted yet.";
   element("staffStatus").textContent = message ? status + " · Alert: " + message.deliveryState + " · Response: " + message.responseState : "No alert assigned to this role.";
   const onDuty = dutyRoster().some(person => person.id === recipient && person.availability === "on_duty");
   element("ack").disabled = !onDuty || !message || message.deliveryState !== "delivered" || status !== "submitted";
@@ -121,12 +136,19 @@ function render() {
   element("retry").disabled = !active || active.deliveryState !== "failed" || active.attempts >= 3;
   element("deliver").disabled = !active || !["queued", "sent"].includes(active.deliveryState);
   element("history").replaceChildren();
+  element("patientHistory").replaceChildren();
   for (const event of request ? request.history : []) {
     const item = document.createElement("li");
     item.textContent = event;
     element("history").appendChild(item);
+    const patientLabel = patientEventLabel(event);
+    if (patientLabel) {
+      const patientItem = document.createElement("li");
+      patientItem.textContent = patientLabel;
+      element("patientHistory").appendChild(patientItem);
+    }
   }
-  element("messageStatus").textContent = "Demo time: " + timestamp() + (request ? " · Primary: " + request.message.deliveryState + " / " + request.message.responseState + (request.backupMessage ? " · Backup: " + request.backupMessage.deliveryState + " / " + request.backupMessage.responseState : "") : "");
+  element("messageStatus").textContent = "Sample time: " + timestamp() + (request ? " · Primary: " + request.message.deliveryState + " / " + request.message.responseState + (request.backupMessage ? " · Backup: " + request.backupMessage.deliveryState + " / " + request.backupMessage.responseState : "") : "");
 }
 
 element("requestPicker").addEventListener("change", () => {
@@ -143,7 +165,7 @@ element("submit").addEventListener("click", () => {
   const sourceFacility = element("sourceFacility");
   const receivingOrganization = element("receivingOrganization");
   request = api.createBloodRequest({
-    id: "demo-" + (++sequence),
+    id: "sample-" + (++sequence),
     ...assignment,
     createdAt: timestamp(),
     sourceFacilityId: sourceFacility.value,
@@ -205,15 +227,15 @@ element("unattended").addEventListener("click", () => {
 });
 
 element("contacted").addEventListener("click", () => {
-  request = api.recordFallbackOutcome(request, "contacted", "Simulated manual contact with partner.");
+  request = api.recordFallbackOutcome(request, "contacted", "Sample manual contact with partner.");
   render();
 });
 element("unreachable").addEventListener("click", () => {
-  request = api.recordFallbackOutcome(request, "unreachable", "Simulated partner contact unsuccessful; follow local procedure.");
+  request = api.recordFallbackOutcome(request, "unreachable", "Sample partner contact unsuccessful; follow local procedure.");
   render();
 });
 element("fallback").addEventListener("click", () => {
-  request = api.recordManualFallback(request, "Staff must contact the hospital or Red Cross through the existing manual process.");
+  request = api.recordManualFallback(request, "Staff must contact the hospital or blood service through the existing manual process.");
   render();
 });
 element("fail").addEventListener("click", () => {

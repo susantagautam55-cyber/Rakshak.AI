@@ -55,7 +55,7 @@ export function createRequestContextPool(pool, context) {
         }
         throw error;
       } finally {
-        client.release();
+        await client.release();
       }
     },
 
@@ -74,7 +74,7 @@ export function createRequestContextPool(pool, context) {
           return result;
         },
         release(error) {
-          client.release(error);
+          return client.release(error);
         }
       };
     }

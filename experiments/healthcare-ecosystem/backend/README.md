@@ -15,7 +15,7 @@ This directory contains the backend foundation for the healthcare ecosystem. It 
 - A database security bootstrap with non-login permission roles, column-level grants, row-level security and restricted outbox functions.
 - Unit tests and isolated PostgreSQL integration tests using synthetic identities and records.
 
-The identity resolver accepts only the result of an injected session-verification adapter. It maps a verified provider issuer and subject to a local person record, checks the local person and identity-link states, and loads active memberships. The route-context builder rechecks selected memberships before staff operations. The authenticated route adapter strips unapproved identity and actor fields from request bodies.
+The identity resolver accepts only the result of an injected session-verification adapter. It calls the restricted `platform.resolve_active_identity` database function with the verified provider issuer and subject. The runtime resolver role can execute this function but cannot directly read identity-link subject/status columns or person access status. A separate non-login function-owner role has only the column reads needed for the lookup; it has no schema-creation permission after installation and no row-security bypass. The function returns only the local person UUID for an active identity link attached to an active person. The resolver then loads active memberships. The route-context builder rechecks selected memberships before staff operations. The authenticated route adapter strips unapproved identity and actor fields from request bodies.
 
 These modules establish server-side boundaries; they do not create or verify a real login session.
 

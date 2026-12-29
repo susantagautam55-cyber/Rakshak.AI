@@ -268,6 +268,13 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       assert.equal(await store.revoke(rotated.token), true);
       assert.equal(await store.revoke(rotated.token), false);
       assert.equal(await store.resolve(rotated.token), null);
+      await assert.rejects(
+        pool.query(
+          "UPDATE platform.app_session SET replaced_by_session_id = $2 WHERE id = $1",
+          [rotated.sessionId, created.sessionId]
+        ),
+        error => error.code === "23514"
+      );
 
       const events = await pool.query(
         "SELECT event_type, reason FROM platform.session_event WHERE person_id = $1",

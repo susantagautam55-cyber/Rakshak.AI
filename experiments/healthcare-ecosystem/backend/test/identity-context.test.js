@@ -409,3 +409,34 @@ test("public directory route composition does not require a session", async () =
   });
 });
 
+
+test("the authenticated account summary returns only local person and workspace data", async () => {
+  const routes = createAuthenticatedBloodRoutes({
+    identityResolver: resolverFor(poolStub()),
+    contextBuilder: {
+      patient() { return { personId: "unused" }; },
+      async coordinator() { return {}; },
+      async hospital() { return {}; }
+    },
+    patientRouter: async () => ({ status: 200 }),
+    coordinatorRouter: async () => ({ status: 200 }),
+    hospitalRouter: async () => ({ status: 200 })
+  });
+  const result = await routes.me({});
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body.person, { id: "person-001" });
+  assert.deepEqual(result.body.memberships.map(item => item.id), [
+    "membership-blood",
+    "membership-hospital"
+  ]);
+  assert.deepEqual(result.body.workspaces.map(item => item.type), [
+    "patient",
+    "blood_coordination",
+    "hospital"
+  ]);
+  assert.equal(Object.hasOwn(result.body, "issuer"), false);
+  assert.equal(Object.hasOwn(result.body, "subject"), false);
+  assert.equal(Object.hasOwn(result.body, "sessionId"), false);
+  assert.equal(Object.hasOwn(result.body.person, "sessionId"), false);
+});
+

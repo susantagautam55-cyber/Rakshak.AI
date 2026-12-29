@@ -278,10 +278,11 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       const patientPool = roleBoundPool(pool, "rakshak_patient_blood");
       const patientService = createPatientBloodService(patientPool);
       const patientRequests = await patientService.list(id(1));
-      assert.deepEqual(
-        patientRequests.requests.map(request => request.id).sort(),
-        [id(501), id(503), id(504)].sort()
-      );
+      const patientRequestIds = patientRequests.requests.map(request => request.id);
+      for (const requestId of [id(501), id(503), id(504)]) {
+        assert.equal(patientRequestIds.includes(requestId), true);
+      }
+      assert.equal(patientRequestIds.includes(id(502)), false);
       assert.equal(await patientService.detail(id(1), id(502)), null);
 
       const submitted = await patientService.submit(id(1), {

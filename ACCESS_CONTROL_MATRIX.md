@@ -13,8 +13,9 @@ The root ARCHITECTURE.md defines the system boundaries. This matrix makes the fi
 5. Patient consent and staff authorization are separate checks. Where both apply, both must pass.
 6. The backend derives the acting person, organisation, role and permissions from the authenticated session and server-side records. It does not trust these values from request bodies, query strings or headers supplied by the browser.
 7. Access is denied when the policy is missing, ambiguous, stale or cannot be evaluated.
-8. Emergency Core is outside this healthcare permission matrix. Healthcare roles and service identities receive no access to Emergency Core records or dispatch-related topics.
-9. A family or guardian relationship does not grant record access by itself. Dependent access requires a separate, current, scoped authorization that is checked by the backend.
+8. A locally suspended person or revoked external identity link must not resolve to a protected application context, even if the external provider still recognizes the credentials.
+9. Emergency Core is outside this healthcare permission matrix. Healthcare roles and service identities receive no access to Emergency Core records or dispatch-related topics.
+10. A family or guardian relationship does not grant record access by itself. Dependent access requires a separate, current, scoped authorization that is checked by the backend.
 
 ## 2. Actor definitions
 

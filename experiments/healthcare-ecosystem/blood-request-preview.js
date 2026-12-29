@@ -3,7 +3,7 @@
 const { createMessage, updateDelivery, updateResponse, retryDelivery, getEscalationStage } = typeof module === "object" && module.exports
   ? require("./message-contract") : globalThis.RakshakMessageContract;
 
-const REQUEST_STATES = Object.freeze(["submitted", "acknowledged", "arrangements_ready", "closed", "cancelled"]);
+const REQUEST_STATES = Object.freeze(["submitted", "acknowledged", "coordinating", "ready_for_collection", "closed", "cancelled"]);
 
 function selectDutyCoordinators(roster) {
   if (!Array.isArray(roster)) throw new TypeError("Roster required");
@@ -70,22 +70,29 @@ function escalateBloodRequest(request, now) {
   return { ...request, message: updateResponse(request.message, "escalated"), history: [...request.history, "Backup alerted"], backupMessage };
 }
 
-function markArrangementsReady(request, recipientId) {
+function beginBloodCoordination(request, recipientId) {
   if (!request || request.ownerId !== recipientId) throw new Error("Only the owner can update this request");
   if (request.pendingHandover) throw new Error("Resolve pending handover first");
-  if (!request || request.status !== "acknowledged") throw new Error("Request must be acknowledged first");
-  return { ...request, status: "arrangements_ready", history: [...request.history, "Arrangements marked ready"] };
+  if (request.status !== "acknowledged") throw new Error("Request must be acknowledged first");
+  return { ...request, status: "coordinating", history: [...request.history, "Coordination started by " + recipientId] };
+}
+
+function markReadyForCollection(request, recipientId) {
+  if (!request || request.ownerId !== recipientId) throw new Error("Only the owner can update this request");
+  if (request.pendingHandover) throw new Error("Resolve pending handover first");
+  if (request.status !== "coordinating") throw new Error("Coordination must be underway first");
+  return { ...request, status: "ready_for_collection", history: [...request.history, "Marked ready for collection"] };
 }
 
 function closeBloodRequest(request, recipientId) {
   if (!request || request.ownerId !== recipientId) throw new Error("Only the owner can close this request");
   if (request.pendingHandover) throw new Error("Resolve pending handover first");
-  if (!request || request.status !== "arrangements_ready") throw new Error("Arrangements must be recorded first");
+  if (!request || request.status !== "ready_for_collection") throw new Error("Request must be ready for collection first");
   return { ...request, status: "closed", history: [...request.history, "Request closed"] };
 }
 
 function cancelBloodRequest(request) {
-  if (!request || !["submitted", "acknowledged", "arrangements_ready"].includes(request.status)) throw new Error("Request is already closed");
+  if (!request || !["submitted", "acknowledged", "coordinating", "ready_for_collection"].includes(request.status)) throw new Error("Request is already closed");
   return { ...request, pendingHandover: null, status: "cancelled", history: [...request.history, "Request cancelled"] };
 }
 
@@ -111,7 +118,7 @@ function recordManualFallback(request, reason) {
 }
 
 function handoverBloodRequest(request, fromId, toId, roster, reason, now) {
-  if (!request || !["acknowledged", "arrangements_ready"].includes(request.status)) throw new Error("Request cannot be handed over");
+  if (!request || !["acknowledged", "coordinating", "ready_for_collection"].includes(request.status)) throw new Error("Request cannot be handed over");
   if (!fromId || request.ownerId !== fromId) throw new Error("Only the owner can hand over");
   if (typeof reason !== "string" || !reason.trim()) throw new Error("Handover reason required");
   if (typeof toId !== "string" || !toId.trim() || toId === fromId) throw new Error("Different coordinator required");
@@ -125,7 +132,7 @@ function handoverBloodRequest(request, fromId, toId, roster, reason, now) {
 
 function acceptBloodHandover(request, recipientId, roster, now) {
   const transfer = request && request.pendingHandover;
-  if (!transfer || !["acknowledged", "arrangements_ready"].includes(request.status)) throw new Error("No active handover");
+  if (!transfer || !["acknowledged", "coordinating", "ready_for_collection"].includes(request.status)) throw new Error("No active handover");
   const time = Date.parse(now);
   if (typeof now !== "string" || !Number.isFinite(time) || time < Date.parse(transfer.requestedAt) || time >= Date.parse(transfer.expiresAt)) throw new Error("Handover expired or invalid time");
   if (request.ownerId !== transfer.fromId || recipientId !== transfer.toId) throw new Error("Only the intended recipient can accept");
@@ -198,7 +205,7 @@ function listBloodQueue(requests, now, includeClosed = false) {
 
 function summarizeBloodQueue(requests, now) {
   const entries = listBloodQueue(requests, now, true);
-  const counts = { total: entries.length, active: 0, submitted: 0, acknowledged: 0, arrangements_ready: 0, closed: 0, cancelled: 0, attention: 0 };
+  const counts = { total: entries.length, active: 0, submitted: 0, acknowledged: 0, coordinating: 0, ready_for_collection: 0, closed: 0, cancelled: 0, attention: 0 };
   for (const entry of entries) {
     counts[entry.status]++;
     if (!["closed", "cancelled"].includes(entry.status)) {
@@ -209,6 +216,6 @@ function summarizeBloodQueue(requests, now) {
   return counts;
 }
 
-const api = { summarizeBloodQueue, upsertBloodRequest, listBloodQueue, summarizeBloodRequest, recordFallbackOutcome, markUnattendedBloodRequest, expireBloodHandover, acceptBloodHandover, cancelBloodHandover, handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, markArrangementsReady, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
+const api = { summarizeBloodQueue, upsertBloodRequest, listBloodQueue, summarizeBloodRequest, recordFallbackOutcome, markUnattendedBloodRequest, expireBloodHandover, acceptBloodHandover, cancelBloodHandover, handoverBloodRequest, selectDutyCoordinators, recordManualFallback, retryBloodDelivery, REQUEST_STATES, createBloodRequest, acknowledgeBloodRequest, escalateBloodRequest, beginBloodCoordination, markReadyForCollection, closeBloodRequest, cancelBloodRequest, recordBloodDelivery };
 if (typeof module === "object" && module.exports) module.exports = api;
 else globalThis.RakshakBloodPreview = api;

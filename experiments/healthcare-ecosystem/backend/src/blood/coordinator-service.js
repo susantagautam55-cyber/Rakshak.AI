@@ -33,8 +33,14 @@ export function createBloodCoordinatorService(pool) {
 
     async transition(organisationId, requestId, actor, input) {
       requireOrganisationId(organisationId);
+      if (!actor || typeof actor.personId !== "string" || !actor.personId.trim()) {
+        throw new Error("INVALID_ACTOR");
+      }
       const scopedPool = typeof pool.connect === "function"
-        ? createRequestContextPool(pool, { organisationId }) : pool;
+        ? createRequestContextPool(pool, {
+          organisationId,
+          personId: actor.personId
+        }) : pool;
       return recordOrganisationTransition(scopedPool, organisationId, requestId, actor, input);
     }
   };

@@ -72,10 +72,13 @@ function render() {
   const role = element("role").value;
   const isPatient = role === "patient";
   if (request) requests = api.upsertBloodRequest(requests, request);
+  if (isPatient && !request && requests.length) {
+    request = [...requests].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id.localeCompare(a.id))[0];
+  }
   const filter = element("queueFilter").value;
   const entries = api.listBloodQueue(requests, timestamp(), filter === "all")
     .filter(entry => filter !== "attention" || entry.attention !== "none");
-  if (request && !entries.some(entry => entry.id === request.id)) request = null;
+  if (!isPatient && request && !entries.some(entry => entry.id === request.id)) request = null;
   const status = request ? request.status : "No request";
   const recipient = role === "primary" ? primary : backup;
   const message = request ? (role === "primary" ? request.message : request.backupMessage) : null;
@@ -93,6 +96,22 @@ function render() {
     picker.appendChild(option);
   }
   picker.value = request ? request.id : "";
+  const patientPicker = element("patientRequestPicker");
+  patientPicker.replaceChildren();
+  const patientPlaceholder = document.createElement("option");
+  patientPlaceholder.value = "";
+  patientPlaceholder.textContent = requests.length ? "Select one of your requests" : "No requests submitted yet";
+  patientPicker.appendChild(patientPlaceholder);
+  const patientRequests = [...requests].sort((a, b) =>
+    Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id.localeCompare(a.id)
+  );
+  for (const patientRequest of patientRequests) {
+    const option = document.createElement("option");
+    option.value = patientRequest.id;
+    option.textContent = patientRequest.id + " · " + patientRequest.status.replaceAll("_", " ");
+    patientPicker.appendChild(option);
+  }
+  patientPicker.value = isPatient && request ? request.id : "";
   const staffRoster = globalThis.RakshakStaffRoster.createStaffRoster("demo-red-cross", dutyRoster().map(person => ({ ...person, role: "coordinator" })));
   const staffLoad = globalThis.RakshakStaffRoster.summarizeStaffWorkload(staffRoster, requests);
   element("staffWorkload").textContent = staffLoad.members.map(person => person.id + ": " + person.assigned + " owned, " + person.awaitingAcknowledgment + " awaiting acknowledgment (" + person.availability.replaceAll("_", " ") + ")").join(" · ") + " · Unassigned: " + staffLoad.unassigned;
@@ -165,6 +184,11 @@ function render() {
 element("requestPicker").addEventListener("change", () => {
   if (request) requests = api.upsertBloodRequest(requests, request);
   request = requests.find(item => item.id === element("requestPicker").value) || null;
+  render();
+});
+element("patientRequestPicker").addEventListener("change", () => {
+  if (request) requests = api.upsertBloodRequest(requests, request);
+  request = requests.find(item => item.id === element("patientRequestPicker").value) || null;
   render();
 });
 element("role").addEventListener("change", render);

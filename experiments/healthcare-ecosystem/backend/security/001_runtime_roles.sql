@@ -41,7 +41,8 @@ REVOKE ALL ON ALL TABLES IN SCHEMA platform, directory, blood, outbox, integrati
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA platform, directory, blood, outbox, integration, content FROM PUBLIC;
 
 GRANT USAGE ON SCHEMA platform, directory TO rakshak_membership_reader, rakshak_identity_resolver;
-GRANT SELECT (person_id, issuer, subject) ON platform.identity_link TO rakshak_identity_resolver;
+GRANT SELECT (person_id, issuer, subject, status) ON platform.identity_link TO rakshak_identity_resolver;
+GRANT SELECT (id, access_status) ON platform.person TO rakshak_identity_resolver;
 GRANT rakshak_membership_reader TO rakshak_identity_resolver;
 GRANT SELECT (id, person_id, organisation_id, role, status, starts_at, ends_at)
   ON platform.membership TO rakshak_membership_reader;

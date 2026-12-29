@@ -238,17 +238,6 @@ export function createSessionStore(pool, {
         const next = newToken();
         const nextId = randomUUID();
 
-        const revoked = await client.query(
-          `UPDATE platform.app_session
-           SET revoked_at = $2,
-               revocation_reason = 'rotated',
-               replaced_by_session_id = $3
-           WHERE id = $1
-             AND revoked_at IS NULL`,
-          [previous.id, now, nextId]
-        );
-        if (revoked.rowCount !== 1) return null;
-
         const inserted = await client.query(
           `INSERT INTO platform.app_session (
              id, identity_link_id, person_id, token_hash, created_at,
@@ -275,6 +264,17 @@ export function createSessionStore(pool, {
         );
         const row = inserted.rows?.[0];
         if (!row) throw new Error("IDENTITY_NOT_AVAILABLE");
+
+        const revoked = await client.query(
+          `UPDATE platform.app_session
+           SET revoked_at = $2,
+               revocation_reason = 'rotated',
+               replaced_by_session_id = $3
+           WHERE id = $1
+             AND revoked_at IS NULL`,
+          [previous.id, now, nextId]
+        );
+        if (revoked.rowCount !== 1) throw new Error("SESSION_ROTATION_CONFLICT");
 
         await insertEvent(client, {
           sessionId: previous.id,

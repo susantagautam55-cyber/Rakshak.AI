@@ -20,8 +20,8 @@ function poolFor() {
       connections++;
       return {
         async query(sql, params) {
-          if (!sql.includes("INSERT INTO")) return { rows: [] };
-          const key = JSON.stringify(params.slice(2));
+          if (!sql.includes("INSERT INTO notification.attempt")) return { rows: [] };
+          const key = JSON.stringify(params.slice(1));
           if (stored.has(key)) return { rows: [] };
           stored.add(key);
           return { rows: [{ id: params[0] }] };

@@ -123,7 +123,7 @@ test("coordinator service records a workflow transition for its organisation", a
     version: 2
   };
   const updated = { ...current, status: "coordinating", version: 3 };
-  const bloodPool = transactionPoolWith([[current], [updated], [], []]);
+  const bloodPool = transactionPoolWith([[current], [updated], [], [], []]);
   const organisationPool = poolWith([]);
   const service = createBloodCoordinatorService({ bloodPool, organisationPool });
   const result = await service.transition(
@@ -137,6 +137,9 @@ test("coordinator service records a workflow transition for its organisation", a
   const lockedRequest = bloodPool.calls.find(call => call.statement?.includes("FROM blood.request"));
   assert.match(lockedRequest.statement, /receiving_organisation_id = \$2/);
   assert.match(lockedRequest.statement, /FOR UPDATE/);
+  assert.match(bloodPool.calls.find(call =>
+    call.statement?.includes("INSERT INTO audit_outbox.event")
+  ).statement, /INSERT INTO audit_outbox.event/);
   assert.equal(bloodPool.calls.at(-2).statement, "COMMIT");
   assert.equal(bloodPool.calls.at(-1).statement, "RELEASE");
 });

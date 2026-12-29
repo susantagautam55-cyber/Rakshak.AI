@@ -37,6 +37,8 @@ Implement the agreed API contract and connect the existing healthcare interface 
 The shared landing page now links to the existing role pages through a fictional workspace selector. The patient page groups the current blood-coordination and appointment/refill sample workflows in one place. This is navigation only: it does not create a signed-in session or connect the patient blood-request API. The remaining interface work is to integrate the patient directory, submission and request-history operations after server-side identity is available, then build the staff queue against verified organisation membership.
 
 The hospital workspace preview now shows a fictional facility summary, a sample list of outgoing blood-coordination requests, request timelines and facility-readiness items. Its status filters run locally in the browser. The records are static examples; this page does not read from the backend, identify a real facility, show patient information or perform hospital operations. The next connected staff workflow still depends on an agreed hospital process and verified organisation membership.
+The blood-coordination preview now lets a fictional requester select the requesting hospital and receiving blood-service organisation. The coordinator queue shows both organisation references alongside the request status. These are sample directory entries held in browser memory; the preview does not verify a real facility or send a request to a real organisation.
+
 
 ### 5. Event publication
 

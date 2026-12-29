@@ -108,3 +108,11 @@ The optional `integration/blood-outbox-kafka.test.js` test creates an isolated P
 Set both `RAKSHAK_TEST_POSTGRES_URL` and `RAKSHAK_TEST_KAFKA_BROKER` before running `npm run test:integration`. The database connection must be able to create and drop test databases. Use only isolated local services. Without both variables, this test is skipped. The test removes its database and topic afterward.
 
 This test does not verify live delivery or recovery from a failed consumer. Failed-message recovery and operational monitoring remain future work.
+
+## Recovery checks
+
+The publisher test models a broker failure after one event has been sent. The database transaction rolls back, so the next publication attempt sends the first event again along with the remaining event. Consumers must tolerate this duplicate.
+
+The consumer test models a temporary recipient lookup failure. The offset stays uncommitted until the same message is processed successfully. The test invokes the handler again explicitly; it does not prove that a running Kafka consumer automatically recovers.
+
+Run `npm test` for these simulated recovery checks. A real broker restart test, retry scheduling, failed-message handling and operational monitoring are still outstanding.

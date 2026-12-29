@@ -5,8 +5,7 @@ export async function publishPending(pool, publish, limit = 50) {
   try {
     await client.query("BEGIN");
     const { rows } = await client.query(
-      `SELECT * FROM outbox.event WHERE published_at IS NULL
-       ORDER BY created_at, id LIMIT $1 FOR UPDATE SKIP LOCKED`, [limit]
+      "SELECT * FROM outbox.claim_pending($1)", [limit]
     );
     for (const event of rows) {
       await publish({

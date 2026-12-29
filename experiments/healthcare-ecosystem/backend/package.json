@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "test:integration": "node --test integration/*.test.js",
+    "migrate:domains": "node scripts/migrate-domains.js",
     "start:public": "node scripts/public-api.js"
   },
   "dependencies": {

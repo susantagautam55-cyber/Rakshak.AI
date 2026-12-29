@@ -1,6 +1,6 @@
 import pg from "pg";
 
-const bloodRoles = ["patient", "coordinator", "hospital"];
+const bloodRoles = ["patient", "coordinator", "hospital", "outbox"];
 
 function connectionDetails(value, variable) {
   if (typeof value !== "string" || !value.trim()) {
@@ -51,7 +51,8 @@ export function createDomainPools({
     organisation: "RAKSHAK_ORGANISATION_" + urlSuffix,
     bloodPatient: "RAKSHAK_BLOOD_PATIENT_" + urlSuffix,
     bloodCoordinator: "RAKSHAK_BLOOD_COORDINATOR_" + urlSuffix,
-    bloodHospital: "RAKSHAK_BLOOD_HOSPITAL_" + urlSuffix
+    bloodHospital: "RAKSHAK_BLOOD_HOSPITAL_" + urlSuffix,
+    bloodOutbox: "RAKSHAK_BLOOD_OUTBOX_" + urlSuffix
   };
   const connections = Object.fromEntries(Object.entries(variables).map(([key, variable]) => [
     key, connectionDetails(env[variable], variable)
@@ -68,14 +69,22 @@ export function createDomainPools({
 
   const bloodTarget = connections.bloodPatient.target;
   const bloodUsers = [];
-  for (const key of ["bloodPatient", "bloodCoordinator", "bloodHospital"]) {
+  for (const key of [
+    "bloodPatient", "bloodCoordinator", "bloodHospital", "bloodOutbox"
+  ]) {
     const connection = connections[key];
     if (connection.target !== bloodTarget) throw new Error("BLOOD_RUNTIME_DATABASE_MISMATCH");
-    if (!connection.username) throw new Error("BLOOD_RUNTIME_USERNAME_REQUIRED");
+    if (!connection.username) throw new Error("RUNTIME_USERNAME_REQUIRED:" + key);
     bloodUsers.push(connection.username);
   }
   if (new Set(bloodUsers).size !== bloodUsers.length) {
     throw new Error("BLOOD_RUNTIME_LOGINS_MUST_BE_DISTINCT");
+  }
+
+  const allRuntimeUsers = Object.values(connections).map(connection => connection.username);
+  if (allRuntimeUsers.some(username => !username) ||
+      new Set(allRuntimeUsers).size !== allRuntimeUsers.length) {
+    throw new Error("ALL_RUNTIME_LOGINS_MUST_BE_DISTINCT");
   }
 
   return buildPools(connections, PoolClass, poolOptions, "rakshak-");
@@ -94,6 +103,11 @@ export function createMigrationPools({
   }));
   if (new Set(domains.map(domain => connections[domain].target)).size !== domains.length) {
     throw new Error("DOMAIN_DATABASES_MUST_BE_DISTINCT");
+  }
+  const migrationUsers = domains.map(domain => connections[domain].username);
+  if (migrationUsers.some(username => !username) ||
+      new Set(migrationUsers).size !== migrationUsers.length) {
+    throw new Error("MIGRATION_LOGINS_MUST_BE_DISTINCT");
   }
   return buildPools(connections, PoolClass, poolOptions, "rakshak-migrations-");
 }

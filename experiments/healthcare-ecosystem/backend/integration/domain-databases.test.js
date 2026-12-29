@@ -30,7 +30,8 @@ function roleBoundPool(pool, role) {
     "rakshak_organisation_directory_reader",
     "rakshak_blood_patient",
     "rakshak_blood_coordinator",
-    "rakshak_blood_hospital_reader"
+    "rakshak_blood_hospital_reader",
+    "rakshak_blood_outbox_publisher"
   ]);
   if (!approved.has(role)) throw new Error("UNAPPROVED_TEST_ROLE");
   return {
@@ -320,7 +321,12 @@ test("identity, organisation and blood domains operate from separate databases",
     } finally {
       await Promise.all(Object.values(pools).map(pool => pool.end()));
       for (const name of created.reverse()) {
-        await admin.query('DROP DATABASE IF EXISTS "' + name + '" WITH (FORCE)');
+        const active = await admin.query(
+          "SELECT pid FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()",
+          [name]
+        );
+        assert.equal(active.rows.length, 0, "database still has open connections: " + name);
+        await admin.query('DROP DATABASE IF EXISTS "' + name + '"');
       }
       await admin.end();
     }

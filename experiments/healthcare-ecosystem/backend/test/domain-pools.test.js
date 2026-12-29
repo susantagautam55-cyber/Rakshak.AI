@@ -17,11 +17,12 @@ class FakePool {
 
 function environment(overrides = {}) {
   return {
-    RAKSHAK_IDENTITY_DATABASE_URL: "postgres://identity:secret@localhost:5432/rakshak_identity",
-    RAKSHAK_ORGANISATION_DATABASE_URL: "postgres://organisation:secret@localhost:5432/rakshak_organisation",
-    RAKSHAK_BLOOD_PATIENT_DATABASE_URL: "postgres://blood_patient:one@localhost:5432/rakshak_blood",
-    RAKSHAK_BLOOD_COORDINATOR_DATABASE_URL: "postgres://blood_coordinator:two@localhost:5432/rakshak_blood",
-    RAKSHAK_BLOOD_HOSPITAL_DATABASE_URL: "postgres://blood_hospital:three@localhost:5432/rakshak_blood",
+    RAKSHAK_IDENTITY_DATABASE_URL: "postgres://identity:one@localhost:5432/rakshak_identity",
+    RAKSHAK_ORGANISATION_DATABASE_URL: "postgres://organisation:two@localhost:5432/rakshak_organisation",
+    RAKSHAK_BLOOD_PATIENT_DATABASE_URL: "postgres://blood_patient:three@localhost:5432/rakshak_blood",
+    RAKSHAK_BLOOD_COORDINATOR_DATABASE_URL: "postgres://blood_coordinator:four@localhost:5432/rakshak_blood",
+    RAKSHAK_BLOOD_HOSPITAL_DATABASE_URL: "postgres://blood_hospital:five@localhost:5432/rakshak_blood",
+    RAKSHAK_BLOOD_OUTBOX_DATABASE_URL: "postgres://blood_outbox:six@localhost:5432/rakshak_blood",
     ...overrides
   };
 }
@@ -30,12 +31,13 @@ test("domain pool factory creates separate domain and workload pools", async () 
   FakePool.created = [];
   const pools = createDomainPools({ env: environment(), PoolClass: FakePool });
   assert.deepEqual(Object.keys(pools), [
-    "identity", "organisation", "bloodPatient", "bloodCoordinator", "bloodHospital"
+    "identity", "organisation", "bloodPatient", "bloodCoordinator",
+    "bloodHospital", "bloodOutbox"
   ]);
-  assert.equal(new Set(Object.values(pools)).size, 5);
+  assert.equal(new Set(Object.values(pools)).size, 6);
   assert.deepEqual(FakePool.created.map(pool => pool.options.application_name), [
     "rakshak-identity", "rakshak-organisation", "rakshak-blood-patient",
-    "rakshak-blood-coordinator", "rakshak-blood-hospital"
+    "rakshak-blood-coordinator", "rakshak-blood-hospital", "rakshak-blood-outbox"
   ]);
   await closeDomainPools(pools);
   assert.equal(FakePool.created.every(pool => pool.ended), true);
@@ -49,6 +51,16 @@ test("domain pool factory rejects identity and organisation sharing a database",
     }),
     PoolClass: FakePool
   }), /DOMAIN_DATABASES_MUST_BE_DISTINCT/);
+});
+
+test("all runtime login names must be distinct across the cluster", () => {
+  assert.throws(() => createDomainPools({
+    env: environment({
+      RAKSHAK_IDENTITY_DATABASE_URL:
+        "postgres://blood_patient:other@localhost:5432/rakshak_identity"
+    }),
+    PoolClass: FakePool
+  }), /ALL_RUNTIME_LOGINS_MUST_BE_DISTINCT/);
 });
 
 test("blood workload pools reject a shared login", () => {
@@ -78,19 +90,30 @@ test("runtime pool factory rejects a missing workload URL", () => {
   }), /MISSING_DATABASE_CONFIGURATION/);
 });
 
-test("migration pool factory uses three elevated domain identities", async () => {
+test("migration pool factory uses three elevated, distinct domain identities", async () => {
   FakePool.created = [];
   const pools = createMigrationPools({
     env: {
-      RAKSHAK_IDENTITY_MIGRATION_DATABASE_URL: "postgres://identity_migration:secret@localhost:5432/rakshak_identity",
-      RAKSHAK_ORGANISATION_MIGRATION_DATABASE_URL: "postgres://organisation_migration:secret@localhost:5432/rakshak_organisation",
-      RAKSHAK_BLOOD_MIGRATION_DATABASE_URL: "postgres://blood_migration:secret@localhost:5432/rakshak_blood"
+      RAKSHAK_IDENTITY_MIGRATION_DATABASE_URL: "postgres://identity_migration:one@localhost:5432/rakshak_identity",
+      RAKSHAK_ORGANISATION_MIGRATION_DATABASE_URL: "postgres://organisation_migration:two@localhost:5432/rakshak_organisation",
+      RAKSHAK_BLOOD_MIGRATION_DATABASE_URL: "postgres://blood_migration:three@localhost:5432/rakshak_blood"
     },
     PoolClass: FakePool
   });
   assert.deepEqual(Object.keys(pools), ["identity", "organisation", "blood"]);
   await closeDomainPools(pools);
   assert.equal(FakePool.created.every(pool => pool.ended), true);
+});
+
+test("migration pool factory rejects a shared migration login", () => {
+  assert.throws(() => createMigrationPools({
+    env: {
+      RAKSHAK_IDENTITY_MIGRATION_DATABASE_URL: "postgres://same_migration:one@localhost:5432/rakshak_identity",
+      RAKSHAK_ORGANISATION_MIGRATION_DATABASE_URL: "postgres://same_migration:two@localhost:5432/rakshak_organisation",
+      RAKSHAK_BLOOD_MIGRATION_DATABASE_URL: "postgres://blood_migration:three@localhost:5432/rakshak_blood"
+    },
+    PoolClass: FakePool
+  }), /MIGRATION_LOGINS_MUST_BE_DISTINCT/);
 });
 
 test("domain services reject a shared pool across security boundaries", () => {
@@ -101,7 +124,8 @@ test("domain services reject a shared pool across security boundaries", () => {
       organisation: shared,
       bloodPatient: shared,
       bloodCoordinator: shared,
-      bloodHospital: shared
+      bloodHospital: shared,
+      bloodOutbox: shared
     },
     verifySession: async () => ({})
   }), /DOMAIN_RUNTIME_POOLS_MUST_BE_DISTINCT/);

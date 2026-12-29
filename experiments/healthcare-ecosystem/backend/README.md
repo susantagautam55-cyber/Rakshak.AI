@@ -22,7 +22,7 @@ The old combined-schema migrations remain only for the synthetic regression suit
 
 ## Separate domain and workload connections
 
-Identity, organisation and blood use separate PostgreSQL databases and migration histories. Within the blood database, patient, coordinator and hospital operations use three different PostgreSQL login identities so one workload does not inherit the other workloads' grants.
+Identity, organisation and blood use separate PostgreSQL databases and migration histories. Within the blood database, patient, coordinator, hospital and outbox publisher operations use four different PostgreSQL login identities so one workload does not inherit the other workloads' grants.
 
 | Workload | Runtime URL |
 | --- | --- |

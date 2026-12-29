@@ -21,14 +21,17 @@ export function createHealthcareDomainServices({
   const bloodPatientPool = pools.bloodPatient;
   const bloodCoordinatorPool = pools.bloodCoordinator;
   const bloodHospitalPool = pools.bloodHospital;
+  const bloodOutboxPool = pools.bloodOutbox;
   requirePool(identityPool, "identity");
   requirePool(organisationPool, "organisation");
   requirePool(bloodPatientPool, "blood_patient");
   requirePool(bloodCoordinatorPool, "blood_coordinator");
   requirePool(bloodHospitalPool, "blood_hospital");
+  requirePool(bloodOutboxPool, "blood_outbox");
 
   const runtimePools = [
-    identityPool, organisationPool, bloodPatientPool, bloodCoordinatorPool, bloodHospitalPool
+    identityPool, organisationPool, bloodPatientPool, bloodCoordinatorPool,
+    bloodHospitalPool, bloodOutboxPool
   ];
   if (new Set(runtimePools).size !== runtimePools.length) {
     throw new Error("DOMAIN_RUNTIME_POOLS_MUST_BE_DISTINCT");
@@ -56,6 +59,7 @@ export function createHealthcareDomainServices({
     }),
     hospitalBlood: createHospitalBloodService({
       bloodPool: bloodHospitalPool, organisationPool
-    })
+    }),
+    bloodOutboxPool
   });
 }

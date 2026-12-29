@@ -97,6 +97,28 @@ The session-verification adapter is not implemented yet. No identity provider ha
 
 Before mounting any patient or staff route, the HTTP application still needs a real verifier, a secure session lifecycle, CSRF protection for cookie-authenticated state changes, origin checks, rate limits and tests that prove browser-supplied person or organisation IDs cannot override the verified context. The current public server remains public-content and fictional-preview only.
 
+## Authenticated route composition
+
+The `createAuthenticatedBloodRoutes` module composes the identity resolver,
+route-context builder and existing patient, coordinator and hospital route
+factories. For each call it resolves the incoming request's verified session,
+builds the appropriate server-side context, and only then calls the route
+factory. The client cannot supply the principal or replace its person ID.
+
+The adapter forwards only the allowed patient submission fields
+(`submissionKey`, `hospitalFacilityId` and `receivingOrganisationId`) and
+coordinator transition fields (`expectedVersion`, `nextStatus` and
+`reason`). Client-supplied person, membership and actor fields are discarded.
+Coordinator and hospital workspace selections are passed separately and
+revalidated by the route-context builder and membership authoriser. The
+hospital adapter does not forward a request body.
+
+This composition module is not mounted on the local public server and is not
+an HTTP listener. The real session-verification adapter, request parsing,
+cookie controls, CSRF checks, origin validation, rate limits and deployment
+configuration still need to be implemented before these functions are wired
+into an application server.
+
 ## Database runtime roles and row access
 
 The separate `security/001_runtime_roles.sql` file creates non-login PostgreSQL permission roles. It is a database bootstrap script, not an application migration. Run it after the numbered migrations using a database administrator or deployment operator with the required role and object privileges. It is scoped to the database to which the operator connects, while PostgreSQL role names themselves exist at the cluster level.

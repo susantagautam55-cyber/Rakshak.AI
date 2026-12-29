@@ -291,7 +291,10 @@ test("identity, organisation and blood domains operate from separate databases",
           has_database_privilege('rakshak_blood_coordinator_runtime', $3, 'CONNECT') AS coordinator_own,
           has_database_privilege('rakshak_blood_hospital_runtime', $1, 'CONNECT') AS hospital_identity,
           has_database_privilege('rakshak_blood_hospital_runtime', $2, 'CONNECT') AS hospital_org,
-          has_database_privilege('rakshak_blood_hospital_runtime', $3, 'CONNECT') AS hospital_own`,
+          has_database_privilege('rakshak_blood_hospital_runtime', $3, 'CONNECT') AS hospital_own,
+          has_database_privilege('rakshak_blood_outbox_publisher_runtime', $1, 'CONNECT') AS outbox_identity,
+          has_database_privilege('rakshak_blood_outbox_publisher_runtime', $2, 'CONNECT') AS outbox_org,
+          has_database_privilege('rakshak_blood_outbox_publisher_runtime', $3, 'CONNECT') AS outbox_own`,
         names
       );
       assert.deepEqual(databaseAccess.rows[0], {
@@ -299,7 +302,8 @@ test("identity, organisation and blood domains operate from separate databases",
         org_identity: false, org_own: true, org_blood: false,
         patient_identity: false, patient_org: false, patient_own: true,
         coordinator_identity: false, coordinator_org: false, coordinator_own: true,
-        hospital_identity: false, hospital_org: false, hospital_own: true
+        hospital_identity: false, hospital_org: false, hospital_own: true,
+        outbox_identity: false, outbox_org: false, outbox_own: true
       });
 
       await assert.rejects(

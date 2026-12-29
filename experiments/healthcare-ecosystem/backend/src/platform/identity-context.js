@@ -87,7 +87,7 @@ export function createIdentityContextResolver({
       typeof identityStore.connect !== "function" ||
       !organisationStore || typeof organisationStore.query !== "function" ||
       typeof organisationStore.connect !== "function") {
-    throw new Error("INVALID_DOMAIN_DATABASE_POOLS");
+    throw new Error("INVALID_DATABASE_POOL");
   }
   if (typeof verifySession !== "function") throw new Error("SESSION_VERIFIER_REQUIRED");
   if (typeof clock !== "function") throw new Error("INVALID_CLOCK");

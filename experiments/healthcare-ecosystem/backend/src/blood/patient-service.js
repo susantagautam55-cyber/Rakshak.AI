@@ -20,7 +20,7 @@ export function createPatientBloodService(value, options = {}) {
   const { bloodPool, organisationPool } = dependencies(value, options);
   if (!bloodPool || typeof bloodPool.query !== "function" ||
       !organisationPool || typeof organisationPool.query !== "function") {
-    throw new Error("INVALID_DOMAIN_DATABASE_POOLS");
+    throw new Error("INVALID_DATABASE_POOL");
   }
 
   return {

@@ -16,14 +16,29 @@ function poolWith(responses) {
   };
 }
 
-test("hospital request list is scoped to one facility and includes the receiving service", async () => {
+function directoryPool() {
+  const calls = [];
+  return {
+    calls,
+    async query(sql, params) {
+      calls.push({ sql, params });
+      if (sql.includes("FROM directory.facility")) {
+        return { rows: [{ id: "facility-1", name: "Sample District Hospital" }] };
+      }
+      if (sql.includes("FROM platform.organisation")) {
+        return { rows: [{ id: "service-1", name: "Sample Blood Service" }] };
+      }
+      throw new Error("UNEXPECTED_DIRECTORY_QUERY");
+    }
+  };
+}
+
+test("hospital request list is facility-scoped and contains only blood-owned fields", async () => {
   const rows = [
     {
       id: "request-1",
       hospital_facility_id: "facility-1",
-      hospital_facility_name: "Sample District Hospital",
       receiving_organisation_id: "service-1",
-      receiving_organisation_name: "Sample Blood Service",
       status: "submitted",
       version: 1,
       cursor_created_at: "2026-01-01 09:00:00.000123+00"
@@ -31,9 +46,7 @@ test("hospital request list is scoped to one facility and includes the receiving
     {
       id: "request-2",
       hospital_facility_id: "facility-1",
-      hospital_facility_name: "Sample District Hospital",
       receiving_organisation_id: "service-1",
-      receiving_organisation_name: "Sample Blood Service",
       status: "coordinating",
       version: 3,
       cursor_created_at: "2026-01-01 08:00:00.000123+00"
@@ -48,8 +61,8 @@ test("hospital request list is scoped to one facility and includes the receiving
     id: "request-1"
   });
   assert.deepEqual(pool.calls[0].params, ["facility-1", null, null, 2]);
-  assert.match(pool.calls[0].sql, /r\.hospital_facility_id = \$1/);
-  assert.match(pool.calls[0].sql, /receiving_organisation_name/);
+  assert.match(pool.calls[0].sql, /hospital_facility_id = \$1/);
+  assert.doesNotMatch(pool.calls[0].sql, /JOIN platform\.organisation|JOIN directory\.facility/);
   assert.doesNotMatch(pool.calls[0].sql, /patient_person_id/);
 });
 
@@ -65,26 +78,22 @@ test("hospital request detail is scoped to the supplied facility", async () => {
   const request = {
     id: "request-3",
     hospital_facility_id: "facility-2",
-    hospital_facility_name: "Sample Community Hospital",
     receiving_organisation_id: "service-2",
-    receiving_organisation_name: "Sample Regional Blood Service",
     status: "ready_for_collection",
     version: 4
   };
   const pool = poolWith([[request]]);
   assert.deepEqual(await getFacilityRequest(pool, "request-3", "facility-2"), request);
-  assert.match(pool.calls[0].sql, /r\.hospital_facility_id = \$2/);
+  assert.match(pool.calls[0].sql, /hospital_facility_id = \$2/);
   assert.deepEqual(pool.calls[0].params, ["request-3", "facility-2"]);
   assert.equal(Object.hasOwn(request, "patient_person_id"), false);
 });
 
-test("hospital service returns the request lifecycle only after facility-scoped detail succeeds", async () => {
+test("hospital service returns lifecycle history and hydrates directory names separately", async () => {
   const request = {
     id: "request-4",
     hospital_facility_id: "facility-1",
-    hospital_facility_name: "Sample District Hospital",
     receiving_organisation_id: "service-1",
-    receiving_organisation_name: "Sample Blood Service",
     status: "coordinating",
     version: 3
   };
@@ -93,26 +102,39 @@ test("hospital service returns the request lifecycle only after facility-scoped 
     { sequence: 2, previous_status: "submitted", next_status: "acknowledged" },
     { sequence: 3, previous_status: "acknowledged", next_status: "coordinating" }
   ];
-  const pool = poolWith([[request], history]);
-  const service = createHospitalBloodService(pool);
+  const bloodPool = poolWith([[request], history]);
+  const organisationPool = directoryPool();
+  const service = createHospitalBloodService({ bloodPool, organisationPool });
   const result = await service.detail("facility-1", "request-4");
 
-  assert.deepEqual(result, { request, history });
-  assert.equal(pool.calls.length, 2);
-  assert.doesNotMatch(pool.calls[0].sql, /patient_person_id/);
+  assert.deepEqual(result, {
+    request: {
+      ...request,
+      hospital_facility_name: "Sample District Hospital",
+      receiving_organisation_name: "Sample Blood Service"
+    },
+    history
+  });
+  assert.equal(bloodPool.calls.length, 2);
+  assert.equal(organisationPool.calls.length, 2);
+  assert.doesNotMatch(bloodPool.calls[0].sql, /patient_person_id|JOIN/);
 });
 
 test("hospital service does not read history for a request belonging to another facility", async () => {
-  const pool = poolWith([[]]);
-  const service = createHospitalBloodService(pool);
+  const bloodPool = poolWith([[]]);
+  const organisationPool = directoryPool();
+  const service = createHospitalBloodService({ bloodPool, organisationPool });
   assert.equal(await service.detail("facility-2", "request-5"), null);
-  assert.equal(pool.calls.length, 1);
+  assert.equal(bloodPool.calls.length, 1);
+  assert.equal(organisationPool.calls.length, 0);
 });
 
 test("hospital service rejects a missing facility context before querying", async () => {
-  const pool = poolWith([]);
-  const service = createHospitalBloodService(pool);
+  const bloodPool = poolWith([]);
+  const organisationPool = directoryPool();
+  const service = createHospitalBloodService({ bloodPool, organisationPool });
   await assert.rejects(service.list(" "), /INVALID_FACILITY/);
   await assert.rejects(service.detail("", "request-6"), /INVALID_FACILITY/);
-  assert.equal(pool.calls.length, 0);
+  assert.equal(bloodPool.calls.length, 0);
+  assert.equal(organisationPool.calls.length, 0);
 });

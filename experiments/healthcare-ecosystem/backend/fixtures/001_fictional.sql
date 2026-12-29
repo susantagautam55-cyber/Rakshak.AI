@@ -9,7 +9,7 @@ INSERT INTO platform.organisation (id, name, type, status) VALUES
 INSERT INTO directory.facility (id, organisation_id, name, status) VALUES
  ('00000000-0000-4000-8000-000000000201', '00000000-0000-4000-8000-000000000101', 'Fictional Hospital Facility', 'active');
 
-INSERT INTO platform.membership (id, person_id, organisation_id, role, status, starts_at) VALUES
+INSERT INTO platform.membership (id, person_id, organisation_id, role, status, starts_at, ends_at) VALUES
  ('00000000-0000-4000-8000-000000000301', '00000000-0000-4000-8000-000000000002',
   '00000000-0000-4000-8000-000000000102', 'coordinator', 'active', '2026-01-01T00:00:00Z'),
  ('00000000-0000-4000-8000-000000000302', '00000000-0000-4000-8000-000000000002',

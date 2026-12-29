@@ -28,9 +28,9 @@ A person can have more than one workspace. A doctor can also use patient service
 
 ## Current interface preview
 
-The root landing page contains a sample account selector and an active-workspace selector. Its fictional profiles demonstrate patient services alongside a doctor, hospital, ambulance, blood coordination or pharmacy workspace. The selected workspace changes the welcome panel and its example menu.
+The root landing page contains a sample account selector and an active-workspace selector. When the local public server is running, the page requests the selected sample profile from GET /api/public/workspace-preview/:profile. The endpoint passes fictional membership records through the backend workspace model and returns the available workspace types. The selected workspace changes the welcome panel and its example menu.
 
-This is a frontend preview only. The sample profiles are not loaded from identity or membership records, and selecting a workspace does not grant access. The real signed-in dashboard, identity provider and approved membership retrieval still need to be implemented.
+The sample profiles are fixed examples, not real identity or organisation records. This endpoint does not authenticate a person, retrieve approved memberships or grant access. The real signed-in dashboard, identity provider and approved membership retrieval still need to be implemented.
 
 ## Proposed workspaces
 

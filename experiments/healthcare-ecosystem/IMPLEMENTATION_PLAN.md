@@ -28,7 +28,7 @@ Create migrations in the order described in the relational model. Add fictional 
 
 Implement request submission, retrieval, staff acknowledgment and allowed transitions. Keep state rules in the blood module. Commit request changes, history and outbox records together. Test retries and concurrent updates before connecting the interface.
 
-The first patient operation layer is now present: active facility and blood-service directory reads, transactional request submission, patient-scoped request history and detail, and a route factory for these operations. New submissions check that both selected directory records remain active and that the receiving organisation is a blood service. The route factory receives a person context from its caller; it is not a sign-in implementation and is not mounted on the public server. Staff membership checks and the staff-facing route layer remain pending. The coordinator service now provides an organisation-scoped request queue and detail with transition history. It includes the requesting facility name but omits the patient person ID from the coordinator response. It can also record an allowed workflow transition within the supplied receiving organisation, using a row lock, expected version, transition history and outbox event in one transaction. An unmounted `createCoordinatorBloodRouter` factory now maps organisation queue, detail and transition requests to that service. The factory accepts person and organisation context from its caller but does not establish or verify that context. It remains unmounted until the signed-in application can provide verified organisation membership and action permissions.
+The first patient operation layer is now present: active facility and blood-service directory reads, transactional request submission, patient-scoped request history and detail, and a route factory for these operations. New submissions check that both selected directory records remain active and that the receiving organisation is a blood service. The patient route factory receives a person context from its caller; it is not a sign-in implementation and is not mounted on the public server. The coordinator service provides an organisation-scoped request queue and detail with transition history. It includes the requesting facility name but omits the patient person ID from the coordinator response. It can also record an allowed workflow transition within the supplied receiving organisation, using a row lock, expected version, transition history and outbox event in one transaction. The hospital service provides facility-scoped request reads and history without patient identity fields. Coordinator and hospital route factories now use a database-backed membership authoriser that checks the verified person, membership, allowed role, organisation or facility scope, status and validity dates. Unit and PostgreSQL integration tests cover valid access and denial cases. The route factories remain unmounted because no real identity-provider verifier, application session or authenticated HTTP composition is connected yet.
 
 ### 3A. Identity and trusted request context
 
@@ -44,11 +44,15 @@ and rejects a session that has expired since the initial resolution. Patient
 route context is derived from that person. Coordinator and hospital contexts
 use the selected membership only as a selector, check that it belongs to the
 resolved identity and then revalidate it against the database before creating
-the route context. The identity resolver has its own restricted non-login
-database role. It now checks the local person's `access_status` and the
-selected identity link's `status` before loading memberships. A suspended
-person or revoked login link is denied, and this role can read but not modify
-those status fields. No account-administration endpoint is included.
+the route context. The identity resolver uses a restricted non-login database role. That role
+cannot directly read identity-link subject/status columns or person access
+status. It calls the narrowly scoped `platform.resolve_active_identity`
+function, owned by a separate non-login role with only the column reads needed
+for the lookup. The function returns the local person UUID only when the
+identity link and person are active. The function-owner role has no
+post-install schema-creation permission and does not bypass row-level security.
+The resolver then loads active memberships using a separate membership-reader
+permission. No account-administration endpoint is included.
 
 An authenticated-route composition adapter now calls the identity resolver,
 builds the route context and only then invokes the existing patient,
@@ -88,18 +92,19 @@ authorization tables or dependent request routes in this step. First review
 the accepted document types, verification method, encryption and key
 management, retention and deletion, guardian evidence, consent, disputes,
 age-related rules and partner responsibilities. Local person suspension and
-external identity-link revocation are now checked by the resolver. The resolver
-role is read-only for both states; any future management endpoint must add
-reviewed operator permissions and an audit event before it is enabled. The
+external identity-link revocation are checked by the restricted identity lookup
+function. The application resolver role cannot directly read or change those
+states. Any future management endpoint must add reviewed operator permissions
+and an audit event before it is enabled. The
 current blood workflow remains self-request only. Keep all examples fictional.
 
 ### 4. API and interface
 
 Implement the agreed API contract and connect the existing healthcare interface to it. Preserve the general landing page and show role-specific features after identity and membership are established. Avoid a second copy of the interface. Show pending, empty, conflict and failure states.
 
-The shared landing page now links to the existing role pages through a fictional workspace selector. The patient page groups the current blood-coordination and appointment/refill sample workflows in one place. This is navigation only: it does not create a signed-in session or connect the patient blood-request API. The remaining interface work is to integrate the patient directory, submission and request-history operations after server-side identity is available, then build the staff queue against verified organisation membership.
+The shared landing page now links to the existing role pages through a fictional workspace selector. The patient page groups the current blood-coordination and appointment/refill sample workflows in one place. This is navigation only: it does not create a signed-in session or connect the patient blood-request API. The remaining interface work is to connect patient directory, submission and request-history operations to the backend, then connect the staff queues to the already implemented coordinator and hospital services. This must wait until the real session verifier, application session lifecycle and authenticated HTTP boundary are implemented and tested.
 
-The hospital workspace preview now shows a fictional facility summary, a sample list of outgoing blood-coordination requests, request timelines and facility-readiness items. Its status filters run locally in the browser. The records are static examples; this page does not read from the backend, identify a real facility, show patient information or perform hospital operations. The next connected staff workflow still depends on an agreed hospital process and verified organisation membership. The backend now also has an internal, read-only hospital blood service that lists outgoing requests by facility and returns facility-scoped detail with transition history and receiving blood-service names. An unmounted hospital route factory maps the read endpoints but relies on its caller to supply a facility context derived from verified membership.
+The hospital workspace preview now shows a fictional facility summary, a sample list of outgoing blood-coordination requests, request timelines and facility-readiness items. Its status filters run locally in the browser. The records are static examples; this page does not read from the backend, identify a real facility, show patient information or perform hospital operations. The backend now also has an internal, read-only hospital blood service that lists outgoing requests by facility and returns facility-scoped detail with transition history and receiving blood-service names. An unmounted hospital route factory maps the read endpoints and requires a facility context established by the authenticated route adapter after database-backed membership verification. Connecting this workflow still depends on the real session layer, an agreed hospital process and HTTP integration.
 The blood-coordination preview now lets a fictional requester select the requesting hospital and receiving blood-service organisation. The coordinator queue shows both organisation references alongside the request status. The patient view can select among requests created in that sample requester session and review the patient-facing status history. The coordinator view keeps its separate organisation queue and staff controls. These are sample directory entries and in-memory request records; the preview does not verify a real facility, create separate user sessions or send a request to a real organisation. The preview state progression now matches the backend lifecycle: submitted, acknowledged, coordinating, ready_for_collection and closed. A coordinator must start coordination before recording that the request is ready for collection. No automatic expiry timer is enabled while partner policy remains unconfirmed.
 
 

@@ -18,12 +18,12 @@ The SQL files in `migrations` describe the proposed PostgreSQL foundation. Apply
 
 ## Remaining work
 
-- Implement and verify migration execution, fictional fixtures and reset procedures.
-- Implement transactional request operations, assignment rules and durable submission retries.
-- Implement the API and connect the existing healthcare interface.
+- Complete the staff-side request transition and assignment operations.
+- Connect patient and coordinator views to the backend after the identity and organisation-membership context is available.
 - Implement outbox publication to Kafka and a simulated notification consumer.
+- Verify PostgreSQL constraints, concurrent transitions, pagination and recovery using an isolated database.
 - Run the acceptance plan against the integrated system and record results.
-- Resolve the outstanding partner and infrastructure decisions before any live use.
+- Resolve partner, deployment and operating procedures before any live use.
 
 See the [implementation plan](../IMPLEMENTATION_PLAN.md), [acceptance plan](../ACCEPTANCE_PLAN.md) and [relational model](../RELATIONAL_MODEL.md).
 
@@ -73,17 +73,17 @@ Migration 003 adds the read receipt table. Apply it after migrations 001 and 002
 
 ## Staff queue read model
 
-The queue reader returns requests for a supplied receiving organisation, newest first. It uses a bounded page size and a cursor containing the exact database timestamp and request ID. The timestamp is kept as text to preserve PostgreSQL precision across pages.
+The queue reader returns requests for a supplied receiving organisation, newest first. It uses a bounded page size and a cursor containing the exact database timestamp and request ID. The timestamp is kept as text to preserve PostgreSQL precision across pages. The query includes the requesting facility name and does not select the patient's person ID.
 
-This is an internal query, not an API endpoint. The caller must establish the organisation context before using it. The queue is not yet connected to the interface. Its tests use a fake pool and do not verify PostgreSQL pagination or concurrent changes.
+The createBloodCoordinatorService wraps the queue reader and the organisation-scoped request detail query. Detail includes the request's transition history. The service is internal and read-only: it has no HTTP route, does not verify staff membership and does not update request state. Its caller must provide an organisation context that has already been established by the application. The service tests use a fake pool; PostgreSQL pagination and concurrent changes still need integration testing.
 
 ## Request history and detail
 
 Patient history uses the same bounded cursor approach as the organisation queue. Patient and organisation detail queries return a matching request or null. The transition history reader returns ordered status summaries.
 
-These are internal read models. The caller must establish the current person and organisation context before using them. The history reader must only be called after the request has been resolved in that context. No HTTP routes are connected yet.
+These are internal read models. The caller must establish the current person and organisation context before using them. The history reader must only be called after the request has been resolved in that context. The patient route factory exists but is not mounted on the public server. The coordinator service has no HTTP route yet.
 
-The new tests use a fake pool. PostgreSQL pagination, timestamp handling and the full request workflow still need integration testing.
+The tests use fake pools. PostgreSQL pagination, timestamp handling and the full request workflow still need integration testing.
 
 ## Directory and inbox
 

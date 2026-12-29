@@ -1,3 +1,5 @@
+import { createRequestContextPool } from "../storage/request-context-pool.js";
+
 function requiredText(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
@@ -60,12 +62,14 @@ export function createMembershipAuthoriser(pool, { clock = () => new Date() } = 
   }
   if (typeof clock !== "function") throw new Error("INVALID_CLOCK");
 
-  async function verify(query, values) {
+  async function verify(query, values, personId) {
     const now = clock();
     if (!(now instanceof Date) || !Number.isFinite(now.getTime())) {
       throw new Error("INVALID_AUTHORIZATION_TIME");
     }
-    const result = await pool.query(query, [...values, now.toISOString()]);
+    const scopedPool = typeof pool.connect === "function"
+      ? createRequestContextPool(pool, { personId }) : pool;
+    const result = await scopedPool.query(query, [...values, now.toISOString()]);
     const membership = result.rows?.[0];
     if (!membership) throw new Error("MEMBERSHIP_NOT_AUTHORIZED");
     return Object.freeze({
@@ -88,7 +92,7 @@ export function createMembershipAuthoriser(pool, { clock = () => new Date() } = 
         personId.trim(),
         organisationId.trim(),
         roles
-      ]);
+      ], personId);
     },
 
     async requireFacilityMembership({ personId, membershipId, facilityId, allowedRoles }) {

@@ -84,40 +84,47 @@ export function createRateLimiter(pool, { keySecret, policies }) {
 
       const keyHash = makeKeyHash(secret, operation, subject);
       const result = await pool.query(
-        "SELECT attempt_count, window_started_at, window_ends_at, checked_at " +
-        "FROM platform.consume_rate_limit_bucket($1, $2)",
-        [keyHash, policy.windowMs]
+        "SELECT allowed, tokens_remaining, retry_after_ms, checked_at " +
+        "FROM platform.consume_rate_limit_bucket($1, $2, $3)",
+        [keyHash, policy.limit, policy.windowMs]
       );
 
       const row = result.rows?.[0];
       if (!row) throw new Error("RATE_LIMIT_RESULT_MISSING");
-
-      const attemptCount = Number(row.attempt_count);
-      if (!Number.isSafeInteger(attemptCount) || attemptCount < 1) {
+      if (typeof row.allowed !== "boolean") {
         throw new Error("INVALID_RATE_LIMIT_RESULT");
       }
 
-      const windowStartedAt = readDate(row.window_started_at, "INVALID_RATE_LIMIT_WINDOW_RESULT");
-      const windowEndsAt = readDate(row.window_ends_at, "INVALID_RATE_LIMIT_WINDOW_RESULT");
-      const checkedAt = readDate(row.checked_at, "INVALID_RATE_LIMIT_WINDOW_RESULT");
-      if (windowEndsAt <= windowStartedAt ||
-          checkedAt < windowStartedAt ||
-          checkedAt >= windowEndsAt) {
-        throw new Error("INVALID_RATE_LIMIT_WINDOW_RESULT");
+      const tokensRemaining = Number(row.tokens_remaining);
+      const retryAfterMs = Number(row.retry_after_ms);
+      if (!Number.isFinite(tokensRemaining) ||
+          tokensRemaining < 0 ||
+          tokensRemaining > policy.limit ||
+          !Number.isSafeInteger(retryAfterMs) ||
+          retryAfterMs < 0) {
+        throw new Error("INVALID_RATE_LIMIT_RESULT");
       }
 
-      const allowed = attemptCount <= policy.limit;
-      const retryAfterSeconds = allowed ? 0 : Math.max(
-        1,
-        Math.ceil((windowEndsAt.getTime() - checkedAt.getTime()) / 1000)
-      );
+      const checkedAt = readDate(row.checked_at, "INVALID_RATE_LIMIT_TIME_RESULT");
+      if ((row.allowed && retryAfterMs !== 0) ||
+          (!row.allowed && (tokensRemaining >= 1 || retryAfterMs < 1))) {
+        throw new Error("INVALID_RATE_LIMIT_RESULT");
+      }
+
+      const retryAt = row.allowed
+        ? null
+        : new Date(checkedAt.getTime() + retryAfterMs);
+      if (retryAt && !Number.isFinite(retryAt.getTime())) {
+        throw new Error("INVALID_RATE_LIMIT_RESULT");
+      }
 
       return Object.freeze({
-        allowed,
+        allowed: row.allowed,
         limit: policy.limit,
-        remaining: Math.max(0, policy.limit - attemptCount),
-        retryAfterSeconds,
-        resetAt: windowEndsAt.toISOString()
+        remaining: Math.floor(tokensRemaining),
+        retryAfterMs,
+        retryAfterSeconds: row.allowed ? 0 : Math.max(1, Math.ceil(retryAfterMs / 1000)),
+        retryAt: retryAt?.toISOString() ?? null
       });
     }
   });

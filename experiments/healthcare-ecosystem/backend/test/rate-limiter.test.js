@@ -43,9 +43,9 @@ function expectedHash(operation, subject) {
 test("rate limit consumption sends a keyed hash and uses the configured operation policy", async () => {
   const state = poolStub((sql, values) => ({
     rows: [{
-      attempt_count: 2,
-      window_started_at: now,
-      window_ends_at: windowEnd,
+      allowed: true,
+      tokens_remaining: "2.000000000",
+      retry_after_ms: "0",
       checked_at: now
     }]
   }));
@@ -59,17 +59,19 @@ test("rate limit consumption sends a keyed hash and uses the configured operatio
     allowed: true,
     limit: 4,
     remaining: 2,
+    retryAfterMs: 0,
     retryAfterSeconds: 0,
-    resetAt: windowEnd.toISOString()
+    retryAt: null
   });
   assert.equal(state.calls.length, 1);
   assert.equal(
     state.calls[0].sql,
-    "SELECT attempt_count, window_started_at, window_ends_at, checked_at " +
-    "FROM platform.consume_rate_limit_bucket($1, $2)"
+    "SELECT allowed, tokens_remaining, retry_after_ms, checked_at " +
+    "FROM platform.consume_rate_limit_bucket($1, $2, $3)"
   );
   assert.deepEqual(state.calls[0].values, [
     expectedHash("auth.login.ip", "192.0.2.10"),
+    4,
     60_000
   ]);
   assert.equal(state.calls[0].values.some(value => value === "192.0.2.10"), false);
@@ -79,9 +81,9 @@ test("the configured threshold denies excess attempts and calculates a retry del
   const checkedAt = new Date(now.getTime() + 12_345);
   const state = poolStub(() => ({
     rows: [{
-      attempt_count: 5,
-      window_started_at: now,
-      window_ends_at: windowEnd,
+      allowed: false,
+      tokens_remaining: "0.250000000",
+      retry_after_ms: "11250",
       checked_at: checkedAt
     }]
   }));
@@ -94,17 +96,18 @@ test("the configured threshold denies excess attempts and calculates a retry del
     allowed: false,
     limit: 4,
     remaining: 0,
-    retryAfterSeconds: 48,
-    resetAt: windowEnd.toISOString()
+    retryAfterMs: 11250,
+    retryAfterSeconds: 12,
+    retryAt: new Date(checkedAt.getTime() + 11250).toISOString()
   });
 });
 
 test("attempts are isolated by operation and subject without storing either raw value", async () => {
   const state = poolStub(() => ({
     rows: [{
-      attempt_count: 1,
-      window_started_at: now,
-      window_ends_at: windowEnd,
+      allowed: true,
+      tokens_remaining: "3.000000000",
+      retry_after_ms: "0",
       checked_at: now
     }]
   }));
@@ -186,9 +189,9 @@ test("malformed database results fail closed instead of allowing the request", a
 
   const invalid = poolStub(() => ({
     rows: [{
-      attempt_count: -1,
-      window_started_at: now,
-      window_ends_at: windowEnd,
+      allowed: true,
+      tokens_remaining: "-1",
+      retry_after_ms: "0",
       checked_at: now
     }]
   }));
@@ -199,9 +202,9 @@ test("malformed database results fail closed instead of allowing the request", a
 
   const badWindow = poolStub(() => ({
     rows: [{
-      attempt_count: 1,
-      window_started_at: windowEnd,
-      window_ends_at: now,
+      allowed: false,
+      tokens_remaining: "0.5",
+      retry_after_ms: "1000",
       checked_at: now
     }]
   }));

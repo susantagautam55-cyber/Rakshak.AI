@@ -19,7 +19,7 @@ Status: proposed checks for Milestone 0. These are not test results. All fixture
 - An assignment must belong to the receiving organisation.
 - A stale version cannot overwrite a newer transition.
 - A cancelled request cannot advance through the ordinary workflow.
-- Patient views distinguish acknowledgment from readiness for collection.
+- Patient views distinguish acknowledgment, coordination underway and readiness for collection.
 
 ## API and interface
 
@@ -43,14 +43,18 @@ Status: proposed checks for Milestone 0. These are not test results. All fixture
 
 ## Coordinator queue
 
+- The sample workflow follows submitted → acknowledged → coordinating → ready_for_collection → closed.
+- The coordinator who acknowledged the request is the one who starts coordination and records readiness in the workflow preview.
+
 - Every blood request identifies the requesting facility and receiving blood-service organisation.
 - The organisation queue displays both references so staff can identify the origin and destination of a request.
 - Queue entries do not include patient names, blood groups, medical details or document contents in the first workflow.
 - A delivery-provider receipt cannot change a request to acknowledged.
 - Only an explicit coordinator action records acknowledgment and ownership.
 - Handover changes ownership only after the intended on-duty coordinator accepts it.
-- A coordinator can distinguish submitted, acknowledged, arrangements-ready, closed and cancelled states.
-- Arrangements-ready and closed do not imply that a transfusion occurred.
+- A coordinator can distinguish submitted, acknowledged, coordinating, ready-for-collection, closed and cancelled states.
+- A request cannot move directly from acknowledged to ready for collection; coordination must first be recorded as underway.
+- Ready-for-collection and closed do not imply that a transfusion occurred.
 - A cancelled request remains available in its history with its original facility and receiving-organisation references.
 
 ## Events and recovery

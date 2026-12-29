@@ -385,6 +385,29 @@ test("authenticated route composition refuses unresolved identities before calli
 });
 
 
+test("unavailable local identities receive a generic account response", async () => {
+  const routes = createAuthenticatedBloodRoutes({
+    identityResolver: {
+      async resolve() {
+        throw new Error("IDENTITY_NOT_AVAILABLE");
+      }
+    },
+    contextBuilder: {
+      patient() { throw new Error("SHOULD_NOT_RUN"); },
+      async coordinator() { throw new Error("SHOULD_NOT_RUN"); },
+      async hospital() { throw new Error("SHOULD_NOT_RUN"); }
+    },
+    patientRouter: async () => { throw new Error("SHOULD_NOT_RUN"); },
+    coordinatorRouter: async () => { throw new Error("SHOULD_NOT_RUN"); },
+    hospitalRouter: async () => { throw new Error("SHOULD_NOT_RUN"); }
+  });
+
+  assert.deepEqual(await routes.me({}), {
+    status: 403,
+    body: { error: "ACCOUNT_UNAVAILABLE" }
+  });
+});
+
 test("public directory route composition does not require a session", async () => {
   let identityCalls = 0;
   let routeContext;

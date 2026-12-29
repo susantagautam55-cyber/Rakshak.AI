@@ -10,8 +10,12 @@ The first implementation covers person references, organisations, facilities, me
 
 | Table | Key fields | Relationships and constraints |
 | --- | --- | --- |
-| platform.person | id, created_at | Stable application identifier; one person may have several memberships. |
+| platform.person | id, created_at | Permanent opaque UUID for one individual; independent of documents, login accounts and family relationships. |
 | platform.identity_link | id, person_id, issuer, subject | References person; unique issuer and subject pair. |
+| platform.person_document (future) | id, person_id, document_type, issuing_country, encrypted_number, keyed_fingerprint, verification_status | Optional government identity evidence. Sensitive storage and verification policy must be approved before migration. |
+| platform.person_relationship (future) | id, subject_person_id, related_person_id, relationship_type, status, starts_at, ends_at | Records a relationship between two distinct person records; relationship alone grants no access. |
+| platform.guardian_authorization (future) | id, dependent_person_id, guardian_person_id, scopes, status, starts_at, ends_at, review_basis | Separate, scoped and revocable authority for approved dependent actions. Must be rechecked on every protected request. |
+| platform.document_verification_event (future) | id, person_document_id, outcome, method, reviewer_reference, occurred_at | Minimal history of document checks; must not contain the document number or image. |
 | platform.organisation | id, name, type, status | One organisation may operate multiple facilities. |
 | platform.membership | id, person_id, organisation_id, role, status, starts_at, ends_at | References person and organisation; define whether overlapping role periods are permitted before migration. |
 | directory.facility | id, organisation_id, name, status | References its operating organisation. |
@@ -27,7 +31,11 @@ Identifiers should be generated consistently across the application. Choose the 
 
 A person may be both a patient and a staff member. A membership connects a person to an organisation; it is not a second person account. A blood request references the patient, the hospital facility and the receiving blood service. A staff assignment references a membership in the receiving organisation. A request has many transitions and notification attempts.
 
-The first workflow assumes the patient submits their own request. Requests for dependants or other people require a separate model and partner review.
+Every individual has an independent person UUID. A child is not represented by a suffix or derivative of a parent's ID. A person may have optional identity-document records, but those records are not the primary key and are not required merely to create a person record.
+
+A relationship connects two people but does not grant permission. Where an approved workflow allows a guardian to act for a dependent, a separate authorization record must specify the dependent, guardian, allowed scopes, review basis, effective period and revocation state. A person may have multiple guardians, and a guardian may have multiple dependants. The authorization must be checked server-side for each protected operation.
+
+The first blood workflow still assumes the requester is the patient. Dependent requests remain disabled until the relationship and authorization process, partner procedures, consent requirements and access rules have been reviewed. See [Person identity and guardian model](PERSON_IDENTITY_AND_GUARDIAN_MODEL.md).
 
 ## Consistency rules
 
@@ -47,11 +55,11 @@ The first workflow assumes the patient submits their own request. Requests for d
 4. Add fictional fixtures and run the acceptance checks in an isolated database.
 5. Review the resulting schema and recovery procedure before enabling persistent application use.
 
-The first migration must not include hospital-slip images, medical history, blood compatibility, inventory or pharmacy records. Do not create future domain tables simply to reserve their names.
+The first migration must not include identity-document storage, document verification, guardian relationships or authorization tables, hospital-slip images, medical history, blood compatibility, inventory or pharmacy records. These are future capabilities and must not be created simply to reserve their names. Introduce them only after their data classification, permissions, verification process, retention and deletion rules have been reviewed.
 
 ## Synthetic acceptance checks
 
-- Creating a person and linking an external identity succeeds; a duplicate issuer and subject pair is rejected.
+- Creating a person and linking an external identity succeeds; a duplicate issuer and subject pair is rejected.\n- Two members of one family have different person UUIDs; no identifier is derived from a parent's document or person ID.\n- A relationship record alone does not authorize a guardian to read or change a dependent's record.\n- Expired or revoked guardian authorization is denied on the next protected request.\n- A document fingerprint creates only a duplicate candidate and never triggers an automatic person merge.
 - A person can have memberships in two fictional organisations.
 - A request references an existing patient, facility and receiving organisation.
 - Repeating an identical submission does not create a second request.
@@ -71,4 +79,4 @@ Confirm the first workflow with participating organisations, including which fie
 
 - [Domain model](DOMAIN_MODEL.md)
 - [Database mapping](DATABASE_MAPPING.md)
-- [Architecture decisions](../../ARCHITECTURE_DECISIONS.md)
+- [Architecture decisions](../../ARCHITECTURE_DECISIONS.md)\n- [Person identity and guardian model](PERSON_IDENTITY_AND_GUARDIAN_MODEL.md)

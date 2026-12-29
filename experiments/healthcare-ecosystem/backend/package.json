@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "test:integration": "node --test integration/*.test.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
   }
 }

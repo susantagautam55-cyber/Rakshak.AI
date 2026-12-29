@@ -124,8 +124,9 @@ runtime identities, and owns fixed-search-path functions that only claim pending
 an identified pending event.
 
 The initial grants are column-specific. Hospital and coordinator roles cannot
-read the patient person identifier. Hospital access is read-only. The outbox
-publisher can read pending events and update only the publication timestamp.
+read the patient person identifier. Hospital access is read-only. The outbox publisher has no direct table privileges. It can execute the two
+fixed-purpose claim and publication functions; it cannot select or update the
+outbox table directly.
 Public content access is limited by row-level security to currently published
 news and notices.
 

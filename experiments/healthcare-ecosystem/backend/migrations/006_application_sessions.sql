@@ -14,9 +14,12 @@ CREATE TABLE platform.app_session (
   revocation_reason text CHECK (revocation_reason IN (
     'rotated', 'logout', 'account_recovery', 'security_action'
   )),
-  replaced_by_session_id uuid REFERENCES platform.app_session(id),
+  replaced_by_session_id uuid,
+  UNIQUE (id, person_id),
   FOREIGN KEY (identity_link_id, person_id)
     REFERENCES platform.identity_link(id, person_id),
+  FOREIGN KEY (replaced_by_session_id, person_id)
+    REFERENCES platform.app_session(id, person_id),
   CHECK (octet_length(token_hash) = 32),
   CHECK (last_seen_at >= created_at),
   CHECK (idle_expires_at > created_at),
@@ -34,14 +37,18 @@ CREATE TABLE platform.app_session (
 
 CREATE TABLE platform.session_event (
   id uuid PRIMARY KEY,
-  session_id uuid NOT NULL REFERENCES platform.app_session(id),
-  person_id uuid NOT NULL REFERENCES platform.person(id),
+  session_id uuid NOT NULL,
+  person_id uuid NOT NULL,
   event_type text NOT NULL CHECK (event_type IN ('created', 'rotated', 'revoked')),
   reason text NOT NULL CHECK (reason IN (
     'sign_in', 'rotation', 'logout', 'account_recovery', 'security_action'
   )),
   occurred_at timestamptz NOT NULL,
-  replaced_by_session_id uuid REFERENCES platform.app_session(id),
+  replaced_by_session_id uuid,
+  FOREIGN KEY (session_id, person_id)
+    REFERENCES platform.app_session(id, person_id),
+  FOREIGN KEY (replaced_by_session_id, person_id)
+    REFERENCES platform.app_session(id, person_id),
   CHECK (
     (event_type = 'created' AND reason IN ('sign_in', 'rotation') AND replaced_by_session_id IS NULL)
     OR

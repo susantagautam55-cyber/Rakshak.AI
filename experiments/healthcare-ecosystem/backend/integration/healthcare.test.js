@@ -4,9 +4,10 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
 import { applyMigrations } from "../src/storage/migrations.js";
-import { submitRequest, recordTransition } from "../src/blood/requests.js";
+import { submitRequest, recordOrganisationTransition } from "../src/blood/requests.js";
 import { createPatientBloodService } from "../src/blood/patient-service.js";
 import { listPublicPosts, getPublicPost } from "../src/content/public-posts.js";
+import { createMembershipAuthoriser } from "../src/platform/membership-authoriser.js";
 
 const adminUrl = process.env.RAKSHAK_TEST_POSTGRES_URL;
 const id = n => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
@@ -28,6 +29,60 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       assert.deepEqual(await applyMigrations(pool), []);
       for (const file of ["001_fictional.sql", "002_public_content.sql"]) {
         await pool.query(await readFile(new URL(`../fixtures/${file}`, import.meta.url), "utf8"));
+      }
+      await pool.query(await readFile(new URL("../security/001_runtime_roles.sql", import.meta.url), "utf8"));
+      await pool.query("INSERT INTO content.public_post (id, kind, title, body, state, published_at) VALUES ($1, 'news', 'Private draft', 'Not public', 'draft', now())", [id(403)]);
+    });
+    await t.test("runtime roles enforce schema, column and publication boundaries", async () => {
+      const roleNames = ["rakshak_membership_reader", "rakshak_patient_blood", "rakshak_coordinator_blood", "rakshak_hospital_blood_reader", "rakshak_public_content_reader", "rakshak_outbox_publisher"];
+      const roles = await pool.query("SELECT rolname, rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolbypassrls FROM pg_roles WHERE rolname = ANY($1::text[])", [roleNames]);
+      assert.equal(roles.rows.length, roleNames.length);
+      for (const role of roles.rows) {
+        assert.equal(role.rolcanlogin, false, role.rolname + " must not accept direct logins");
+        assert.equal(role.rolsuper, false, role.rolname + " must not be a superuser");
+        assert.equal(role.rolcreatedb, false, role.rolname + " must not create databases");
+        assert.equal(role.rolcreaterole, false, role.rolname + " must not create roles");
+        assert.equal(role.rolbypassrls, false, role.rolname + " must not bypass row security");
+      }
+      const privileges = await pool.query(
+        "SELECT " +
+        "has_column_privilege('rakshak_patient_blood', 'blood.request', 'patient_person_id', 'SELECT') AS patient_reads_own_scope, " +
+        "has_column_privilege('rakshak_patient_blood', 'blood.request', 'status', 'UPDATE') AS patient_cannot_update_status, " +
+        "has_column_privilege('rakshak_coordinator_blood', 'blood.request', 'status', 'UPDATE') AS coordinator_updates_status, " +
+        "has_column_privilege('rakshak_coordinator_blood', 'blood.request', 'patient_person_id', 'SELECT') AS coordinator_cannot_read_patient_id, " +
+        "has_column_privilege('rakshak_hospital_blood_reader', 'blood.request', 'patient_person_id', 'SELECT') AS hospital_cannot_read_patient_id, " +
+        "has_column_privilege('rakshak_hospital_blood_reader', 'blood.request', 'status', 'UPDATE') AS hospital_cannot_update_status, " +
+        "has_table_privilege('rakshak_public_content_reader', 'blood.request', 'SELECT') AS public_cannot_read_blood, " +
+        "has_column_privilege('rakshak_outbox_publisher', 'outbox.event', 'published_at', 'UPDATE') AS publisher_can_mark_published, " +
+        "has_column_privilege('rakshak_outbox_publisher', 'outbox.event', 'payload', 'UPDATE') AS publisher_cannot_rewrite_payload"
+      );
+      const access = privileges.rows[0];
+      assert.equal(access.patient_reads_own_scope, true);
+      assert.equal(access.patient_cannot_update_status, false);
+      assert.equal(access.coordinator_updates_status, true);
+      assert.equal(access.coordinator_cannot_read_patient_id, false);
+      assert.equal(access.hospital_cannot_read_patient_id, false);
+      assert.equal(access.hospital_cannot_update_status, false);
+      assert.equal(access.public_cannot_read_blood, false);
+      assert.equal(access.publisher_can_mark_published, true);
+      assert.equal(access.publisher_cannot_rewrite_payload, false);
+      const client = await pool.connect();
+      try {
+        await client.query("SET ROLE rakshak_public_content_reader");
+        const published = await client.query("SELECT id FROM content.public_post ORDER BY id");
+        assert.equal(published.rows.length, 2);
+        await assert.rejects(client.query("SELECT id FROM blood.request"), error => error.code === "42501");
+        await client.query("RESET ROLE");
+        await client.query("SET ROLE rakshak_hospital_blood_reader");
+        await assert.rejects(client.query("SELECT patient_person_id FROM blood.request"), error => error.code === "42501");
+        await assert.rejects(client.query("UPDATE blood.request SET status = 'closed'"), error => error.code === "42501");
+        await client.query("RESET ROLE");
+        await client.query("SET ROLE rakshak_coordinator_blood");
+        await assert.rejects(client.query("SELECT patient_person_id FROM blood.request"), error => error.code === "42501");
+        await client.query("RESET ROLE");
+      } finally {
+        await client.query("RESET ROLE");
+        client.release();
       }
     });
     await t.test("public content list and detail", async () => {
@@ -113,8 +168,8 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       const actor = { personId: id(2), membershipId: id(301) };
       const change = { nextStatus: "acknowledged", expectedVersion: 1 };
       const outcomes = await Promise.allSettled([
-        recordTransition(pool, requestId, actor, change),
-        recordTransition(pool, requestId, actor, change)
+        recordOrganisationTransition(pool, id(102), requestId, actor, change),
+        recordOrganisationTransition(pool, id(102), requestId, actor, change)
       ]);
       assert.equal(outcomes.filter(x => x.status === "fulfilled").length, 1);
       assert.match(outcomes.find(x => x.status === "rejected").reason.message, /VERSION_CONFLICT/);

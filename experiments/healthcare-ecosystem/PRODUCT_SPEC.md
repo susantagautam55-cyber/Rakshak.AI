@@ -99,6 +99,22 @@ A notification delivery receipt is not a staff acknowledgment. The system does n
 
 The backend patient operation layer now supports directory lookup, request submission, patient history and patient request detail. The request body contains only a submission key, hospital facility and receiving blood-service organisation. The patient route factory is not yet connected to the public server or a signed-in page. A verified identity context must be established before that connection is made.
 
+## Coordinator queue context
+
+An incoming blood request must retain both the requesting facility and the receiving blood-service organisation. The coordinator queue should display those organisation references and names so staff can identify which facility submitted the request and which service is expected to coordinate it.
+
+The first coordinator view does not need patient names, blood groups, medical details or uploaded documents. Any later clinical or document workflow needs a separate purpose, access decision, retention policy and partner review. A delivery receipt confirms only a delivery-provider outcome; it does not acknowledge the request or confirm that a staff member has taken responsibility.
+
+Use distinct workflow meanings:
+
+- **Submitted:** the request has been recorded and is waiting for a coordinator response.
+- **Acknowledged:** a coordinator has explicitly accepted responsibility for following up.
+- **Arrangements ready:** the responsible blood-service staff member has recorded that the next collection step is ready and can provide the agreed instructions. This does not prove transfusion or guarantee clinical suitability.
+- **Closed:** the coordination process has ended. It does not assert that a transfusion occurred.
+- **Cancelled:** the request was withdrawn before coordination was completed.
+
+The current browser preview now lets a fictional requester choose a sample hospital and receiving blood service. The selected facility and organisation are shown in the coordinator queue and remain attached to the request summary. These are static sample directory values, not a connection to the backend or any real organisation.
+
 ## Delivery sequence
 
 1. Agree on the shared shell, public content model and workspace navigation.

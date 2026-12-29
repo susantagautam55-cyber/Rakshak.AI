@@ -376,3 +376,36 @@ test("authenticated route composition refuses unresolved identities before calli
   assert.equal(called, false);
 });
 
+
+test("public directory route composition does not require a session", async () => {
+  let identityCalls = 0;
+  let routeContext;
+  const routes = createAuthenticatedBloodRoutes({
+    identityResolver: {
+      async resolve() {
+        identityCalls++;
+        throw new Error("SHOULD_NOT_RUN");
+      }
+    },
+    contextBuilder: {
+      patient() { throw new Error("SHOULD_NOT_RUN"); },
+      async coordinator() { throw new Error("SHOULD_NOT_RUN"); },
+      async hospital() { throw new Error("SHOULD_NOT_RUN"); }
+    },
+    patientRouter: async (method, url, context) => {
+      routeContext = { method, url, context };
+      return { status: 200 };
+    },
+    coordinatorRouter: async () => ({ status: 200 }),
+    hospitalRouter: async () => ({ status: 200 })
+  });
+  const result = await routes.directory("GET", "/api/v1/directory/facilities");
+  assert.equal(result.status, 200);
+  assert.equal(identityCalls, 0);
+  assert.deepEqual(routeContext, {
+    method: "GET",
+    url: "/api/v1/directory/facilities",
+    context: {}
+  });
+});
+

@@ -50,9 +50,9 @@ function verifiedClaims(session, now) {
     throw new Error("SESSION_NOT_AUTHENTICATED");
   }
   return Object.freeze({
-    issuer: session.issuer.trim(),
-    subject: session.subject.trim(),
-    sessionId: session.sessionId.trim(),
+    issuer: session.issuer,
+    subject: session.subject,
+    sessionId: session.sessionId,
     expiresAt: expiresAt.toISOString()
   });
 }

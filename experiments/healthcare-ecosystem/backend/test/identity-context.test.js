@@ -109,6 +109,30 @@ test("verified identity resolves to a local person and only that person's curren
   ));
 });
 
+test("identity resolution preserves exact issuer, subject and session identifiers", async () => {
+  const exactSession = {
+    ...session,
+    issuer: "https://identity.example.test/tenant-a",
+    subject: "Person-Subject-001 ",
+    sessionId: "session-001 "
+  };
+  const pool = poolStub();
+  const result = await resolverFor(pool, {
+    verifySession: async () => exactSession
+  }).resolve({});
+
+  const identityQuery = pool.calls.find(call =>
+    call.sql.includes("platform.resolve_active_identity")
+  );
+  assert.deepEqual(identityQuery.values, [
+    exactSession.issuer,
+    exactSession.subject
+  ]);
+  assert.equal(result.principal.issuer, exactSession.issuer);
+  assert.equal(result.principal.subject, exactSession.subject);
+  assert.equal(result.principal.sessionId, exactSession.sessionId);
+});
+
 test("a patient without staff memberships receives only the patient workspace", async () => {
   const pool = poolStub({ memberships: [] });
   const result = await resolverFor(pool).resolve({});

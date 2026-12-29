@@ -24,6 +24,8 @@ The intended flow is:
 
 The current `verifySession(request)` callback is only the boundary for step 5. It expects a verified result containing issuer, subject, session ID and expiry. It does not validate a provider token or create a session itself.
 
+Treat the issuer and subject as exact, case-sensitive identity values. The provider adapter must validate the issuer against the provider's discovered issuer value before returning it. After verification, preserve the issuer, subject and application session ID exactly as returned: do not trim, lowercase, case-fold or URI-normalize them. Resolve a person only from the exact issuer-and-subject pair. Do not substitute email, phone number or display name for this pair.
+
 ## Browser cookie requirements
 
 When an application-managed session cookie is selected, use an opaque, cryptographically random value. Do not put a person ID, role, membership ID, medical information or provider access token in the cookie.

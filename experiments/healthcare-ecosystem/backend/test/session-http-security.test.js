@@ -12,7 +12,7 @@ import {
 
 const now = new Date("2026-12-29T04:45:00.000Z");
 const token = "A".repeat(43);
-const csrfToken = "B".repeat(43);
+const csrfToken = Buffer.alloc(32, 1).toString("base64url");
 const session = {
   sessionId: "00000000-0000-4000-8000-000000000001",
   token,

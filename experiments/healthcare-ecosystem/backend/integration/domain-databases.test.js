@@ -414,6 +414,19 @@ test("identity, organisation, blood and notification domains operate from separa
       const planned = await storeNotificationPlan(notificationWorker, event, personId);
       assert.equal(planned.created, true);
       assert.ok(planned.id);
+      await assert.rejects(
+        notificationWorker.query(
+          `INSERT INTO audit_outbox.event (
+            id, event_type, source_event_id, actor_type, actor_person_id,
+            resource_type, resource_id, operation, outcome, reason_code,
+            occurred_at
+          ) VALUES ($1, 'notification.delivery.outcome', $2, 'service', NULL,
+                    'notification_attempt', $2, 'delivery_outcome', 'success',
+                    'sent', clock_timestamp())`,
+          [randomUUID(), planned.id]
+        ),
+        error => error.code === "42501"
+      );
       assert.equal(
         (await storeNotificationPlan(notificationWorker, event, personId)).created,
         false

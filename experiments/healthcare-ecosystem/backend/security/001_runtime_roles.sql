@@ -1,5 +1,8 @@
 DO $roles$
 BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rakshak_session_manager') THEN
+    CREATE ROLE rakshak_session_manager NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rakshak_identity_resolver') THEN
     CREATE ROLE rakshak_identity_resolver NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
   END IF;
@@ -30,6 +33,7 @@ BEGIN
 END
 $roles$;
 
+ALTER ROLE rakshak_session_manager NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE rakshak_identity_resolver NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE rakshak_identity_lookup_owner NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE rakshak_membership_reader NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
@@ -43,6 +47,29 @@ ALTER ROLE rakshak_outbox_owner NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATER
 REVOKE ALL ON SCHEMA platform, directory, blood, outbox, integration, content FROM PUBLIC;
 REVOKE ALL ON ALL TABLES IN SCHEMA platform, directory, blood, outbox, integration, content FROM PUBLIC;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA platform, directory, blood, outbox, integration, content FROM PUBLIC;
+
+GRANT USAGE ON SCHEMA platform TO rakshak_session_manager;
+GRANT SELECT (id, person_id, issuer, subject, status)
+  ON platform.identity_link TO rakshak_session_manager;
+GRANT SELECT (id, access_status)
+  ON platform.person TO rakshak_session_manager;
+GRANT SELECT (
+  id, identity_link_id, person_id, token_hash, created_at, last_seen_at,
+  idle_expires_at, absolute_expires_at, revoked_at, revocation_reason,
+  replaced_by_session_id
+) ON platform.app_session TO rakshak_session_manager;
+GRANT INSERT (
+  id, identity_link_id, person_id, token_hash, created_at, last_seen_at,
+  idle_expires_at, absolute_expires_at
+) ON platform.app_session TO rakshak_session_manager;
+GRANT UPDATE (
+  last_seen_at, idle_expires_at, revoked_at, revocation_reason,
+  replaced_by_session_id
+) ON platform.app_session TO rakshak_session_manager;
+GRANT INSERT (
+  id, session_id, person_id, event_type, reason, occurred_at,
+  replaced_by_session_id
+) ON platform.session_event TO rakshak_session_manager;
 
 GRANT USAGE ON SCHEMA platform, directory TO rakshak_membership_reader, rakshak_identity_resolver;
 GRANT rakshak_membership_reader TO rakshak_identity_resolver;

@@ -2,6 +2,8 @@
 
 Status: architecture reference. Migrations 001–007 implement the initial platform, directory, blood-request, application-session and rate-limit structures; future healthcare tables remain proposals. All examples and tests must use fictional data.
 
+**Important topology note:** this relational model documents the current synthetic prototype schema and its transitional combined PostgreSQL migration set. It is not the accepted target database topology. The target has separate domain databases as defined in [DATABASE_BOUNDARIES.md](DATABASE_BOUNDARIES.md). Split the migration histories and move each table to its owning database before any live or partner data is introduced.
+
 ## Scope
 
 The first implementation covers person references, organisations, facilities, memberships and blood coordination. Other healthcare domains are not required in the first migration. Emergency Core remains outside this database.

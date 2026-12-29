@@ -26,18 +26,56 @@ function serviceStub() {
   };
 }
 
+function authoriserStub() {
+  const calls = [];
+  return {
+    calls,
+    authoriser: {
+      async requireOrganisationMembership(input) {
+        calls.push(input);
+        if (input.personId !== "staff-person-001" ||
+            input.membershipId !== "membership-001" ||
+            input.organisationId !== "blood-service-001") {
+          throw new Error("MEMBERSHIP_NOT_AUTHORIZED");
+        }
+        return {
+          personId: input.personId,
+          membershipId: input.membershipId,
+          organisationId: input.organisationId,
+          role: "coordinator"
+        };
+      }
+    }
+  };
+}
+
 const base = "/api/v1/organisations/current/blood/requests";
-const organisationContext = { organisationId: "blood-service-001" };
+const organisationContext = {
+  principal: { personId: "staff-person-001" },
+  membershipId: "membership-001",
+  organisationId: "blood-service-001"
+};
 const staffContext = {
   ...organisationContext,
-  actor: { personId: "staff-person-001", membershipId: "membership-001" }
+  body: {
+    expectedVersion: 2,
+    nextStatus: "coordinating",
+    reason: "Follow-up started"
+  }
 };
 
-test("coordinator queue requires organisation context and passes bounded pagination", async () => {
+test("coordinator router requires an authoriser", () => {
+  assert.throws(
+    () => createCoordinatorBloodRouter(serviceStub().service),
+    { message: "MEMBERSHIP_AUTHORISER_REQUIRED" }
+  );
+});
+
+test("coordinator queue verifies active membership before listing", async () => {
   const stub = serviceStub();
-  const route = createCoordinatorBloodRouter(stub.service);
-  const denied = await route("GET", base);
-  assert.equal(denied.status, 401);
+  const auth = authoriserStub();
+  const route = createCoordinatorBloodRouter(stub.service, auth.authoriser);
+  assert.equal((await route("GET", base)).status, 401);
   assert.equal(stub.calls.length, 0);
 
   const result = await route(
@@ -46,6 +84,12 @@ test("coordinator queue requires organisation context and passes bounded paginat
     organisationContext
   );
   assert.equal(result.status, 200);
+  assert.deepEqual(auth.calls[0], {
+    personId: "staff-person-001",
+    membershipId: "membership-001",
+    organisationId: "blood-service-001",
+    allowedRoles: ["coordinator"]
+  });
   assert.deepEqual(stub.calls[0], {
     method: "list",
     organisationId: "blood-service-001",
@@ -54,9 +98,10 @@ test("coordinator queue requires organisation context and passes bounded paginat
   });
 });
 
-test("coordinator detail is scoped to the supplied organisation", async () => {
+test("coordinator detail verifies membership before reading organisation data", async () => {
   const stub = serviceStub();
-  const route = createCoordinatorBloodRouter(stub.service);
+  const auth = authoriserStub();
+  const route = createCoordinatorBloodRouter(stub.service, auth.authoriser);
   const result = await route("GET", base + "/request-1", organisationContext);
   assert.equal(result.status, 200);
   assert.deepEqual(stub.calls[0], {
@@ -67,25 +112,24 @@ test("coordinator detail is scoped to the supplied organisation", async () => {
   assert.equal((await route("GET", base + "/missing", organisationContext)).status, 404);
 });
 
-test("coordinator transition requires organisation and staff context", async () => {
+test("coordinator transition uses the verified membership as its audit actor", async () => {
   const stub = serviceStub();
-  const route = createCoordinatorBloodRouter(stub.service);
+  const auth = authoriserStub();
+  const route = createCoordinatorBloodRouter(stub.service, auth.authoriser);
   const url = base + "/request-1/transitions";
-  const body = {
-    expectedVersion: 2,
-    nextStatus: "coordinating",
-    reason: "Follow-up started"
-  };
 
-  assert.equal((await route("POST", url, { ...organisationContext, body })).status, 401);
   assert.equal((await route("POST", url, {
     ...organisationContext,
-    actor: { personId: "staff-person-001" },
-    body
+    body: staffContext.body,
+    principal: undefined
   })).status, 401);
+  assert.equal((await route("POST", url, {
+    ...staffContext,
+    membershipId: "another-membership"
+  })).status, 403);
   assert.equal(stub.calls.length, 0);
 
-  const result = await route("POST", url, { ...staffContext, body });
+  const result = await route("POST", url, staffContext);
   assert.equal(result.status, 200);
   assert.deepEqual(stub.calls[0], {
     method: "transition",
@@ -102,7 +146,8 @@ test("coordinator transition requires organisation and staff context", async () 
 
 test("invalid pagination and transition bodies are rejected before service calls", async () => {
   const stub = serviceStub();
-  const route = createCoordinatorBloodRouter(stub.service);
+  const auth = authoriserStub();
+  const route = createCoordinatorBloodRouter(stub.service, auth.authoriser);
   assert.equal((await route("GET", base + "?limit=bad", organisationContext)).status, 400);
   assert.equal((await route("GET", base + "?beforeId=request-1", organisationContext)).status, 400);
   assert.equal((await route("POST", base + "/request-1/transitions", {
@@ -116,19 +161,24 @@ test("invalid pagination and transition bodies are rejected before service calls
   assert.equal(stub.calls.length, 0);
 });
 
-test("coordinator router maps version and transition conflicts to client responses", async () => {
+test("membership and workflow conflicts map to client responses", async () => {
   const stub = serviceStub();
-  stub.service.transition = async () => { throw new Error("VERSION_CONFLICT"); };
-  const route = createCoordinatorBloodRouter(stub.service);
-  const result = await route("POST", base + "/request-1/transitions", {
-    ...staffContext,
-    body: { expectedVersion: 2, nextStatus: "coordinating" }
+  const auth = authoriserStub();
+  const route = createCoordinatorBloodRouter(stub.service, auth.authoriser);
+  const denied = await route("GET", base, {
+    ...organisationContext,
+    membershipId: "revoked-membership"
   });
-  assert.deepEqual(result, { status: 409, body: { error: "VERSION_CONFLICT" } });
+  assert.deepEqual(denied, { status: 403, body: { error: "MEMBERSHIP_NOT_AUTHORIZED" } });
+
+  stub.service.transition = async () => { throw new Error("VERSION_CONFLICT"); };
+  const conflict = await route("POST", base + "/request-1/transitions", staffContext);
+  assert.deepEqual(conflict, { status: 409, body: { error: "VERSION_CONFLICT" } });
 });
 
-test("unknown paths, unsupported methods and malformed request identifiers are rejected", async () => {
-  const route = createCoordinatorBloodRouter(serviceStub().service);
+test("unknown paths, unsupported methods and malformed identifiers are rejected", async () => {
+  const auth = authoriserStub();
+  const route = createCoordinatorBloodRouter(serviceStub().service, auth.authoriser);
   assert.equal((await route("GET", "/api/v1/unknown", organisationContext)).status, 404);
   assert.equal((await route("DELETE", base, organisationContext)).status, 405);
   assert.equal((await route("GET", base + "/request-1/transitions", organisationContext)).status, 405);

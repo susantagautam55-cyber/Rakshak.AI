@@ -5,7 +5,8 @@ const migrations = [
   "001_foundation.sql",
   "002_notifications.sql",
   "003_notification_reads.sql",
-  "004_public_content.sql"
+  "004_public_content.sql",
+  "005_person_access_status.sql"
 ];
 
 export async function applyMigrations(pool) {

@@ -104,15 +104,17 @@
           <p class="section-intro">Preview how different healthcare roles will use Rakshak. This is not a sign-in or an active service.</p>
         </div>
         <div class="workspace-panel">
-          <label for="workspace-role">Choose a sample role</label>
-          <select id="workspace-role">
-            <option value="patient">Patient</option>
-            <option value="doctor">Doctor</option>
-            <option value="hospital">Hospital staff</option>
-            <option value="ambulance">Ambulance staff</option>
-            <option value="red_cross">Red Cross staff</option>
-            <option value="pharmacy">Medical store staff</option>
+          <label for="workspace-profile">Choose a fictional account</label>
+          <select id="workspace-profile">
+            <option value="patient">Patient account</option>
+            <option value="doctor">Doctor who also uses patient services</option>
+            <option value="hospital">Hospital staff member who also uses patient services</option>
+            <option value="ambulance">Ambulance staff member who also uses patient services</option>
+            <option value="blood_coordination">Red Cross coordinator who also uses patient services</option>
+            <option value="pharmacy">Medical store staff member who also uses patient services</option>
           </select>
+          <label for="workspace-select">Active workspace</label>
+          <select id="workspace-select"></select>
           <label for="workspace-name">Sample display name</label>
           <input id="workspace-name" maxlength="60" value="Alex" autocomplete="off">
           <div class="workspace-preview" aria-live="polite">
@@ -120,7 +122,7 @@
             <p id="workspace-description"></p>
             <ul id="workspace-menu"></ul>
           </div>
-          <p class="workspace-note">Sample navigation only. No account is created and no requests are sent.</p>
+          <p class="workspace-note">This uses fictional account and membership examples. It does not create an account, grant access, or send requests.</p>
         </div>
       </section>
 

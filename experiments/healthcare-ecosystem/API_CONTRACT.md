@@ -70,10 +70,14 @@ before mounting the protected routes.
 The backend now defines a server-side identity-context resolver and route-
 context builder. The session verifier is an injected application adapter; it
 must validate the actual incoming session and return verified issuer, subject,
-session ID and expiry values. The resolver uses issuer and subject to find the
-local person through `platform.identity_link`. It does not use email as the
-account key and does not accept a person ID from the request body, URL or
-query string.
+session ID and expiry values. The resolver uses issuer and subject to find an active
+`platform.identity_link` that belongs to a person whose local
+`access_status` is active. Revoked links and suspended people are rejected
+before membership loading. The resolver does not use email as the account
+key and does not accept a person ID from the request body, URL or query string.
+When no eligible local identity is available, protected routes return the
+generic `ACCOUNT_UNAVAILABLE` response rather than exposing whether a link
+exists or whether a person is suspended.
 
 After resolving the local person, the backend reads that person's active,
 in-date memberships and available workspaces under transaction-local database

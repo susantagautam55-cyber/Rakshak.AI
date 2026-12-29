@@ -18,11 +18,41 @@ function selectDutyCoordinators(roster) {
   return { coordinatorId: available[0].id, backupId: available[1].id };
 }
 
-function createBloodRequest({ id, coordinatorId, backupId, createdAt }) {
+function createBloodRequest({
+  id,
+  coordinatorId,
+  backupId,
+  createdAt,
+  sourceFacilityId = "sample-facility-kushma",
+  sourceFacilityName = "Sample District Hospital",
+  receivingOrganizationId = "sample-blood-service-kushma",
+  receivingOrganizationName = "Sample Blood Service"
+}) {
   if (typeof id !== "string" || !id.trim()) throw new TypeError("Request ID required");
+  if (typeof coordinatorId !== "string" || !coordinatorId.trim()) throw new TypeError("Coordinator ID required");
   if (typeof backupId !== "string" || !backupId.trim() || backupId === coordinatorId) throw new TypeError("Distinct backup required");
+  if (typeof sourceFacilityId !== "string" || !sourceFacilityId.trim() || typeof sourceFacilityName !== "string" || !sourceFacilityName.trim()) {
+    throw new TypeError("Requesting facility is required");
+  }
+  if (typeof receivingOrganizationId !== "string" || !receivingOrganizationId.trim() || typeof receivingOrganizationName !== "string" || !receivingOrganizationName.trim()) {
+    throw new TypeError("Receiving blood service is required");
+  }
   const message = createMessage({ id: id + ":primary", type: "blood.request", recipientId: coordinatorId, createdAt });
-  return { id, coordinatorId, backupId, createdAt, status: "submitted", message, backupMessage: null, ownerId: null, fallbackReason: null, history: ["Request submitted"], isSimulated: true };
+  return {
+    id,
+    coordinatorId,
+    backupId,
+    createdAt,
+    sourceFacility: { id: sourceFacilityId, name: sourceFacilityName },
+    receivingOrganization: { id: receivingOrganizationId, name: receivingOrganizationName },
+    status: "submitted",
+    message,
+    backupMessage: null,
+    ownerId: null,
+    fallbackReason: null,
+    history: ["Request submitted"],
+    isSimulated: true
+  };
 }
 
 function acknowledgeBloodRequest(request, recipientId, roster) {
@@ -156,7 +186,13 @@ function listBloodQueue(requests, now, includeClosed = false) {
   if (typeof now !== "string" || !Number.isFinite(Date.parse(now))) throw new TypeError("Valid time required");
   const rank = { manual_review: 0, manual_review_due: 0, handover_expired: 1, backup_due: 2, manual_contact_pending: 3, none: 4 };
   return requests.filter(request => includeClosed || !["closed", "cancelled"].includes(request.status))
-    .map(request => ({ id: request.id, createdAt: request.createdAt, ...summarizeBloodRequest(request, now) }))
+    .map(request => ({
+      id: request.id,
+      createdAt: request.createdAt,
+      sourceFacility: { ...request.sourceFacility },
+      receivingOrganization: { ...request.receivingOrganization },
+      ...summarizeBloodRequest(request, now)
+    }))
     .sort((a, b) => rank[a.attention] - rank[b.attention] || Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id));
 }
 

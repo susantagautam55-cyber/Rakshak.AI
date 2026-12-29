@@ -33,7 +33,7 @@ Apply the domain migrations:
 npm run migrate:domains
 ```
 
-After all three migrations complete, run `security/002_runtime_logins.sql` once as a privileged PostgreSQL operator. It creates six limited LOGIN roles and grants each its matching non-login permission group. Set each login password out of band using a protected secret manager or the interactive psql `\\password role_name` command. No passwords are stored in this repository.
+After all three migrations complete, run `security/002_runtime_logins.sql` once as a privileged PostgreSQL operator. It creates six limited LOGIN roles and grants each its matching non-login permission group. Set each login password out of band using a protected secret manager or the interactive psql `\password role_name` command. No passwords are stored in this repository.
 
 Migration credentials are separate from runtime credentials and must never be used by the application. The old combined-schema migrations under `backend/migrations/*.sql` remain only for the earlier synthetic regression suite; do not run them against the new domain databases.
 

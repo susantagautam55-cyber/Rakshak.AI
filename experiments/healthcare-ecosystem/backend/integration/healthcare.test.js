@@ -232,6 +232,10 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         }),
         /MEMBERSHIP_NOT_AUTHORIZED/
       );
+      await pool.query(
+        "UPDATE platform.membership SET status = 'active' WHERE id = $1",
+        [id(301)]
+      );
     });
 
     await t.test("public content list and detail", async () => {

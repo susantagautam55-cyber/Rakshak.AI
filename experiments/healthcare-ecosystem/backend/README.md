@@ -83,12 +83,27 @@ The `principal.personId` passed to a route must come from a future verified serv
 
 These route factories remain unmounted. No identity provider, login/session system or trusted HTTP context builder is connected yet. Membership rules have unit tests and isolated PostgreSQL integration coverage for active, revoked, expired and cross-organisation memberships. End-to-end tests with a verified identity session and trusted HTTP context builder are still required before the routes can be considered for integration. Do not expose the factories through an HTTP listener until that work is implemented and reviewed.
 
+## Identity resolution and trusted route contexts
+
+The backend now has an identity-context resolver and a route-context builder. The resolver accepts a session-verification adapter supplied by the application composition layer. That adapter receives the incoming server request and must verify the actual session before returning its issuer, subject, session ID and expiry. The resolver rejects missing, malformed and expired session results. It does not decode or trust a token supplied in the request body.
+
+The verified issuer and subject are matched to one local `platform.identity_link` record. The link uses the database's unique issuer-and-subject constraint; email addresses are not used as identity keys. The resolver then reads active, in-date memberships for the matched local person using a transaction-local person context. It returns the person's available workspaces, including patient services, and the active organisation and facility memberships associated with that person.
+
+The `rakshak_identity_resolver` role is a separate non-login permission group. It can read only the identity-link columns needed for issuer/subject resolution and inherits the limited membership-reader permissions. It cannot read blood requests. Its future login credential must be separate from patient, coordinator, hospital and publisher credentials.
+
+The resolver returns a frozen principal object registered as verified inside the running application process. The route-context builder rejects a manually constructed principal. For coordinator or hospital access, it first checks that the selected membership appears in the resolved identity's active membership list, then calls the database-backed membership authoriser again. This second check matters because a membership may be revoked after the initial identity resolution. Patient context is derived only from the verified principal's local person ID.
+
+The session-verification adapter is not implemented yet. No identity provider has been selected, no login or session cookie is configured, and no credentials are provisioned. The adapter must validate the provider's signature, issuer, audience, expiry and not-before values, and must enforce the application's session revocation and rotation rules. The current code only defines the server-side contract around that adapter. Account linking and recovery also need a reviewed ownership-verification process.
+
+Before mounting any patient or staff route, the HTTP application still needs a real verifier, a secure session lifecycle, CSRF protection for cookie-authenticated state changes, origin checks, rate limits and tests that prove browser-supplied person or organisation IDs cannot override the verified context. The current public server remains public-content and fictional-preview only.
+
 ## Database runtime roles and row access
 
 The separate `security/001_runtime_roles.sql` file creates non-login PostgreSQL permission roles. It is a database bootstrap script, not an application migration. Run it after the numbered migrations using a database administrator or deployment operator with the required role and object privileges. It is scoped to the database to which the operator connects, while PostgreSQL role names themselves exist at the cluster level.
 
 The current roles are:
 
+- `rakshak_identity_resolver`: resolves a verified external issuer and subject to one local person, then reads only that person's active memberships and associated workspace information.
 - `rakshak_patient_blood`: patient blood-request operations, limited to the person context set for the current transaction.
 - `rakshak_coordinator_blood`: coordinator queue reads and request transitions within the selected receiving organisation.
 - `rakshak_hospital_blood_reader`: read-only blood-request history within the selected facility.

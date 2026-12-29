@@ -148,17 +148,9 @@ if (updateDialog) {
 const workspaceProfile = document.querySelector("#workspace-profile");
 const workspaceSelect = document.querySelector("#workspace-select");
 const workspaceName = document.querySelector("#workspace-name");
+const workspaceStatus = document.querySelector("#workspace-status");
 
-if (workspaceProfile && workspaceSelect && workspaceName) {
-  const accountProfiles = {
-    patient: ["patient"],
-    doctor: ["patient", "doctor"],
-    hospital: ["patient", "hospital"],
-    ambulance: ["patient", "ambulance"],
-    blood_coordination: ["patient", "blood_coordination"],
-    pharmacy: ["patient", "pharmacy"]
-  };
-
+if (workspaceProfile && workspaceSelect && workspaceName && workspaceStatus) {
   const workspaceDefinitions = {
     patient: {
       label: "Patient",
@@ -192,6 +184,8 @@ if (workspaceProfile && workspaceSelect && workspaceName) {
     }
   };
 
+  let workspaceLoad = 0;
+
   function renderWorkspace() {
     const definition = workspaceDefinitions[workspaceSelect.value];
     if (!definition) return;
@@ -207,18 +201,46 @@ if (workspaceProfile && workspaceSelect && workspaceName) {
     }
   }
 
-  function loadAccountWorkspaces() {
-    const available = accountProfiles[workspaceProfile.value] || ["patient"];
+  async function loadAccountWorkspaces() {
+    const selection = ++workspaceLoad;
+    workspaceSelect.disabled = true;
+    workspaceStatus.textContent = "Loading sample workspaces...";
     workspaceSelect.replaceChildren();
-    for (const type of available) {
-      const definition = workspaceDefinitions[type];
-      const option = document.createElement("option");
-      option.value = type;
-      option.textContent = definition.label;
-      workspaceSelect.appendChild(option);
+
+    try {
+      const profile = encodeURIComponent(workspaceProfile.value);
+      const response = await fetch("/api/public/workspace-preview/" + profile);
+      if (!response.ok) throw new Error("WORKSPACE_PREVIEW_UNAVAILABLE");
+      const { workspaces } = await response.json();
+      if (selection !== workspaceLoad) return;
+      if (!Array.isArray(workspaces) || workspaces.length === 0) {
+        throw new Error("WORKSPACE_PREVIEW_EMPTY");
+      }
+
+      const available = workspaces
+        .map(workspace => workspaceDefinitions[workspace.type] ? workspace.type : null)
+        .filter(Boolean);
+      if (available.length === 0) throw new Error("WORKSPACE_PREVIEW_EMPTY");
+
+      for (const type of available) {
+        const definition = workspaceDefinitions[type];
+        const option = document.createElement("option");
+        option.value = type;
+        option.textContent = definition.label;
+        workspaceSelect.appendChild(option);
+      }
+      workspaceSelect.value = available[0];
+      workspaceSelect.disabled = available.length < 2;
+      workspaceStatus.textContent = available.length + " sample workspace" + (available.length === 1 ? "" : "s") + " available.";
+      renderWorkspace();
+    } catch {
+      if (selection !== workspaceLoad) return;
+      workspaceSelect.replaceChildren();
+      workspaceSelect.disabled = true;
+      workspaceStatus.textContent = "Workspace preview is unavailable. Start the local healthcare server to load sample workspaces.";
+      document.querySelector("#workspace-description").textContent = "";
+      document.querySelector("#workspace-menu").replaceChildren();
     }
-    workspaceSelect.value = available[0];
-    renderWorkspace();
   }
 
   workspaceProfile.addEventListener("change", loadAccountWorkspaces);

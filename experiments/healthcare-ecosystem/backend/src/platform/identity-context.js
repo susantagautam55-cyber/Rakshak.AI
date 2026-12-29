@@ -96,14 +96,19 @@ export function createIdentityContextResolver({ pool, verifySession, clock = () 
       }
 
       const identity = await pool.query(
-        `SELECT person_id
-         FROM platform.identity_link
-         WHERE issuer = $1 AND subject = $2
+        `SELECT identity_link.person_id
+         FROM platform.identity_link AS identity_link
+         JOIN platform.person AS person
+           ON person.id = identity_link.person_id
+         WHERE identity_link.issuer = $1
+           AND identity_link.subject = $2
+           AND identity_link.status = 'active'
+           AND person.access_status = 'active'
          LIMIT 1`,
         [claims.issuer, claims.subject]
       );
       const personId = identity.rows?.[0]?.person_id;
-      if (!nonEmptyText(personId)) throw new Error("IDENTITY_NOT_LINKED");
+      if (!nonEmptyText(personId)) throw new Error("IDENTITY_NOT_AVAILABLE");
 
       const scopedPool = typeof pool.connect === "function"
         ? createRequestContextPool(pool, { personId }) : pool;

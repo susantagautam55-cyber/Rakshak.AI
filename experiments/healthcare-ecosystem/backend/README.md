@@ -165,3 +165,14 @@ The local public server now serves the existing root landing page and its main a
 The local server only serves the landing page and its main assets, not the other linked project pages. The static site alone has no database API, so it displays an unavailable message for updates. The signed-in dashboard and workspace menus are not connected.
 
 The landing page and HTTP tests have been added but have not been executed in this environment. Verify the complete flow with the isolated PostgreSQL setup before relying on it.
+
+## Patient blood-request operations
+
+The patient service combines the active facility and blood-service directory, request submission, patient history and patient request detail. A new request is written with its initial transition and outbox event in one transaction. The submit operation verifies that the selected facility and receiving blood service are active. An identical retry returns the existing request; a repeated key with different selections is rejected.
+
+The patient route factory supports the directory, submission, history and detail routes described in the API contract. It receives a current person context from its caller. It does not authenticate the caller and is not mounted on the public content server. Do not connect it to an HTTP listener until the selected identity provider and server-side identity context are implemented and reviewed.
+
+The request body is deliberately small: submission key, hospital facility ID and receiving blood-service organisation ID. The current workflow assumes the patient has obtained the hospital request slip and will present it to staff for in-person review. The slip is not uploaded or processed. The API does not collect blood group, units, diagnoses, patient name, phone number or other medical details.
+
+The service and route tests use fake pools or stub services. They do not establish PostgreSQL integration or authenticated end-to-end behavior. The route factory is an application boundary ready for later integration, not a live patient submission API.
+

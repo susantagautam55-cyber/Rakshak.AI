@@ -12,7 +12,7 @@ Separate databases reduce exposure only when credentials, network paths, keys, a
 - Runtime roles must not own tables, create schemas or roles, change extensions or bypass row-level security.
 - Keep migration, runtime, backup and administrator identities separate.
 - Use non-login permission roles for reusable grants. Give each runtime login only the grants it requires in its own database.
-- Do not grant a domain runtime login CONNECT permission to unrelated databases.
+- Revoke PostgreSQL's default `CONNECT` and `TEMPORARY` privileges from `PUBLIC` on each domain database. Grant `CONNECT` only to the designated runtime groups, the migration operator and separately approved administrators. A blood patient, coordinator or hospital login must not be able to connect to identity or organisation databases.
 - Never use a superuser, cluster administrator, schema owner or migration identity from application code.
 - Use separate outbox-publisher and consumer credentials. A publisher accesses only its domain's outbox.
 - Prefer restricted functions for sensitive operations where direct table grants would expose excess columns.
@@ -88,6 +88,4 @@ A boundary is not complete until denied-access tests, backup restore evidence an
 
 ## 10. Current implementation gap
 
-The synthetic healthcare backend currently uses one PostgreSQL database with multiple schemas and a common migration sequence for platform, directory, blood and related records. Its restricted roles and row-level security test permissions inside that database, but they do not provide the accepted cross-database isolation.
-
-Next implementation work must split migration histories and connections by domain, replace same-database queries with APIs/events and add tests for forbidden cross-database connections. Do not treat the current migration set as production-ready or introduce real patient data before this transition and other review gates are complete.
+The identity, organisation and blood migration sets now revoke default database connection access from PUBLIC and grant CONNECT only to their designated runtime groups and migration operator. The patient, coordinator and hospital logins are separated within the blood database, and the optional isolated integration test checks cross-database CONNECT privileges as well as table-level isolation. The legacy combined-schema migrations remain only for regression tests. Production logins, secret provisioning, network rules and independent deployment placement have not been configured.

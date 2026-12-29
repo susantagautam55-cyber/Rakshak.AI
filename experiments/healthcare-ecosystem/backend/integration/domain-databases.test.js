@@ -274,6 +274,33 @@ test("identity, organisation and blood domains operate from separate databases",
         null
       );
 
+      const databaseAccess = await admin.query(
+        `SELECT
+          has_database_privilege('rakshak_identity_runtime', $1, 'CONNECT') AS identity_own,
+          has_database_privilege('rakshak_identity_runtime', $2, 'CONNECT') AS identity_org,
+          has_database_privilege('rakshak_identity_runtime', $3, 'CONNECT') AS identity_blood,
+          has_database_privilege('rakshak_organisation_runtime', $1, 'CONNECT') AS org_identity,
+          has_database_privilege('rakshak_organisation_runtime', $2, 'CONNECT') AS org_own,
+          has_database_privilege('rakshak_organisation_runtime', $3, 'CONNECT') AS org_blood,
+          has_database_privilege('rakshak_blood_patient_runtime', $1, 'CONNECT') AS patient_identity,
+          has_database_privilege('rakshak_blood_patient_runtime', $2, 'CONNECT') AS patient_org,
+          has_database_privilege('rakshak_blood_patient_runtime', $3, 'CONNECT') AS patient_own,
+          has_database_privilege('rakshak_blood_coordinator_runtime', $1, 'CONNECT') AS coordinator_identity,
+          has_database_privilege('rakshak_blood_coordinator_runtime', $2, 'CONNECT') AS coordinator_org,
+          has_database_privilege('rakshak_blood_coordinator_runtime', $3, 'CONNECT') AS coordinator_own,
+          has_database_privilege('rakshak_blood_hospital_runtime', $1, 'CONNECT') AS hospital_identity,
+          has_database_privilege('rakshak_blood_hospital_runtime', $2, 'CONNECT') AS hospital_org,
+          has_database_privilege('rakshak_blood_hospital_runtime', $3, 'CONNECT') AS hospital_own`,
+        names
+      );
+      assert.deepEqual(databaseAccess.rows[0], {
+        identity_own: true, identity_org: false, identity_blood: false,
+        org_identity: false, org_own: true, org_blood: false,
+        patient_identity: false, patient_org: false, patient_own: true,
+        coordinator_identity: false, coordinator_org: false, coordinator_own: true,
+        hospital_identity: false, hospital_org: false, hospital_own: true
+      });
+
       await assert.rejects(
         patientRuntime.query("SELECT * FROM blood.request"),
         error => error.code === "42501"

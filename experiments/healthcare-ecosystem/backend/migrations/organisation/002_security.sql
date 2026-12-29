@@ -71,3 +71,15 @@ $roles$;
 GRANT rakshak_organisation_membership_reader,
       rakshak_organisation_directory_reader
   TO rakshak_organisation_runtime;
+
+
+DO $database_access$
+DECLARE
+  database_name text := current_database();
+  migration_operator text := session_user;
+BEGIN
+  EXECUTE format('REVOKE CONNECT, TEMPORARY ON DATABASE %I FROM PUBLIC', database_name);
+  EXECUTE format('GRANT CONNECT ON DATABASE %I TO %I', database_name, migration_operator);
+  EXECUTE format('GRANT CONNECT ON DATABASE %I TO rakshak_organisation_runtime', database_name);
+END
+$database_access$;

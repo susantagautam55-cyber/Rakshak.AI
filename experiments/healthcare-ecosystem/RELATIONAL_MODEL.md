@@ -59,7 +59,11 @@ The first migration must not include identity-document storage, document verific
 
 ## Synthetic acceptance checks
 
-- Creating a person and linking an external identity succeeds; a duplicate issuer and subject pair is rejected.\n- Two members of one family have different person UUIDs; no identifier is derived from a parent's document or person ID.\n- A relationship record alone does not authorize a guardian to read or change a dependent's record.\n- Expired or revoked guardian authorization is denied on the next protected request.\n- A document fingerprint creates only a duplicate candidate and never triggers an automatic person merge.
+- Creating a person and linking an external identity succeeds; a duplicate issuer and subject pair is rejected.
+- Two members of one family have different person UUIDs; no identifier is derived from a parent's document or person ID.
+- A relationship record alone does not authorize a guardian to read or change a dependent's record.
+- Expired or revoked guardian authorization is denied on the next protected request.
+- A document fingerprint creates only a duplicate candidate and never triggers an automatic person merge.
 - A person can have memberships in two fictional organisations.
 - A request references an existing patient, facility and receiving organisation.
 - Repeating an identical submission does not create a second request.
@@ -79,4 +83,5 @@ Confirm the first workflow with participating organisations, including which fie
 
 - [Domain model](DOMAIN_MODEL.md)
 - [Database mapping](DATABASE_MAPPING.md)
-- [Architecture decisions](../../ARCHITECTURE_DECISIONS.md)\n- [Person identity and guardian model](PERSON_IDENTITY_AND_GUARDIAN_MODEL.md)
+- [Architecture decisions](../../ARCHITECTURE_DECISIONS.md)
+- [Person identity and guardian model](PERSON_IDENTITY_AND_GUARDIAN_MODEL.md)

@@ -90,6 +90,18 @@ changes also need CSRF and origin protections. The patient, coordinator and
 hospital route factories remain unmounted until these pieces are supplied and
 reviewed.
 
+The backend also contains a composition adapter,
+`createAuthenticatedBloodRoutes`, which resolves the incoming server
+request's identity and creates the patient or selected staff context before
+calling the route factory. It forwards only the approved patient submission
+or coordinator transition fields. Person IDs, membership IDs and audit actor
+fields supplied in request bodies are not forwarded as authority. The
+coordinator and hospital selection values are treated only as selectors and
+must pass the membership checks again.
+
+This adapter is not mounted and does not start an HTTP server. The actual
+session verifier and HTTP security controls remain required.
+
 ## Patient blood-request operation layer
 
 The backend now contains a patient service and a separate route factory for the first patient operations:

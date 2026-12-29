@@ -10,8 +10,8 @@ The first implementation covers person references, organisations, facilities, me
 
 | Table | Key fields | Relationships and constraints |
 | --- | --- | --- |
-| platform.person | id, created_at | Permanent opaque UUID for one individual; independent of documents, login accounts and family relationships. |
-| platform.identity_link | id, person_id, issuer, subject | References person; unique issuer and subject pair. |
+| platform.person | id, access_status, created_at | Permanent opaque UUID for one individual; active or suspended local access state is independent of documents, login accounts and family relationships. |
+| platform.identity_link | id, person_id, issuer, subject, status | References person; unique issuer and subject pair; each external login link is active or revoked independently. |
 | platform.person_document (future) | id, person_id, document_type, issuing_country, encrypted_number, keyed_fingerprint, verification_status | Optional government identity evidence. Sensitive storage and verification policy must be approved before migration. |
 | platform.person_relationship (future) | id, subject_person_id, related_person_id, relationship_type, status, starts_at, ends_at | Records a relationship between two distinct person records; relationship alone grants no access. |
 | platform.guardian_authorization (future) | id, dependent_person_id, guardian_person_id, scopes, status, starts_at, ends_at, review_basis | Separate, scoped and revocable authority for approved dependent actions. Must be rechecked on every protected request. |
@@ -26,6 +26,20 @@ The first implementation covers person references, organisations, facilities, me
 | outbox.event | id, aggregate_id, event_type, schema_version, payload, created_at, published_at | Event identifier is unique; publish after the domain transaction commits. |
 
 Identifiers should be generated consistently across the application. Choose the exact PostgreSQL types during migration design. Store timestamps with time zone and display them in the user's local time. The table names and columns above are provisional, not executable SQL.
+
+## Person and sign-in access states
+
+Migration 005 adds `platform.person.access_status` (`active` or
+`suspended`) and `platform.identity_link.status` (`active` or `revoked`).
+The resolver requires both states to be active before returning a person
+context. Suspending a person blocks every linked sign-in identity; revoking
+one identity link blocks only that provider account. These states do not
+delete person records or history and are separate from document verification.
+
+The identity-resolver role can read the two status fields but cannot update
+them. An account-administration process, audit event and operator permissions
+must be designed before any live status changes can be made through the
+application. Do not add an admin route as part of the initial blood workflow.
 
 ## Relationships
 

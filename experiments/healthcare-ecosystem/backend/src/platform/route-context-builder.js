@@ -5,6 +5,10 @@ function requireIdentity(identityContext) {
       !Array.isArray(identityContext.memberships)) {
     throw new Error("VERIFIED_IDENTITY_REQUIRED");
   }
+  const expiresAt = Date.parse(identityContext.principal.expiresAt);
+  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+    throw new Error("SESSION_NOT_AUTHENTICATED");
+  }
   return identityContext.principal;
 }
 

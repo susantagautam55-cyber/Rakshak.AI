@@ -103,14 +103,43 @@ first synthetic workflow.
 - Use row-level security only as additional defence after application
   permissions and connection-pool behavior have been tested.
 
+## Verified identity and workspace context
+
+The backend contains a server-side identity-context resolver. A future
+session-verification adapter must validate the incoming session and return a
+verified issuer, subject, session ID and expiry. The resolver maps the
+issuer-and-subject pair to one local `platform.identity_link` record, then
+loads only that person's active and in-date memberships using transaction-
+local person context. A mutable email address is not an identity key.
+
+A frozen principal is registered as verified inside the application process.
+The route-context builder rejects fabricated principal objects. Patient
+context is built from the verified local person ID. Coordinator and hospital
+contexts require a membership present in the resolved list and then recheck
+that membership against PostgreSQL before creating the route context. This
+allows one person to have several workspaces without treating a client-selected
+role as authorization.
+
+The new `rakshak_identity_resolver` role is a non-login permission group. It
+can resolve issuer/subject links and inherit the limited membership-reader
+permissions. It has no blood-request access. A future identity resolver
+process must use a separate login credential granted only this role.
+
+No session verifier, identity provider, account-linking flow, login cookie or
+session revocation store is configured. The resolver defines the boundary
+around a future verifier; it does not authenticate users by itself. Route
+factories remain unmounted until a real server-side session adapter and
+HTTP/session protections, including CSRF protection for cookie-authenticated
+writes, have been implemented and reviewed.
+
 ## Runtime database permissions
 
 The healthcare backend now has a proposed least-privilege role bootstrap in
 `backend/security/001_runtime_roles.sql`. It creates non-login permission
-roles for patient blood operations, coordinator operations, hospital
-read-only access, public content reading and outbox publication. A shared
-membership-reader role is inherited only by the patient, coordinator and
-hospital roles.
+roles for identity resolution, patient blood operations, coordinator
+operations, hospital read-only access, public content reading and outbox
+publication. The membership-reader role is inherited by the identity resolver,
+patient, coordinator and hospital roles.
 
 The bootstrap file is separate from numbered schema migrations because role
 creation requires elevated database privileges and PostgreSQL roles exist at

@@ -26,11 +26,11 @@ async function applyContext(client, settings) {
 }
 
 function isTransactionStart(statement) {
-  return typeof statement === "string" && /^BEGIN\\s*;?$/i.test(statement.trim());
+  return typeof statement === "string" && /^BEGIN\s*;?$/i.test(statement.trim());
 }
 
 function isTransactionEnd(statement) {
-  return typeof statement === "string" && /^(COMMIT|ROLLBACK)\\s*;?$/i.test(statement.trim());
+  return typeof statement === "string" && /^(COMMIT|ROLLBACK)\s*;?$/i.test(statement.trim());
 }
 
 export function createRequestContextPool(pool, context) {
@@ -52,7 +52,6 @@ export function createRequestContextPool(pool, context) {
         try {
           await client.query("ROLLBACK");
         } catch {
-          error.rollbackFailed = true;
         }
         throw error;
       } finally {

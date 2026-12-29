@@ -119,7 +119,9 @@ test("coordinator service records a workflow transition for its organisation", a
   );
 
   assert.deepEqual(result, updated);
-  assert.match(pool.calls[1].statement, /receiving_organisation_id = \$2 FOR UPDATE/);
-  assert.equal(pool.calls[5].statement, "COMMIT");
-  assert.equal(pool.calls[6].statement, "RELEASE");
+  const lockedRequest = pool.calls.find(call => call.statement.includes("FROM blood.request"));
+  assert.match(lockedRequest.statement, /receiving_organisation_id = \$2/);
+  assert.match(lockedRequest.statement, /FOR UPDATE/);
+  assert.equal(pool.calls.at(-2).statement, "COMMIT");
+  assert.equal(pool.calls.at(-1).statement, "RELEASE");
 });

@@ -18,6 +18,9 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rakshak_outbox_publisher') THEN
     CREATE ROLE rakshak_outbox_publisher NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rakshak_outbox_owner') THEN
+    CREATE ROLE rakshak_outbox_owner NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION BYPASSRLS;
+  END IF;
 END
 $roles$;
 
@@ -27,6 +30,7 @@ ALTER ROLE rakshak_coordinator_blood NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCR
 ALTER ROLE rakshak_hospital_blood_reader NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE rakshak_public_content_reader NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE rakshak_outbox_publisher NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE rakshak_outbox_owner NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION BYPASSRLS;
 
 REVOKE ALL ON SCHEMA platform, directory, blood, outbox, integration, content FROM PUBLIC;
 REVOKE ALL ON ALL TABLES IN SCHEMA platform, directory, blood, outbox, integration, content FROM PUBLIC;
@@ -120,6 +124,12 @@ GRANT SELECT (
   id, aggregate_id, aggregate_version, event_type, schema_version,
   payload, created_at, published_at
 ) ON outbox.event TO rakshak_outbox_publisher;
+GRANT USAGE, CREATE ON SCHEMA outbox TO rakshak_outbox_owner;
+GRANT SELECT (id, published_at), UPDATE (published_at)
+  ON outbox.event TO rakshak_outbox_owner;
+GRANT rakshak_outbox_owner TO CURRENT_USER;
+SET ROLE rakshak_outbox_owner;
+
 CREATE OR REPLACE FUNCTION outbox.mark_published(p_event_id uuid)
 RETURNS boolean
 LANGUAGE plpgsql
@@ -137,6 +147,9 @@ $function$;
 
 REVOKE ALL ON FUNCTION outbox.mark_published(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION outbox.mark_published(uuid) TO rakshak_outbox_publisher;
+
+RESET ROLE;
+REVOKE rakshak_outbox_owner FROM CURRENT_USER;
 
 ALTER TABLE platform.membership ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS rakshak_membership_own_person ON platform.membership;

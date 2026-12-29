@@ -124,6 +124,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         "has_column_privilege('rakshak_session_manager', 'platform.app_session', 'token_hash', 'SELECT') AS session_manager_can_read_sessions, " +
         "has_column_privilege('rakshak_session_manager', 'platform.app_session', 'csrf_token_hash', 'SELECT') AS session_manager_can_read_csrf_hash, " +
         "has_column_privilege('rakshak_session_manager', 'platform.app_session', 'id', 'INSERT') AS session_manager_can_create_sessions, " +
+        "has_column_privilege('rakshak_session_manager', 'platform.app_session', 'csrf_token_hash', 'INSERT') AS session_manager_can_create_csrf_hash, " +
         "has_column_privilege('rakshak_session_manager', 'platform.app_session', 'last_seen_at', 'UPDATE') AS session_manager_can_update_sessions, " +
         "has_table_privilege('rakshak_session_manager', 'platform.app_session', 'DELETE') AS session_manager_cannot_delete_sessions, " +
         "has_column_privilege('rakshak_session_manager', 'platform.session_event', 'event_type', 'INSERT') AS session_manager_can_append_events, " +
@@ -162,6 +163,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       assert.equal(access.session_manager_can_read_sessions, true);
       assert.equal(access.session_manager_can_read_csrf_hash, true);
       assert.equal(access.session_manager_can_create_sessions, true);
+      assert.equal(access.session_manager_can_create_csrf_hash, true);
       assert.equal(access.session_manager_can_update_sessions, true);
       assert.equal(access.session_manager_cannot_delete_sessions, false);
       assert.equal(access.session_manager_can_append_events, true);

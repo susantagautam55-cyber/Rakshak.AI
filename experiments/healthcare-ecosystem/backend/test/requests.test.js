@@ -1,0 +1,89 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { submitRequest, recordTransition } from "../src/blood/requests.js";
+
+function scriptedPool(responses) {
+  const calls = [];
+  const client = {
+    async query(sql, values) {
+      const statement = sql.trim();
+      calls.push({ statement, values });
+      if (["BEGIN", "COMMIT", "ROLLBACK"].includes(statement)) return { rows: [] };
+      if (!responses.length) throw new Error("UNEXPECTED_QUERY");
+      const response = responses.shift();
+      if (response instanceof Error) throw response;
+      return { rows: response };
+    },
+    release() { calls.push({ statement: "RELEASE" }); }
+  };
+  return { calls, async connect() { return client; } };
+}
+
+const input = {
+  submissionKey: "submission-001",
+  hospitalFacilityId: "facility-001",
+  receivingOrganisationId: "organisation-001"
+};
+const request = {
+  id: "request-001",
+  patient_person_id: "person-001",
+  hospital_facility_id: input.hospitalFacilityId,
+  receiving_organisation_id: input.receivingOrganisationId,
+  status: "submitted",
+  version: 1
+};
+
+test("submission writes history and event before commit", async () => {
+  const pool = scriptedPool([[request], [], []]);
+  const result = await submitRequest(pool, "person-001", input);
+  assert.equal(result.created, true);
+  assert.equal(result.request.id, request.id);
+  assert.match(pool.calls[2].statement, /INSERT INTO blood.transition/);
+  assert.match(pool.calls[3].statement, /INSERT INTO outbox.event/);
+  assert.equal(pool.calls[4].statement, "COMMIT");
+  assert.equal(pool.calls[5].statement, "RELEASE");
+});
+
+test("repeated submission returns the existing request", async () => {
+  const pool = scriptedPool([[], [request]]);
+  const result = await submitRequest(pool, "person-001", input);
+  assert.equal(result.created, false);
+  assert.equal(result.request.id, request.id);
+  assert.equal(pool.calls.some(call => /INSERT INTO outbox.event/.test(call.statement)), false);
+});
+
+test("reusing a submission key with different details fails", async () => {
+  const pool = scriptedPool([[], [request]]);
+  await assert.rejects(submitRequest(pool, "person-001", {
+    ...input, hospitalFacilityId: "another-facility"
+  }), /SUBMISSION_CONFLICT/);
+  assert.equal(pool.calls.at(-2).statement, "ROLLBACK");
+});
+
+test("event failure rolls back the submission", async () => {
+  const pool = scriptedPool([[request], [], new Error("EVENT_FAILED")]);
+  await assert.rejects(submitRequest(pool, "person-001", input), /EVENT_FAILED/);
+  assert.equal(pool.calls.at(-2).statement, "ROLLBACK");
+});
+
+test("stale transition does not write history", async () => {
+  const pool = scriptedPool([[request]]);
+  await assert.rejects(recordTransition(pool, request.id, { personId: "staff-001" }, {
+    nextStatus: "acknowledged", expectedVersion: 2
+  }), /VERSION_CONFLICT/);
+  assert.equal(pool.calls.length, 4);
+  assert.equal(pool.calls[2].statement, "ROLLBACK");
+});
+
+test("transition records the new version and event", async () => {
+  const updated = { ...request, status: "acknowledged", version: 2 };
+  const pool = scriptedPool([[request], [updated], [], []]);
+  const result = await recordTransition(pool, request.id, {
+    personId: "staff-001", membershipId: "membership-001"
+  }, { nextStatus: "acknowledged", expectedVersion: 1 });
+  assert.deepEqual(result, updated);
+  assert.match(pool.calls[1].statement, /FOR UPDATE/);
+  assert.match(pool.calls[3].statement, /INSERT INTO blood.transition/);
+  assert.match(pool.calls[4].statement, /INSERT INTO outbox.event/);
+  assert.equal(pool.calls[5].statement, "COMMIT");
+});

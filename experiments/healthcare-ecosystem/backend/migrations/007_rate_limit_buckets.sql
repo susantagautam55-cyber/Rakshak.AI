@@ -1,11 +1,15 @@
 CREATE TABLE platform.rate_limit_bucket (
-  key_hash bytea NOT NULL,
-  window_started_at timestamptz NOT NULL,
-  attempt_count integer NOT NULL CHECK (attempt_count > 0),
+  key_hash bytea PRIMARY KEY,
+  capacity integer NOT NULL CHECK (capacity > 0),
+  refill_window_ms integer NOT NULL CHECK (
+    refill_window_ms >= 1 AND refill_window_ms <= 86400000
+  ),
+  tokens_remaining numeric(18, 9) NOT NULL,
+  last_refill_at timestamptz NOT NULL,
   expires_at timestamptz NOT NULL,
-  PRIMARY KEY (key_hash, window_started_at),
   CHECK (octet_length(key_hash) = 32),
-  CHECK (expires_at > window_started_at)
+  CHECK (tokens_remaining >= 0 AND tokens_remaining <= capacity),
+  CHECK (expires_at > last_refill_at)
 );
 
 CREATE INDEX rate_limit_bucket_expiry

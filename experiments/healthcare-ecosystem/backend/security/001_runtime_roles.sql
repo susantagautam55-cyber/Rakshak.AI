@@ -1,5 +1,8 @@
 DO $roles$
 BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rakshak_identity_resolver') THEN
+    CREATE ROLE rakshak_identity_resolver NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rakshak_membership_reader') THEN
     CREATE ROLE rakshak_membership_reader NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
   END IF;
@@ -24,6 +27,7 @@ BEGIN
 END
 $roles$;
 
+ALTER ROLE rakshak_identity_resolver NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE rakshak_membership_reader NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE rakshak_patient_blood NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE rakshak_coordinator_blood NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
@@ -36,12 +40,14 @@ REVOKE ALL ON SCHEMA platform, directory, blood, outbox, integration, content FR
 REVOKE ALL ON ALL TABLES IN SCHEMA platform, directory, blood, outbox, integration, content FROM PUBLIC;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA platform, directory, blood, outbox, integration, content FROM PUBLIC;
 
-GRANT USAGE ON SCHEMA platform, directory TO rakshak_membership_reader;
+GRANT USAGE ON SCHEMA platform, directory TO rakshak_membership_reader, rakshak_identity_resolver;
+GRANT SELECT (person_id, issuer, subject) ON platform.identity_link TO rakshak_identity_resolver;
+GRANT rakshak_membership_reader TO rakshak_identity_resolver;
 GRANT SELECT (id, person_id, organisation_id, role, status, starts_at, ends_at)
   ON platform.membership TO rakshak_membership_reader;
-GRANT SELECT (id, status)
+GRANT SELECT (id, status, name, type)
   ON platform.organisation TO rakshak_membership_reader;
-GRANT SELECT (id, organisation_id, status)
+GRANT SELECT (id, organisation_id, status, name)
   ON directory.facility TO rakshak_membership_reader;
 
 GRANT rakshak_membership_reader TO

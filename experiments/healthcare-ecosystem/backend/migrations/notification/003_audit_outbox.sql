@@ -97,3 +97,100 @@ CREATE POLICY notification_recipient_audit_insert
       )
     )
   );
+
+
+DO $roles$
+BEGIN
+  CREATE ROLE rakshak_notification_audit_check_owner
+    NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END
+$roles$;
+
+ALTER ROLE rakshak_notification_audit_check_owner
+  NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+
+GRANT USAGE ON SCHEMA notification, audit_outbox
+  TO rakshak_notification_audit_check_owner;
+GRANT SELECT (id, status, attempted_at, channel, purpose)
+  ON notification.attempt TO rakshak_notification_audit_check_owner;
+GRANT CREATE ON SCHEMA audit_outbox
+  TO rakshak_notification_audit_check_owner;
+
+CREATE POLICY notification_audit_check_attempt_read
+  ON notification.attempt FOR SELECT TO rakshak_notification_audit_check_owner
+  USING (true);
+
+GRANT rakshak_notification_audit_check_owner TO CURRENT_USER;
+SET ROLE rakshak_notification_audit_check_owner;
+
+CREATE OR REPLACE FUNCTION audit_outbox.is_valid_notification_worker_event(
+  p_source_event_id uuid,
+  p_resource_id uuid,
+  p_event_type text,
+  p_operation text,
+  p_outcome text,
+  p_reason_code text
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM notification.attempt AS attempt
+    WHERE attempt.id = p_resource_id
+      AND p_source_event_id = attempt.id
+      AND attempt.channel = 'in_app'
+      AND (
+        (
+          p_event_type = 'notification.plan.created'
+          AND p_operation = 'plan'
+          AND p_outcome = 'success'
+          AND p_reason_code = 'planned'
+          AND attempt.status = 'planned'
+          AND attempt.attempted_at IS NULL
+        )
+        OR
+        (
+          p_event_type = 'notification.delivery.outcome'
+          AND p_operation = 'delivery_outcome'
+          AND attempt.status IN ('sent', 'failed')
+          AND attempt.attempted_at IS NOT NULL
+          AND p_reason_code = attempt.status
+          AND p_outcome = CASE
+            WHEN attempt.status = 'sent' THEN 'success'
+            ELSE 'failure'
+          END
+        )
+      )
+  )
+$function$;
+
+REVOKE ALL ON FUNCTION audit_outbox.is_valid_notification_worker_event(
+  uuid, uuid, text, text, text, text
+) FROM PUBLIC;
+RESET ROLE;
+REVOKE CREATE ON SCHEMA audit_outbox
+  FROM rakshak_notification_audit_check_owner;
+REVOKE rakshak_notification_audit_check_owner FROM CURRENT_USER;
+GRANT EXECUTE ON FUNCTION audit_outbox.is_valid_notification_worker_event(
+  uuid, uuid, text, text, text, text
+) TO rakshak_notification_worker;
+
+DROP POLICY notification_worker_audit_insert ON audit_outbox.event;
+CREATE POLICY notification_worker_audit_insert
+  ON audit_outbox.event FOR INSERT TO rakshak_notification_worker
+  WITH CHECK (
+    actor_type = 'service'
+    AND actor_person_id IS NULL
+    AND resource_type = 'notification_attempt'
+    AND resource_id IS NOT NULL
+    AND operation IN ('plan', 'delivery_outcome')
+    AND audit_outbox.is_valid_notification_worker_event(
+      source_event_id, resource_id, event_type,
+      operation, outcome, reason_code
+    )
+  );

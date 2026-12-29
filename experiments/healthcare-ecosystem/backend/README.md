@@ -26,7 +26,7 @@ These modules establish server-side boundaries; they do not create or verify a r
 - The patient, coordinator and hospital route factories and authenticated route adapter remain unmounted.
 - The public HTTP server serves public content and fictional previews only. It does not expose protected patient or staff operations.
 - No real patient or staff data, hospital or Red Cross integration, notification delivery, SMS, phone calls or emergency dispatch is enabled.
-- The healthcare outbox is not connected to Kafka. Notification planning and outcome recording do not send messages.
+- A broker-neutral worker composition accepts a Kafka-compatible client for outbox publication and notification consumption. No broker client is configured or started by the application yet. Notification planning does not send messages.
 - The browser interface is not connected to these protected backend operations.
 
 Do not mount the protected route factories or use real patient information until the identity, session, browser-security, partner and operational requirements have been implemented, tested and reviewed.
@@ -84,3 +84,11 @@ The remaining gates include:
 7. Connect outbox publication, idempotent consumers and simulated notification delivery separately. Keep real delivery disabled until recipient consent, partner ownership and escalation procedures are approved.
 
 See the [healthcare implementation plan](../IMPLEMENTATION_PLAN.md), [acceptance plan](../ACCEPTANCE_PLAN.md), [relational model](../RELATIONAL_MODEL.md) and [system architecture](../../../ARCHITECTURE.md) for the wider platform sequence.
+
+## Blood event worker
+
+The worker in `src/events/blood-worker.js` accepts a Kafka-compatible client, a database pool, a topic, a consumer group ID and a recipient resolver. It connects the producer and consumer and exposes `publishBatch` and `stop`. The caller controls the publication schedule and shutdown.
+
+The consumer commits the next offset after processing. Failed messages are not committed. A new group reads retained messages from the beginning. Duplicate notification plans are handled by the existing database uniqueness constraint.
+
+The current tests use fake clients. A real broker integration test, retry and failed-message handling, operational monitoring and deployment configuration remain outstanding. Do not use this worker with real patient information.

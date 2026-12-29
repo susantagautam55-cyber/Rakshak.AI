@@ -18,6 +18,22 @@ Supported profiles are `patient`, `doctor`, `hospital`, `ambulance`, `blood_coor
 
 This endpoint is a UI preview, not part of the proposed signed-in API. It does not authenticate users, retrieve real memberships, identify an organisation or grant access. It is available through the local public server only.
 
+## Patient blood-request operation layer
+
+The backend now contains a patient service and a separate route factory for the first patient operations:
+
+| Method and path | Purpose |
+| --- | --- |
+| GET /api/v1/directory/facilities | Return active participating facilities. |
+| GET /api/v1/directory/blood-services | Return active blood-service organisations. |
+| POST /api/v1/blood/requests | Submit a minimal blood coordination request for the current person. |
+| GET /api/v1/blood/requests | Return the current person's paginated request history. |
+| GET /api/v1/blood/requests/{id} | Return one request and its transition history when it belongs to the current person. |
+
+These operations are implemented as `createPatientBloodService` and `createPatientBloodRouter`. The router receives a person context from its caller; it does not perform sign-in itself. It is deliberately not mounted on the local public server. It must only be connected after the application has a verified identity context. The public preview server still exposes news, notices and fictional workspace previews only.
+
+A new request is accepted only when the selected facility and receiving organisation are active and the receiving organisation is a blood service. The request stores the current person ID supplied to the service, a submission key, facility and receiving organisation. It does not accept patient IDs, names, phone numbers, blood group, units, diagnoses or uploaded slips from the request body.
+
 ## Endpoints
 
 | Method and path | Purpose |

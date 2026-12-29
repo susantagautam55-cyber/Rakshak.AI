@@ -57,7 +57,7 @@ approve or trigger an emergency dispatch action.
 
 | Schema | Candidate records | Ownership and boundary |
 | --- | --- | --- |
-| `platform` | Person references, external identity links, organisations, memberships, service identities and verification status | Links the OIDC issuer and subject to an application person. Do not store identity-provider passwords or treat email as a stable identity key. Membership and professional verification are separate from login. |
+| `platform` | Person references, external identity links, organisations, memberships, service identities, optional identity-document evidence, person relationships and scoped guardian authorizations | Every person has an opaque UUID. Identity documents are optional and separately protected. A family relationship does not grant record access. Document and guardian tables are future work, not part of the first migration. |
 | `directory` | Facilities, provider profiles, service listings and public contact references | Only reviewed provider information. A listing is not proof of current availability, professional status or stock. |
 | `care` | Patient-controlled request references and consent records needed for an approved workflow | Minimum metadata only. Not a general electronic medical record or unrestricted clinical history. |
 | `appointments` | Appointment requests, slot definitions, reservations and lifecycle events | One API owns slot capacity and reservation transactions. Capacity must be concurrency-safe. |
@@ -89,19 +89,22 @@ first synthetic workflow.
 
 ## Identity and relationship rules
 
-- Store the identity-provider issuer and subject as the external identity key.
-  Do not use a mutable email address as the primary account identifier.
-- Model a person, organisation, membership, professional verification and
-  service identity as different concepts.
-- A doctor may also use patient features through the same person account.
-- A patient relationship and its consent scope do not grant a clinician
-  unrestricted access to other requests or records.
-- Verify organisation membership before granting access to that organisation's
-  queues. A self-selected role in the browser is never proof.
-- Give each runtime module and worker only the database permissions needed for
-  its documented task. Migration credentials must not be used at runtime.
-- Use row-level security only as additional defence after application
-  permissions and connection-pool behavior have been tested.
+- Give every individual a permanent, opaque `platform.person.id` UUID. Never derive it from a citizenship number, passport number, email, phone number, date of birth or another person's identifier.
+- Store the identity-provider issuer and subject as the external login identity key. Do not use a mutable email address as the primary account identifier.
+- Model person accounts, login identities, government identity documents, organisation memberships, professional verification, patient consent and guardian authorization as separate concepts.
+- Government identity documents are optional evidence, not login credentials or application primary keys. Do not add document numbers to `platform.person`.
+- If a future workflow requires retaining a document number, require approved purpose and retention rules, authenticated encryption with keys outside the database, a keyed fingerprint for duplicate-candidate detection where justified, and dedicated permissions. Do not store plain hashes or expose full numbers in routine API responses, logs, audit descriptions, events or notifications.
+- A matching document fingerprint is only a duplicate candidate. Never automatically merge people or transfer records from a matching number.
+- Give each child an independent person UUID. Record parent or guardian relationships between person records; never create a child ID by appending a letter or suffix to a parent's ID.
+- A relationship alone does not grant access. A separate guardian authorization must define the exact dependent, guardian, permitted scopes, review basis, effective period and revocation state. Recheck it on every protected request.
+- A person may have multiple guardians, and one guardian may have multiple dependants. A guardian does not receive unrestricted access by default.
+- When a dependent becomes eligible to manage an account, link their own verified login identity to the existing person record. Do not create a replacement person record. Age, consent and safeguarding thresholds require jurisdiction- and service-specific review; do not hard-code 18 as a universal legal threshold.
+- A doctor may also use patient features through the same person account. A patient relationship and its consent scope do not grant a clinician unrestricted access to other requests or records.
+- Verify organisation membership before granting access to an organisation's queues. A self-selected role in the browser is never proof.
+- Give each runtime module and worker only the database permissions needed for its documented task. Migration credentials must not be used at runtime.
+- Use row-level security only as additional defence after application permissions and connection-pool behavior have been tested.
+
+The detailed person, document and guardian proposal is in [Person identity and guardian model](PERSON_IDENTITY_AND_GUARDIAN_MODEL.md). It must be reviewed before any document or guardian tables are added.
 
 ## Verified identity and workspace context
 

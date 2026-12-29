@@ -3,7 +3,8 @@ function errorResponse(error) {
     return { status: 400, body: { error: "INVALID_REQUEST_ID" } };
   }
   const errors = {
-    INVALID_FACILITY: [401, "FACILITY_CONTEXT_REQUIRED"],
+    INVALID_MEMBERSHIP_CONTEXT: [401, "AUTHENTICATION_REQUIRED"],
+    MEMBERSHIP_NOT_AUTHORIZED: [403, "MEMBERSHIP_NOT_AUTHORIZED"],
     INVALID_REQUEST: [400, "INVALID_REQUEST"],
     INVALID_LIMIT: [400, "INVALID_LIMIT"],
     INVALID_CURSOR: [400, "INVALID_CURSOR"],
@@ -13,8 +14,8 @@ function errorResponse(error) {
   return { status, body: { error: code } };
 }
 
-function hasFacilityContext(context) {
-  return typeof context.facilityId === "string" && context.facilityId.trim().length > 0;
+function hasText(value) {
+  return typeof value === "string" && value.trim().length > 0;
 }
 
 function parsePagination(searchParams) {
@@ -29,8 +30,24 @@ function parsePagination(searchParams) {
   };
 }
 
-export function createHospitalBloodRouter(service) {
+export function createHospitalBloodRouter(service, authoriser) {
   if (!service) throw new Error("HOSPITAL_BLOOD_SERVICE_REQUIRED");
+  if (!authoriser || typeof authoriser.requireFacilityMembership !== "function") {
+    throw new Error("MEMBERSHIP_AUTHORISER_REQUIRED");
+  }
+
+  async function requireHospitalStaff(context) {
+    if (!context.principal || !hasText(context.principal.personId) ||
+        !hasText(context.membershipId) || !hasText(context.facilityId)) {
+      throw new Error("INVALID_MEMBERSHIP_CONTEXT");
+    }
+    return authoriser.requireFacilityMembership({
+      personId: context.principal.personId,
+      membershipId: context.membershipId,
+      facilityId: context.facilityId,
+      allowedRoles: ["hospital_staff"]
+    });
+  }
 
   return async function route(method, url, context = {}) {
     try {
@@ -45,21 +62,17 @@ export function createHospitalBloodRouter(service) {
 
       if (path === base) {
         if (method !== "GET") return { status: 405, body: { error: "METHOD_NOT_ALLOWED" } };
-        if (!hasFacilityContext(context)) {
-          return { status: 401, body: { error: "FACILITY_CONTEXT_REQUIRED" } };
-        }
+        const membership = await requireHospitalStaff(context);
         const pagination = parsePagination(parsed.searchParams);
-        const result = await service.list(context.facilityId, pagination.limit, pagination.before);
+        const result = await service.list(membership.facilityId, pagination.limit, pagination.before);
         return { status: 200, body: result };
       }
 
       const detail = /^\/api\/v1\/facilities\/current\/blood\/requests\/([^/]+)$/.exec(path);
       if (detail) {
         if (method !== "GET") return { status: 405, body: { error: "METHOD_NOT_ALLOWED" } };
-        if (!hasFacilityContext(context)) {
-          return { status: 401, body: { error: "FACILITY_CONTEXT_REQUIRED" } };
-        }
-        const result = await service.detail(context.facilityId, decodeURIComponent(detail[1]));
+        const membership = await requireHospitalStaff(context);
+        const result = await service.detail(membership.facilityId, decodeURIComponent(detail[1]));
         return result
           ? { status: 200, body: result }
           : { status: 404, body: { error: "REQUEST_NOT_FOUND" } };

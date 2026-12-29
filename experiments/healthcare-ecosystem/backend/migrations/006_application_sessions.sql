@@ -1,0 +1,62 @@
+ALTER TABLE platform.identity_link
+  ADD CONSTRAINT identity_link_id_person_unique UNIQUE (id, person_id);
+
+CREATE TABLE platform.app_session (
+  id uuid PRIMARY KEY,
+  identity_link_id uuid NOT NULL,
+  person_id uuid NOT NULL,
+  token_hash bytea NOT NULL UNIQUE,
+  created_at timestamptz NOT NULL,
+  last_seen_at timestamptz NOT NULL,
+  idle_expires_at timestamptz NOT NULL,
+  absolute_expires_at timestamptz NOT NULL,
+  revoked_at timestamptz,
+  revocation_reason text CHECK (revocation_reason IN (
+    'rotated', 'logout', 'account_recovery', 'security_action'
+  )),
+  replaced_by_session_id uuid REFERENCES platform.app_session(id),
+  FOREIGN KEY (identity_link_id, person_id)
+    REFERENCES platform.identity_link(id, person_id),
+  CHECK (octet_length(token_hash) = 32),
+  CHECK (last_seen_at >= created_at),
+  CHECK (idle_expires_at > created_at),
+  CHECK (absolute_expires_at >= idle_expires_at),
+  CHECK (absolute_expires_at > created_at),
+  CHECK (revoked_at IS NULL OR revoked_at >= created_at),
+  CHECK (
+    (revoked_at IS NULL AND revocation_reason IS NULL AND replaced_by_session_id IS NULL)
+    OR
+    (revoked_at IS NOT NULL AND revocation_reason IS NOT NULL)
+  ),
+  CHECK (revocation_reason IS DISTINCT FROM 'rotated' OR replaced_by_session_id IS NOT NULL),
+  CHECK (replaced_by_session_id IS NULL OR replaced_by_session_id <> id)
+);
+
+CREATE TABLE platform.session_event (
+  id uuid PRIMARY KEY,
+  session_id uuid NOT NULL REFERENCES platform.app_session(id),
+  person_id uuid NOT NULL REFERENCES platform.person(id),
+  event_type text NOT NULL CHECK (event_type IN ('created', 'rotated', 'revoked')),
+  reason text NOT NULL CHECK (reason IN (
+    'sign_in', 'rotation', 'logout', 'account_recovery', 'security_action'
+  )),
+  occurred_at timestamptz NOT NULL,
+  replaced_by_session_id uuid REFERENCES platform.app_session(id),
+  CHECK (
+    (event_type = 'created' AND reason IN ('sign_in', 'rotation') AND replaced_by_session_id IS NULL)
+    OR
+    (event_type = 'rotated' AND reason = 'rotation' AND replaced_by_session_id IS NOT NULL)
+    OR
+    (event_type = 'revoked' AND reason IN ('logout', 'account_recovery', 'security_action') AND replaced_by_session_id IS NULL)
+  )
+);
+
+CREATE INDEX app_session_person_recent
+  ON platform.app_session(person_id, created_at DESC);
+
+CREATE INDEX app_session_expiry
+  ON platform.app_session(absolute_expires_at)
+  WHERE revoked_at IS NULL;
+
+CREATE INDEX session_event_person_history
+  ON platform.session_event(person_id, occurred_at DESC);

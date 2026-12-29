@@ -1,6 +1,6 @@
 # Sign-in and session security
 
-Status: design requirements only. No identity provider, login flow, browser cookie, session store or session endpoint is implemented. Keep the patient, coordinator and hospital route factories unmounted until the real session integration is reviewed and tested.
+Status: provider and HTTP integration requirements. The provider-neutral application session store and its database migration are implemented and tested with fictional identities. No identity provider, login flow, browser cookie, session endpoint or authenticated healthcare route is connected. Keep the patient, coordinator and hospital route factories unmounted.
 
 ## Separate sign-in from workspace access
 
@@ -61,7 +61,7 @@ The session design must define:
 - How the application behaves when the identity provider or session store is unavailable.
 - How expired or revoked sessions are rejected consistently on every protected route.
 
-A future session table should contain a token hash, local person reference, creation time, last-seen time, expiry, revocation time and the minimum metadata required for session management. Keep raw tokens, passwords and provider credentials out of database rows and audit logs. The schema and retention period remain undecided; do not create the table until the provider and session ownership model are agreed.
+The current `platform.app_session` table contains a token hash, local person and identity-link references, creation and activity times, idle and absolute expiry, and revocation details. The `platform.session_event` table records creation, rotation and revocation without storing secrets. Keep raw tokens, passwords and provider credentials out of database rows and audit logs. The data-retention period and cleanup procedure remain undecided; do not add automated deletion until retention and legal requirements have been reviewed.
 
 ## CSRF and request origin
 
@@ -101,4 +101,4 @@ Audit records must use local references and correlation IDs. Never record passwo
 - Login, callback, refresh, recovery and account-linking endpoints have rate-limit tests.
 - No route becomes reachable through the public preview server before these checks pass.
 
-The identity resolver, route-context builder and authenticated-route composition adapter are implemented and tested with fictional sessions. The provider adapter, application session store, cookies, CSRF, login/logout endpoints and deployed identity roles are not implemented. This file describes the work still required; it is not evidence that sign-in is ready.
+The identity resolver, route-context builder, authenticated-route composition adapter and provider-neutral application session store are implemented and tested with fictional sessions. The provider adapter, cookies, CSRF, login/logout endpoints, session recovery and deployed login configuration are not implemented. This file describes the work still required; it is not evidence that sign-in is ready.

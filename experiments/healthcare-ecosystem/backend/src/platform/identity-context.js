@@ -96,15 +96,7 @@ export function createIdentityContextResolver({ pool, verifySession, clock = () 
       }
 
       const identity = await pool.query(
-        `SELECT identity_link.person_id
-         FROM platform.identity_link AS identity_link
-         JOIN platform.person AS person
-           ON person.id = identity_link.person_id
-         WHERE identity_link.issuer = $1
-           AND identity_link.subject = $2
-           AND identity_link.status = 'active'
-           AND person.access_status = 'active'
-         LIMIT 1`,
+        "SELECT platform.resolve_active_identity($1, $2) AS person_id",
         [claims.issuer, claims.subject]
       );
       const personId = identity.rows?.[0]?.person_id;

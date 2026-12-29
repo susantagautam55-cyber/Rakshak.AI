@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import pg from "pg";
+import { applyMigrations } from "../src/storage/migrations.js";
+import { submitRequest, recordTransition } from "../src/blood/requests.js";
+import { listPublicPosts, getPublicPost } from "../src/content/public-posts.js";
+
+const adminUrl = process.env.RAKSHAK_TEST_POSTGRES_URL;
+const id = n => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
+
+test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => {
+  const name = "rakshak_test_" + randomUUID().replaceAll("-", "");
+  const admin = new pg.Client({ connectionString: adminUrl });
+  let pool;
+  let created = false;
+  await admin.connect();
+  try {
+    await admin.query(`CREATE DATABASE "${name}"`);
+    created = true;
+    const url = new URL(adminUrl);
+    url.pathname = "/" + name;
+    pool = new pg.Pool({ connectionString: url.toString() });
+    await t.test("migrations apply once", async () => {
+      assert.equal((await applyMigrations(pool)).length, 4);
+      assert.deepEqual(await applyMigrations(pool), []);
+      for (const file of ["001_fictional.sql", "002_public_content.sql"]) {
+        await pool.query(await readFile(new URL(`../fixtures/${file}`, import.meta.url), "utf8"));
+      }
+    });
+    await t.test("public content list and detail", async () => {
+      const news = await listPublicPosts(pool, "news");
+      assert.equal(news.length, 1);
+      assert.equal((await getPublicPost(pool, "news", id(401))).id, id(401));
+      assert.equal(await getPublicPost(pool, "notice", id(401)), null);
+    });
+    await t.test("concurrent submission and transition", async () => {
+      const input = { submissionKey: "integration-001", hospitalFacilityId: id(201), receivingOrganisationId: id(102) };
+      const results = await Promise.all([
+        submitRequest(pool, id(1), input),
+        submitRequest(pool, id(1), input)
+      ]);
+      assert.equal(results.filter(x => x.created).length, 1);
+      assert.equal(results[0].request.id, results[1].request.id);
+      await assert.rejects(submitRequest(pool, id(1), { ...input, receivingOrganisationId: id(101) }), /SUBMISSION_CONFLICT/);
+      const requestId = results[0].request.id;
+      const actor = { personId: id(2), membershipId: id(301) };
+      const change = { nextStatus: "acknowledged", expectedVersion: 1 };
+      const outcomes = await Promise.allSettled([
+        recordTransition(pool, requestId, actor, change),
+        recordTransition(pool, requestId, actor, change)
+      ]);
+      assert.equal(outcomes.filter(x => x.status === "fulfilled").length, 1);
+      assert.match(outcomes.find(x => x.status === "rejected").reason.message, /VERSION_CONFLICT/);
+      const history = await pool.query("SELECT count(*)::int AS count FROM blood.transition WHERE request_id = $1", [requestId]);
+      const events = await pool.query("SELECT count(*)::int AS count FROM outbox.event WHERE aggregate_id = $1", [requestId]);
+      assert.equal(history.rows[0].count, 2);
+      assert.equal(events.rows[0].count, 2);
+    });
+  } finally {
+    if (pool) await pool.end();
+    try {
+      if (created) await admin.query(`DROP DATABASE "${name}"`);
+    } finally {
+      await admin.end();
+    }
+  }
+});

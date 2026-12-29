@@ -60,6 +60,12 @@ the real session adapter and review cookie security, CSRF, origin validation,
 session rotation, revocation, rate limits and account recovery. Keep the route
 factories unmounted until that integration is complete and tested.
 
+Before wiring the authenticated-route adapter into the HTTP server,
+complete the provider and session design in
+[Sign-in and session security](SESSION_SECURITY.md). Do not create a login
+cookie, session table or provider integration until that design has been
+reviewed and the identity provider has been selected.
+
 ### 4. API and interface
 
 Implement the agreed API contract and connect the existing healthcare interface to it. Preserve the general landing page and show role-specific features after identity and membership are established. Avoid a second copy of the interface. Show pending, empty, conflict and failure states.

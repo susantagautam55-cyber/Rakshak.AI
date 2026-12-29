@@ -200,8 +200,9 @@ non-login runtime permission groups, column-level grants and row-level policies
 for the blood workflow and public content. PostgreSQL integration tests run
 those roles against an isolated database.
 
-This is not a live account system. There is no selected identity provider,
-verified login session, trusted HTTP context builder, deployed canonical
+This is not a live account system. The identity resolver and route-context
+builder are implemented, but there is no selected identity provider, session
+verifier, verified login session, HTTP composition, deployed canonical
 database or live healthcare API. The route factories remain unmounted. Their
 `principal.personId` must come from a future verified server-side session, not
 from browser input. PostgreSQL integration tests and end-to-end authorization

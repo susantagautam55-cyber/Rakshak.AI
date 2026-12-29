@@ -106,3 +106,5 @@ Migration 004 adds a public content table with separate news and notice categori
 Fixture 002 contains fictional public content for local development. Apply it after migration 004. The reader is not yet connected to the public landing page. Content editing and the publication approval process remain undecided.
 
 The public content tests use a fake pool. Verify publication windows against PostgreSQL before connecting the reader to an API.
+
+The public detail reader retrieves one news or notice entry by kind and ID using the same publication window as the list. It returns null when no matching published entry is available. The detail reader is not an HTTP route. Tests cover the query parameters and missing entries using a fake pool.

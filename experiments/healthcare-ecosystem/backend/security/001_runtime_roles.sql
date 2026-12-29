@@ -110,8 +110,8 @@ BEGIN
   END IF;
 
   DELETE FROM platform.rate_limit_bucket AS expired
-  WHERE expired.ctid IN (
-    SELECT stale.ctid
+  WHERE expired.key_hash IN (
+    SELECT stale.key_hash
     FROM platform.rate_limit_bucket AS stale
     WHERE stale.expires_at <= v_now
     ORDER BY stale.expires_at

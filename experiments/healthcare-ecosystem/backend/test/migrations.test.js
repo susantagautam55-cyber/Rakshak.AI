@@ -23,7 +23,7 @@ test("empty migration history applies all files in order", async () => {
   assert.deepEqual(applied, [
     "001_foundation.sql", "002_notifications.sql",
     "003_notification_reads.sql", "004_public_content.sql",
-    "005_person_access_status.sql"
+    "005_person_access_status.sql", "006_application_sessions.sql"
   ]);
   assert.equal(state.calls[0].sql, "BEGIN");
   assert.equal(state.calls.at(-1).sql, "COMMIT");

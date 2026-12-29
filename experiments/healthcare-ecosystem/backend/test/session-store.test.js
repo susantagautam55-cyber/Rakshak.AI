@@ -50,6 +50,7 @@ test("session creation stores only a hash and records a lifecycle event", async 
       return { rows: [{ id: sessionId, person_id: personId }], rowCount: 1 };
     }
     if (sql.includes("INSERT INTO platform.session_event")) return { rows: [], rowCount: 1 };
+    if (sql.includes("INSERT INTO audit_outbox.event")) return { rows: [], rowCount: 1 };
     throw new Error("UNEXPECTED_QUERY");
   });
   const store = storeFor(state.pool);
@@ -80,6 +81,11 @@ test("session creation stores only a hash and records a lifecycle event", async 
   const event = state.calls.find(call => call.sql.includes("INSERT INTO platform.session_event"));
   assert.equal(event.values[3], "created");
   assert.equal(event.values[4], "sign_in");
+  const audit = state.calls.find(call => call.sql.includes("INSERT INTO audit_outbox.event"));
+  assert.equal(audit.values[1], "identity.session.created");
+  assert.equal(audit.values[3], "person");
+  assert.equal(audit.values[5], "app_session");
+  assert.equal(audit.values[7], "create");
   assert.equal(state.calls.at(-1).sql, "COMMIT");
   assert.equal(state.releases(), 1);
 });
@@ -140,7 +146,8 @@ test("a failed audit write rolls session creation back", async () => {
     if (sql.includes("INSERT INTO platform.app_session")) {
       return { rows: [{ id: "session-1", person_id: "person-1" }], rowCount: 1 };
     }
-    if (sql.includes("INSERT INTO platform.session_event")) throw new Error("AUDIT_WRITE_FAILED");
+    if (sql.includes("INSERT INTO platform.session_event")) return { rows: [], rowCount: 1 };
+    if (sql.includes("INSERT INTO audit_outbox.event")) throw new Error("AUDIT_WRITE_FAILED");
     throw new Error("UNEXPECTED_QUERY");
   });
   await assert.rejects(

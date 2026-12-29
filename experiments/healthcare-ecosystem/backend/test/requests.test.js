@@ -55,7 +55,7 @@ const request = {
 };
 
 test("submission writes blood request, history and event before commit", async () => {
-  const pool = scriptedPool([[]], [[request], [], []]);
+  const pool = scriptedPool([[]], [[request], [], [], []]);
   const organisationPool = directoryPool();
   const result = await submitRequest(pool, "person-001", input, organisationPool);
   assert.equal(result.created, true);
@@ -65,10 +65,12 @@ test("submission writes blood request, history and event before commit", async (
   const requestInsert = statements.findIndex(statement => statement?.includes("INSERT INTO blood.request"));
   const historyInsert = statements.findIndex(statement => statement?.includes("INSERT INTO blood.transition"));
   const eventInsert = statements.findIndex(statement => statement?.includes("INSERT INTO outbox.event"));
+  const auditInsert = statements.findIndex(statement => statement?.includes("INSERT INTO audit_outbox.event"));
   const commit = statements.indexOf("COMMIT");
   assert.ok(requestInsert < historyInsert);
   assert.ok(historyInsert < eventInsert);
-  assert.ok(eventInsert < commit);
+  assert.ok(eventInsert < auditInsert);
+  assert.ok(auditInsert < commit);
   assert.equal(statements.at(-1), "RELEASE");
   assert.match(organisationPool.calls[0].statement, /FROM directory\.facility/);
   assert.match(organisationPool.calls[0].statement, /receiving\.type = 'blood_service'/);
@@ -116,7 +118,7 @@ test("stale organisation transition does not write history", async () => {
 
 test("organisation transition records the new version and event", async () => {
   const updated = { ...request, status: "acknowledged", version: 2 };
-  const pool = scriptedPool([], [[request], [updated], [], []]);
+  const pool = scriptedPool([], [[request], [updated], [], [], []]);
   const result = await recordOrganisationTransition(
     pool, input.receivingOrganisationId, request.id,
     { personId: "staff-001", membershipId: "membership-001" },
@@ -128,7 +130,8 @@ test("organisation transition records the new version and event", async () => {
   assert.match(statements[1], /FOR UPDATE/);
   assert.match(statements[3], /INSERT INTO blood.transition/);
   assert.match(statements[4], /INSERT INTO outbox.event/);
-  assert.equal(statements[5], "COMMIT");
+  assert.match(statements[5], /INSERT INTO audit_outbox.event/);
+  assert.equal(statements[6], "COMMIT");
 });
 
 test("new submissions require an active facility and active blood service", async () => {
@@ -154,7 +157,7 @@ test("retries return the original request even if directory availability changed
 test("organisation transition locks and updates only a request in that receiving organisation", async () => {
   const current = { ...request, status: "acknowledged", version: 2 };
   const updated = { ...current, status: "coordinating", version: 3 };
-  const pool = scriptedPool([], [[current], [updated], [], []]);
+  const pool = scriptedPool([], [[current], [updated], [], [], []]);
   const result = await recordOrganisationTransition(
     pool,
     "organisation-001",
@@ -170,7 +173,8 @@ test("organisation transition locks and updates only a request in that receiving
   assert.deepEqual(pool.calls[2].values, [request.id, "coordinating", 3, "organisation-001"]);
   assert.match(pool.calls[3].statement, /INSERT INTO blood.transition/);
   assert.match(pool.calls[4].statement, /INSERT INTO outbox.event/);
-  assert.equal(pool.calls[5].statement, "COMMIT");
+  assert.match(pool.calls[5].statement, /INSERT INTO audit_outbox.event/);
+  assert.equal(pool.calls[6].statement, "COMMIT");
 });
 
 test("organisation transition does not update a request outside the supplied organisation", async () => {
@@ -200,4 +204,14 @@ test("organisation transition requires a caller-supplied staff context", async (
     /INVALID_ORGANISATION/
   );
   assert.equal(pool.calls.length, 0);
+});
+
+test("audit outbox failure rolls the request submission back", async () => {
+  const pool = scriptedPool([[]], [[request], [], [], new Error("AUDIT_OUTBOX_FAILED")]);
+  await assert.rejects(
+    submitRequest(pool, "person-001", input, directoryPool()),
+    /AUDIT_OUTBOX_FAILED/
+  );
+  assert.equal(pool.calls.at(-2).statement, "ROLLBACK");
+  assert.equal(pool.calls.at(-1).statement, "RELEASE");
 });

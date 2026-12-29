@@ -40,7 +40,7 @@ The backend now has an isolated session-store component and migration. It does n
 
 The session manager database role can access only the session tables and the identity fields needed to bind a session to an active login. It cannot read blood requests or update identity links. It cannot read, update or delete session audit events.
 
-The session store and browser-security helpers are not wired into the public HTTP server. The helpers create and clear the host-only cookies, parse the session cookie strictly, resolve it through the session store, and require an exact allowlisted origin plus a valid session-bound CSRF header for state-changing requests. These are tested primitives, not active middleware. Rate limiting, provider callbacks, session recovery and account-wide revocation remain future work. Keep all authenticated healthcare routes unmounted.
+The session store, browser-security helpers and rate-limiter component are not wired into the public HTTP server. The browser helpers create and clear host-only cookies, parse the session cookie strictly, resolve it through the session store, and require an exact allowlisted origin plus a valid session-bound CSRF header for state-changing requests. The rate limiter provides an atomic database-backed token bucket with an explicit operation policy and a keyed HMAC of the caller-supplied subject. These are tested primitives, not active middleware. Provider callbacks, session recovery and account-wide revocation remain future work. Keep all authenticated healthcare routes unmounted.
 
 Treat the issuer and subject as exact, case-sensitive identity values. The provider adapter must validate the issuer against the provider's discovered issuer value before returning it. After verification, preserve the issuer, subject and application session ID exactly as returned: do not trim, lowercase, case-fold or URI-normalize them. Resolve a person only from the exact issuer-and-subject pair. Do not substitute email, phone number or display name for this pair.
 
@@ -83,9 +83,19 @@ For opaque provider tokens, use the provider's supported validation or introspec
 
 ## Abuse and audit controls
 
-Before enabling sign-in, add rate limits to login, callback, account-linking, session refresh and recovery operations. Return generic authentication errors and do not reveal whether an email, subject or local person record exists. Add security events for sign-in success/failure, session creation, rotation, revocation, account linking and denied membership access.
+The backend now has an unmounted `createRateLimiter` component and migration 007. Each call requires a configured operation name and subject, such as a login source address or an account identifier. The component combines both values with a server-held HMAC secret; PostgreSQL stores only the 32-byte keyed digest and token-bucket state. It does not store the raw address, email or account identifier.
 
-Audit records must use local references and correlation IDs. Never record passwords, cookie values, bearer tokens, provider refresh tokens, CSRF secrets or full identity assertions.
+The database function atomically consumes a token from a bucket with a configured capacity and refill interval. Capacity refills gradually rather than resetting at a fixed-window boundary. A policy change refills under the previous stored policy up to the transaction time, then applies the new capacity and refill interval without resetting the bucket. Expired buckets are pruned in small batches by the function. The runtime rate-limit role can execute the function but cannot read or directly change the bucket table; a separate non-login owner role has the narrow table permissions required by the security-definer function.
+
+Rate-limit thresholds are deployment policy, not application constants. Supply an explicit policy for each operation; the component does not choose production thresholds. Use separate operations for separate controls, such as per-source and per-account login buckets. Subjects must be derived consistently with the authentication rules. Only use a client address from the socket peer or a specifically configured trusted proxy chain; never trust arbitrary forwarded-address headers. Account identifiers should be prepared consistently with the eventual sign-in semantics before they are passed to the component.
+
+The HMAC secret must be at least 32 bytes, held outside the repository and shared by all application instances that must share counters. Secret rotation changes bucket keys and therefore starts new buckets; coordinate rotation with the policy owner. Database failures propagate from the component. Callers must fail closed for protected sign-in, recovery and session actions when the rate-limit database is unavailable; they must not silently allow the request.
+
+The component returns the allow/deny decision, remaining whole tokens and retry timing. The future HTTP layer must translate denials into a generic response and an appropriate `Retry-After` header without disclosing account existence. The component is not yet wired to login, callback, account-linking, session-refresh or recovery routes.
+
+Add security events for sign-in success/failure, session creation, rotation, revocation, account linking and denied membership access.
+
+Audit records must use local references and correlation IDs. Never record passwords, cookie values, bearer tokens, provider refresh tokens, CSRF secrets, raw rate-limit subjects or full identity assertions.
 
 ## Required tests before mounting routes
 
@@ -105,7 +115,10 @@ Audit records must use local references and correlation IDs. Never record passwo
 - Session and CSRF cookie attributes include the required host-only scope, secure transport and expiry bounds.
 - Missing, opaque, malformed and unexpected origins are rejected for browser writes.
 - Missing, malformed, incorrect or expired-session CSRF tokens are rejected; safe read-only methods do not require a CSRF token.
-- Login, callback, refresh, recovery and account-linking endpoints have rate-limit tests.
+- Rate-limit buckets use HMAC keys and do not store raw account identifiers or source addresses.
+- Concurrent requests share one atomic token bucket; policy changes do not reset an existing bucket.
+- Database unavailability fails closed for protected authentication and recovery actions.
+- Login, callback, refresh, recovery and account-linking endpoints are covered by future HTTP integration tests for their explicit deployment policies.
 - No route becomes reachable through the public preview server before these checks pass.
 
-The identity resolver, route-context builder, authenticated-route composition adapter, provider-neutral application session store and unmounted browser cookie/request-security helpers are implemented and tested with fictional sessions. The provider adapter, login/logout HTTP endpoints, wiring into the HTTP server, rate limiting, session recovery and deployed login configuration are not implemented. This file describes the work still required; it is not evidence that sign-in is ready.
+The identity resolver, route-context builder, authenticated-route composition adapter, provider-neutral application session store, unmounted browser cookie/request-security helpers and unmounted database rate-limiter component are implemented and tested with fictional data. The provider adapter, login/logout HTTP endpoints, wiring into the HTTP server, configured production rate-limit policies, session recovery and deployed login configuration are not implemented. This file describes the work still required; it is not evidence that sign-in is ready.

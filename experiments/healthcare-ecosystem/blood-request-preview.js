@@ -97,7 +97,7 @@ function cancelBloodRequest(request) {
 }
 
 function recordBloodDelivery(request, recipientId, next) {
-  if (!request || !["submitted", "acknowledged", "arrangements_ready"].includes(request.status)) throw new Error("Request is closed");
+  if (!request || !["submitted", "acknowledged", "coordinating", "ready_for_collection"].includes(request.status)) throw new Error("Request is closed");
   const key = recipientId === request.coordinatorId ? "message" : recipientId === request.backupId ? "backupMessage" : null;
   if (!key || !request[key]) throw new Error("Unknown recipient");
   return { ...request, [key]: updateDelivery(request[key], next), history: [...request.history, recipientId + ": " + next] };

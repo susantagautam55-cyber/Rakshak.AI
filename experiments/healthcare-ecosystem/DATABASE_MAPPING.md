@@ -14,11 +14,11 @@ PostgreSQL is the initial candidate for transactional relational data. Several s
 
 | Domain | Authoritative records | Initial technology | Current status |
 | --- | --- | --- | --- |
-| Identity | Person UUID, external identity links, account state, sessions, revocation and recovery metadata | Dedicated PostgreSQL database | Synthetic components exist in the combined prototype DB |
+| Identity | Person UUID, external identity links, account state, sessions, revocation and recovery metadata | Dedicated PostgreSQL database | Separate identity migrations and runtime pool implemented; integration-tested with synthetic data |
 | Person profile | Minimum display name, contact channels and communication preferences | PostgreSQL | Not implemented as a persistent domain |
-| Organisation and directory | Organisations, facilities, service listings, staff memberships, professional verification references | PostgreSQL | Synthetic structures exist in the combined prototype DB |
+| Organisation and directory | Organisations, facilities, service listings, staff memberships, professional verification references | Separate PostgreSQL database | Separate organisation migrations and runtime pool implemented; integration-tested with synthetic data |
 | Clinical records | Patient encounters, notes, observations, allergies, medication statements and approved document metadata | Separate PostgreSQL database; private encrypted object storage for approved files | Not implemented; gated pending a defined use case and review |
-| Blood coordination | Blood requests, facility and receiving-service references, assignments, transitions, history and blood outbox | Separate PostgreSQL database | Synthetic backend operations exist in the combined prototype DB |
+| Blood coordination | Blood requests, facility and receiving-service references, assignments, transitions, history and blood outbox | Separate PostgreSQL database | Separate blood migrations and runtime pool implemented; request/history/outbox integration-tested with synthetic data |
 | Appointments | Slots, capacity, requests, reservations, confirmations, cancellations and visit status | Separate PostgreSQL database | Browser preview only |
 | Pharmacy | Catalogue, stock ledger, supplier references, order and fulfilment state | Separate PostgreSQL database | Static preview only |
 | Notifications | Intent, recipient reference, delivery attempt, provider receipt, inbox state and deduplication | Separate PostgreSQL database | Synthetic structures exist in the combined prototype DB |
@@ -69,7 +69,7 @@ Before live patient or partner data is introduced, identity, clinical records an
 
 ## Current prototype transition
 
-The current PR #130 backend migrations create several schemas inside one PostgreSQL database for synthetic testing. They provide useful transaction, authorization, session, membership and outbox tests, but do not yet implement the accepted multi-database target.
+The legacy PR #130 combined-schema migration set remains for regression tests only. The new domain migration set creates independent identity, organisation and blood databases, with separate runtime pools, role grants and a synthetic integration workflow. No production database or runtime credentials have been provisioned.
 
 Before live service or partner data:
 - Split migration ownership by domain and create separately named databases.
@@ -77,8 +77,8 @@ Before live service or partner data:
 - Move organisation, facility and membership tables behind the organisation database boundary.
 - Keep requests, transitions and the blood outbox in the blood database.
 - Move notification attempts and inbox state to the notification database.
-- Replace cross-schema joins and assumptions with narrow APIs or events.
-- Create distinct runtime logins and test that each cannot connect to another domain DB.
+- Use the organisation directory API for destination validation and display-name hydration; keep the blood query layer free of organisation/identity joins.
+- Provision distinct runtime logins, restrict CONNECT grants and test that each cannot connect to another domain database.
 - Test revocation, membership changes, partial failure, outbox retries, reconciliation, backup and restoration.
 
 Do not copy the current prototype database into production unchanged. Do not claim that a domain database is implemented until its database, migrations, runtime credentials and isolation tests exist.

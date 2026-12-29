@@ -64,18 +64,16 @@ No production provider, region, data location or cost has been selected.
 
 ## 7. Current prototype and required transition
 
-The current healthcare backend has a synthetic PostgreSQL migration set that places platform, directory, blood and related structures in one database. It has useful unit and isolated integration tests but does not yet implement the accepted multi-database target.
+The legacy combined-schema backend and regression suite remain for comparison. The new domain migration sets now create separate identity, organisation and blood databases, with separate runtime role sets and no cross-domain foreign keys for person, facility, organisation or membership references. The optional isolated integration test provisions three databases and exercises the split workflow. The other mapped domains remain to be migrated.
 
 Before live data or partner integration:
-1. Create separate database names and connection configuration for each active domain.
-2. Split identity, organisation, blood and notification migration ownership.
-3. Move each table to its owning domain database.
-4. Replace cross-schema joins and foreign-key assumptions with APIs or event contracts.
-5. Give each module a separate runtime login and test denied connections to other databases.
-6. Keep each domain's outbox with the data change it records.
-7. Test membership revocation, identity deactivation, duplicate events, consumer restart and reconciliation.
-8. Test independent backup, restore and access revocation for each domain.
-9. Record evidence before marking a boundary complete.
+1. Configure separate runtime and migration connection URLs for identity, organisation and blood.
+2. Create distinct least-privilege login identities in each database and restrict database CONNECT grants at the cluster level.
+3. Add the organisation membership and directory APIs needed by additional workflows.
+4. Split notification and audit stores and then appointments, pharmacy, profile and clinical records as their workflows are designed.
+5. Test cross-domain credential denial, membership revocation, identity deactivation, duplicate events, consumer restart and reconciliation.
+6. Test independent backup, restore and access revocation for each domain.
+7. Record evidence before marking a boundary complete.
 
 Do not copy the current prototype database into a live environment unchanged.
 

@@ -20,7 +20,7 @@ END
 $roles$;
 
 GRANT USAGE ON SCHEMA platform TO rakshak_identity_resolver;
-GRANT USAGE ON SCHEMA platform TO rakshak_identity_lookup_owner;
+GRANT USAGE, CREATE ON SCHEMA platform TO rakshak_identity_lookup_owner;
 GRANT SELECT (id, person_id, issuer, subject, status)
   ON platform.identity_link TO rakshak_identity_lookup_owner;
 GRANT SELECT (id, access_status)

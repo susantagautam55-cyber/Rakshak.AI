@@ -6,11 +6,55 @@ import pg from "pg";
 import { applyMigrations } from "../src/storage/migrations.js";
 import { submitRequest, recordOrganisationTransition } from "../src/blood/requests.js";
 import { createPatientBloodService } from "../src/blood/patient-service.js";
+import { createBloodCoordinatorService } from "../src/blood/coordinator-service.js";
+import { createHospitalBloodService } from "../src/blood/hospital-service.js";
+import { publishPending } from "../src/events/publisher.js";
 import { listPublicPosts, getPublicPost } from "../src/content/public-posts.js";
 import { createMembershipAuthoriser } from "../src/platform/membership-authoriser.js";
 
 const adminUrl = process.env.RAKSHAK_TEST_POSTGRES_URL;
 const id = n => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
+const databaseRoles = new Set([
+  "rakshak_patient_blood",
+  "rakshak_coordinator_blood",
+  "rakshak_hospital_blood_reader",
+  "rakshak_public_content_reader",
+  "rakshak_outbox_publisher"
+]);
+
+function roleBoundPool(pool, role) {
+  if (!databaseRoles.has(role)) throw new Error("UNAPPROVED_TEST_ROLE");
+  return {
+    async connect() {
+      const client = await pool.connect();
+      try {
+        await client.query("SET ROLE " + role);
+      } catch (error) {
+        client.release(error);
+        throw error;
+      }
+      return {
+        query: client.query.bind(client),
+        async release(error) {
+          try {
+            await client.query("RESET ROLE");
+          } finally {
+            client.release(error);
+          }
+        }
+      };
+    },
+    async query(statement, values) {
+      const client = await this.connect();
+      try {
+        return await client.query(statement, values);
+      } finally {
+        await client.release();
+      }
+    }
+  };
+}
+
 
 test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => {
   const name = "rakshak_test_" + randomUUID().replaceAll("-", "");
@@ -204,6 +248,112 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         ["inactive-directory-001"]
       );
       assert.equal(count.rows[0].count, 0);
+    });
+
+    await t.test("database roles enforce patient, coordinator and hospital row scopes", async () => {
+      await pool.query("UPDATE platform.organisation SET status = 'active' WHERE id = $1", [id(102)]);
+      await pool.query("UPDATE platform.membership SET status = 'active' WHERE id = $1", [id(302)]);
+      await pool.query(
+        "INSERT INTO platform.organisation (id, name, type, status) VALUES ($1, 'Other Fictional Blood Service', 'blood_service', 'active')",
+        [id(103)]
+      );
+      await pool.query(
+        "INSERT INTO directory.facility (id, organisation_id, name, status) VALUES ($1, $2, 'Other Fictional Facility', 'active')",
+        [id(202), id(101)]
+      );
+
+      const sampleRequests = [
+        [id(501), id(1), id(201), id(102), "scope-patient-1"],
+        [id(502), id(2), id(201), id(102), "scope-patient-2"],
+        [id(503), id(1), id(201), id(103), "scope-other-service"],
+        [id(504), id(1), id(202), id(102), "scope-other-facility"]
+      ];
+      for (const row of sampleRequests) {
+        await pool.query(
+          "INSERT INTO blood.request (id, patient_person_id, hospital_facility_id, receiving_organisation_id, status, version, submission_key) VALUES ($1, $2, $3, $4, 'submitted', 1, $5)",
+          row
+        );
+      }
+
+      const patientPool = roleBoundPool(pool, "rakshak_patient_blood");
+      const patientService = createPatientBloodService(patientPool);
+      const patientRequests = await patientService.list(id(1));
+      assert.deepEqual(
+        patientRequests.requests.map(request => request.id).sort(),
+        [id(501), id(503), id(504)].sort()
+      );
+      assert.equal(await patientService.detail(id(1), id(502)), null);
+
+      const submitted = await patientService.submit(id(1), {
+        submissionKey: "row-security-submission",
+        hospitalFacilityId: id(201),
+        receivingOrganisationId: id(102)
+      });
+      assert.equal(submitted.created, true);
+      const patientDetails = await patientService.detail(id(1), submitted.request.id);
+      assert.equal(patientDetails.history[0].next_status, "submitted");
+
+      const coordinatorPool = roleBoundPool(pool, "rakshak_coordinator_blood");
+      const coordinatorAuthoriser = createMembershipAuthoriser(coordinatorPool, {
+        clock: () => new Date("2026-12-29T04:45:00.000Z")
+      });
+      const coordinatorMembership = await coordinatorAuthoriser.requireOrganisationMembership({
+        personId: id(2),
+        membershipId: id(301),
+        organisationId: id(102),
+        allowedRoles: ["coordinator"]
+      });
+      const coordinatorService = createBloodCoordinatorService(coordinatorPool);
+      const coordinatorQueue = await coordinatorService.list(id(102));
+      assert.equal(coordinatorQueue.requests.some(request => request.id === id(503)), false);
+      assert.equal(coordinatorQueue.requests.some(request => request.id === id(501)), true);
+      assert.equal(await coordinatorService.detail(id(102), id(503)), null);
+
+      const changed = await coordinatorService.transition(
+        id(102),
+        id(501),
+        { personId: coordinatorMembership.personId, membershipId: coordinatorMembership.membershipId },
+        { nextStatus: "acknowledged", expectedVersion: 1, reason: "Scoped database test" }
+      );
+      assert.equal(changed.status, "acknowledged");
+
+      const hospitalPool = roleBoundPool(pool, "rakshak_hospital_blood_reader");
+      const hospitalAuthoriser = createMembershipAuthoriser(hospitalPool, {
+        clock: () => new Date("2026-12-29T04:45:00.000Z")
+      });
+      const hospitalMembership = await hospitalAuthoriser.requireFacilityMembership({
+        personId: id(2),
+        membershipId: id(302),
+        facilityId: id(201),
+        allowedRoles: ["hospital_staff"]
+      });
+      assert.equal(hospitalMembership.facilityId, id(201));
+      const hospitalService = createHospitalBloodService(hospitalPool);
+      const hospitalQueue = await hospitalService.list(id(201));
+      assert.equal(hospitalQueue.requests.some(request => request.id === id(504)), false);
+      assert.equal(hospitalQueue.requests.some(request => request.id === id(503)), true);
+      assert.equal(await hospitalService.detail(id(201), id(504)), null);
+
+      const patientAfterTransition = await patientService.detail(id(1), id(501));
+      assert.equal(patientAfterTransition.request.status, "acknowledged");
+      assert.equal(patientAfterTransition.history.at(-1).next_status, "acknowledged");
+
+      const publisherPool = roleBoundPool(pool, "rakshak_outbox_publisher");
+      const publishedAggregates = [];
+      const publishedCount = await publishPending(publisherPool, async event => {
+        publishedAggregates.push(event.aggregateId);
+      }, 100);
+      assert.equal(publishedCount > 0, true);
+      assert.equal(publishedAggregates.includes(id(501)), true);
+      assert.equal(publishedAggregates.includes(submitted.request.id), true);
+
+      const unscoped = await patientPool.connect();
+      try {
+        const rows = await unscoped.query("SELECT id FROM blood.request");
+        assert.equal(rows.rows.length, 0);
+      } finally {
+        await unscoped.release();
+      }
     });
 
   } finally {

@@ -70,6 +70,11 @@ Audit records must use local references and correlation IDs. Never record passwo
 - Missing, malformed, expired, revoked and invalidated sessions are rejected.
 - Wrong issuer, audience, signature, nonce, state or PKCE result is rejected by the provider adapter.
 - An account with no local identity link is not silently created or linked.
+
+- A locally suspended person is denied even if the external identity provider still accepts the credentials.
+- A revoked external identity link is denied without disabling other active links belonging to the same person.
+- The identity-resolver database role can read the two local access states but cannot modify them.
+- Unknown, revoked and suspended local identities receive the same generic external error response.
 - A person cannot choose another person's ID or another organisation's membership through request fields.
 - A membership revoked after the session was created is denied on the next staff operation.
 - A session token is rotated and the previous token is rejected.

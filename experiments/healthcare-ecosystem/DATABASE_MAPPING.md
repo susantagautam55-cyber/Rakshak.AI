@@ -206,7 +206,9 @@ backend contains draft PostgreSQL migrations, query and transaction modules,
 unit tests, and unmounted route factories for the synthetic blood workflow.
 The migration set creates initial `platform`, `directory`, `blood` and `outbox`
 schemas, including person, external identity link, organisation and membership
-records. A database-backed membership authoriser checks active organisation or
+records. Migration 005 adds a local active/suspended access state to person
+records and an active/revoked state to each external identity link. The
+identity resolver can read these states but cannot modify them. A database-backed membership authoriser checks active organisation or
 facility membership and allowed roles before coordinator and hospital route
 factories access their services. The separate role bootstrap now defines
 non-login runtime permission groups, column-level grants and row-level policies

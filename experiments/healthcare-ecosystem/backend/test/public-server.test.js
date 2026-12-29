@@ -71,11 +71,16 @@ test("local landing page and its assets are served", async () => {
         assert.match(html, /id="organizationOverview" hidden/);
         assert.match(html, /id="dutyRoster"/);
         assert.match(html, /id="patientRequestSource"/);
+        assert.match(html, /id="patientRequestPicker"/);
+        assert.match(html, /Your requests/);
         const script = await fetch(base + "/experiments/accident-detection/frontend/js/blood-coordination.js");
         const scriptText = await script.text();
         assert.match(scriptText, /Ready for collection/);
         assert.match(scriptText, /does not confirm that a transfusion occurred/);
         assert.match(scriptText, /a coordinator has accepted the request for follow-up/i);
+        assert.match(scriptText, /patientRequestPicker/);
+        assert.match(scriptText, /patientRequests = \[\.\.\.requests\]\.sort/);
+        assert.match(scriptText, /element\("patientRequestPicker"\)\.addEventListener\("change"/);
       }
     }
     for (const path of [

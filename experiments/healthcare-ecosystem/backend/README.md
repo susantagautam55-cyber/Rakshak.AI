@@ -6,7 +6,7 @@ This directory contains the backend foundation for the healthcare ecosystem. It 
 
 - PostgreSQL schema migrations for platform identity references, organisation memberships, facilities, blood requests, request history, outbox events, notification records, public content and local access status.
 - A migration runner for isolated development databases.
-- Transactional blood-request submission and state transitions. Request changes, history entries and outbox events are written in the same database transaction.
+- Transactional blood-request submission and state transitions. In the current synthetic prototype, request changes, history entries and outbox events are written in the same local database transaction. The target architecture keeps these records and the outbox in the separate blood-coordination database; the current combined migration set is transitional.
 - Patient-scoped request history and detail operations.
 - Organisation-scoped coordinator queue, detail and transition operations.
 - Facility-scoped hospital read operations.

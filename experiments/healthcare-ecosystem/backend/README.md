@@ -83,6 +83,11 @@ The `principal.personId` passed to a route must come from a future verified serv
 
 These route factories remain unmounted. The identity and route-context modules now define the server-side contract, but no identity provider, session-verification adapter, login/session system or HTTP composition is connected yet. Membership rules have unit tests and isolated PostgreSQL integration coverage for active, revoked, expired and cross-organisation memberships. The resolver and route-context builder have isolated PostgreSQL integration coverage with fictional verified-session results. End-to-end tests with a real provider session and HTTP adapter are still required before the routes can be considered for integration. Do not expose the factories through an HTTP listener until that work is implemented and reviewed.
 
+The session and browser security requirements are recorded in the
+[sign-in and session security design](../SESSION_SECURITY.md). Use that design
+before implementing the provider adapter, application session store or HTTP
+login endpoints. Those pieces are not yet connected.
+
 ## Identity resolution and trusted route contexts
 
 The backend now has an identity-context resolver and a route-context builder. The resolver accepts a session-verification adapter supplied by the application composition layer. That adapter receives the incoming server request and must verify the actual session before returning its issuer, subject, session ID and expiry. The resolver rejects missing, malformed and expired session results. It does not decode or trust a token supplied in the request body.

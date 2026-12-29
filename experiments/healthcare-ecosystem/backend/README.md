@@ -98,3 +98,11 @@ Directory and inbox tests use a fake pool. Database integration testing remains 
 The workspace model maps supplied membership records to menu entries and includes patient services. It is a presentation model, not an access decision. The caller must supply the current person's eligible memberships after checking their organisation and effective dates. The role names are provisional and require partner review.
 
 The public landing page, signed-in shell, identity integration and HTTP routes are not connected to this backend yet. The existing interface remains in the separate healthcare experiment. The workspace tests use fictional membership records.
+
+## Public news and notices
+
+Migration 004 adds a public content table with separate news and notice categories. The reader returns published entries within their publication window. Draft, archived, future and expired entries are not included.
+
+Fixture 002 contains fictional public content for local development. Apply it after migration 004. The reader is not yet connected to the public landing page. Content editing and the publication approval process remain undecided.
+
+The public content tests use a fake pool. Verify publication windows against PostgreSQL before connecting the reader to an API.

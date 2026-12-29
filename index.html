@@ -29,6 +29,7 @@
       <nav class="site-nav" aria-label="Main navigation">
         <a href="#services">Care services</a>
         <a href="#updates">News &amp; notices</a>
+        <a href="#workspaces">Workspaces</a>
         <a href="#how-it-works">How it works</a>
         <a href="#privacy">Your privacy</a>
         <a href="safety.html">Safety &amp; validation</a>
@@ -92,6 +93,35 @@
           <p id="update-body"></p>
           <button id="close-update" type="button">Close</button>
         </dialog>
+      </section>
+
+      <section class="section-width workspace-section" id="workspaces" aria-labelledby="workspaces-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Healthcare workspace</p>
+            <h2 id="workspaces-title">Explore your workspace</h2>
+          </div>
+          <p class="section-intro">Preview how different healthcare roles will use Rakshak. This is not a sign-in or an active service.</p>
+        </div>
+        <div class="workspace-panel">
+          <label for="workspace-role">Choose a sample role</label>
+          <select id="workspace-role">
+            <option value="patient">Patient</option>
+            <option value="doctor">Doctor</option>
+            <option value="hospital">Hospital staff</option>
+            <option value="ambulance">Ambulance staff</option>
+            <option value="red_cross">Red Cross staff</option>
+            <option value="pharmacy">Medical store staff</option>
+          </select>
+          <label for="workspace-name">Sample display name</label>
+          <input id="workspace-name" maxlength="60" value="Alex" autocomplete="off">
+          <div class="workspace-preview" aria-live="polite">
+            <h3 id="workspace-welcome">Welcome, Alex</h3>
+            <p id="workspace-description"></p>
+            <ul id="workspace-menu"></ul>
+          </div>
+          <p class="workspace-note">Sample navigation only. No account is created and no requests are sent.</p>
+        </div>
       </section>
 
       <section class="services section-width" id="services" aria-labelledby="services-title">

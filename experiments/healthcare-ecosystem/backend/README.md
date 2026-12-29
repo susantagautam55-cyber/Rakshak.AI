@@ -2,6 +2,40 @@
 
 This directory contains the backend foundation for the healthcare ecosystem. It uses fictional data and is not a live healthcare service or a public authenticated API.
 
+## Separate domain and workload connections
+
+Identity, organisation and blood have separate PostgreSQL databases and migration histories. Within the blood database, patient, coordinator and hospital workloads use separate PostgreSQL login identities so one request path does not inherit the other roles' grants.
+
+| Workload | Runtime URL |
+| --- | --- |
+| Identity | `RAKSHAK_IDENTITY_DATABASE_URL` |
+| Organisation | `RAKSHAK_ORGANISATION_DATABASE_URL` |
+| Blood patient | `RAKSHAK_BLOOD_PATIENT_DATABASE_URL` |
+| Blood coordinator | `RAKSHAK_BLOOD_COORDINATOR_DATABASE_URL` |
+| Blood hospital | `RAKSHAK_BLOOD_HOSPITAL_DATABASE_URL` |
+
+The three blood URLs point to the same database but must use three different login users. Identity, organisation and blood database names must be distinct. A single local PostgreSQL server can host the three logical databases for development; it remains a shared server-level failure boundary.
+
+Use separate migration URLs `RAKSHAK_IDENTITY_MIGRATION_DATABASE_URL`, `RAKSHAK_ORGANISATION_MIGRATION_DATABASE_URL` and `RAKSHAK_BLOOD_MIGRATION_DATABASE_URL`, then run `npm run migrate:domains`. Migration credentials must never be used by the application.
+
+The old combined-schema migrations remain only for the synthetic regression suite. The multi-database integration test provisions three disposable databases and exercises the split identity, organisation and blood path.
+
+## Separate domain and workload connections
+
+Identity, organisation and blood use separate PostgreSQL databases and migration histories. Within the blood database, patient, coordinator and hospital operations use three different PostgreSQL login identities so one workload does not inherit the other workloads' grants.
+
+| Workload | Runtime URL |
+| --- | --- |
+| Identity | `RAKSHAK_IDENTITY_DATABASE_URL` |
+| Organisation | `RAKSHAK_ORGANISATION_DATABASE_URL` |
+| Blood patient | `RAKSHAK_BLOOD_PATIENT_DATABASE_URL` |
+| Blood coordinator | `RAKSHAK_BLOOD_COORDINATOR_DATABASE_URL` |
+| Blood hospital | `RAKSHAK_BLOOD_HOSPITAL_DATABASE_URL` |
+
+The three blood URLs point to the same logical database but must use three different PostgreSQL login users. Identity, organisation and blood database names must be distinct. A single local PostgreSQL service can host these three databases for development; they still share a server-level failure boundary.
+
+Use the separate migration URLs `RAKSHAK_IDENTITY_MIGRATION_DATABASE_URL`, `RAKSHAK_ORGANISATION_MIGRATION_DATABASE_URL` and `RAKSHAK_BLOOD_MIGRATION_DATABASE_URL`. Run `npm run migrate:domains`. Migration credentials must never be used by the application.
+
 ## What is implemented
 
 - PostgreSQL schema migrations for platform identity references, organisation memberships, facilities, blood requests, request history, outbox events, notification records, public content and local access status.
@@ -63,7 +97,7 @@ This starts the public-content/preview server only. It does not mount the protec
 
 Apply numbered migrations in order to an empty, isolated development database after reviewing the SQL. The database security bootstrap at `security/001_runtime_roles.sql` is separate from the numbered migrations. It creates permission roles, not application login credentials.
 
-The bootstrap must be applied by a privileged database operator after the schema has been reviewed. Future runtime login roles must be separate identities and must receive only the required non-login permission role. Never grant an application login the outbox function-owner role or its `BYPASSRLS` privilege.
+The bootstrap must be applied by a privileged database operator after the schema has been reviewed. Create a separate runtime login for each workload and grant only its matching non-login permission role. Do not create one blood login that inherits patient, coordinator and hospital permissions. Never grant an application login the outbox function-owner role or its `BYPASSRLS` privilege.
 
 Row-level policies use transaction-local context. A future application must set that context from the verified server-side person and membership, inside the same transaction that performs the protected operation. Browser parameters, headers or request-body fields must never be used as the source of authorization context.
 

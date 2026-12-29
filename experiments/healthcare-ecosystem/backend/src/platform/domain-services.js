@@ -18,13 +18,20 @@ export function createHealthcareDomainServices({
   if (!pools || typeof pools !== "object") throw new Error("DOMAIN_DATABASE_POOLS_REQUIRED");
   const identityPool = pools.identity;
   const organisationPool = pools.organisation;
-  const bloodPool = pools.blood;
+  const bloodPatientPool = pools.bloodPatient;
+  const bloodCoordinatorPool = pools.bloodCoordinator;
+  const bloodHospitalPool = pools.bloodHospital;
   requirePool(identityPool, "identity");
   requirePool(organisationPool, "organisation");
-  requirePool(bloodPool, "blood");
+  requirePool(bloodPatientPool, "blood_patient");
+  requirePool(bloodCoordinatorPool, "blood_coordinator");
+  requirePool(bloodHospitalPool, "blood_hospital");
 
-  if (new Set([identityPool, organisationPool, bloodPool]).size !== 3) {
-    throw new Error("DOMAIN_DATABASE_POOLS_MUST_BE_DISTINCT");
+  const runtimePools = [
+    identityPool, organisationPool, bloodPatientPool, bloodCoordinatorPool, bloodHospitalPool
+  ];
+  if (new Set(runtimePools).size !== runtimePools.length) {
+    throw new Error("DOMAIN_RUNTIME_POOLS_MUST_BE_DISTINCT");
   }
   if (typeof verifySession !== "function") throw new Error("SESSION_VERIFIER_REQUIRED");
 
@@ -41,8 +48,14 @@ export function createHealthcareDomainServices({
     sessionStore: sessionPolicy
       ? createSessionStore(identityPool, { ...sessionPolicy, clock })
       : null,
-    patientBlood: createPatientBloodService({ bloodPool, organisationPool }),
-    coordinatorBlood: createBloodCoordinatorService({ bloodPool, organisationPool }),
-    hospitalBlood: createHospitalBloodService({ bloodPool, organisationPool })
+    patientBlood: createPatientBloodService({
+      bloodPool: bloodPatientPool, organisationPool
+    }),
+    coordinatorBlood: createBloodCoordinatorService({
+      bloodPool: bloodCoordinatorPool, organisationPool
+    }),
+    hospitalBlood: createHospitalBloodService({
+      bloodPool: bloodHospitalPool, organisationPool
+    })
   });
 }

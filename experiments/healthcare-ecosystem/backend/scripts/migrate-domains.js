@@ -1,10 +1,9 @@
 import pg from "pg";
-import { createDomainPools, closeDomainPools } from "../src/storage/domain-pools.js";
+import { createMigrationPools, closeDomainPools } from "../src/storage/domain-pools.js";
 import { applyAllDomainMigrations } from "../src/storage/domain-migrations.js";
 
-const pools = createDomainPools({
+const pools = createMigrationPools({
   PoolClass: pg.Pool,
-  urlSuffix: "MIGRATION_DATABASE_URL",
   poolOptions: { max: 1, connectionTimeoutMillis: 5000, idleTimeoutMillis: 10000 }
 });
 

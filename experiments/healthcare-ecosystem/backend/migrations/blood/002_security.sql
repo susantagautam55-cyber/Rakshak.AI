@@ -229,10 +229,25 @@ GRANT EXECUTE ON FUNCTION outbox.claim_pending(integer), outbox.mark_published(u
 
 DO $roles$
 BEGIN
-  CREATE ROLE rakshak_blood_runtime NOLOGIN;
+  CREATE ROLE rakshak_blood_patient_runtime NOLOGIN;
 EXCEPTION WHEN duplicate_object THEN NULL;
 END
 $roles$;
-GRANT rakshak_blood_patient, rakshak_blood_coordinator,
-      rakshak_blood_hospital_reader
-  TO rakshak_blood_runtime;
+
+DO $roles$
+BEGIN
+  CREATE ROLE rakshak_blood_coordinator_runtime NOLOGIN;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END
+$roles$;
+
+DO $roles$
+BEGIN
+  CREATE ROLE rakshak_blood_hospital_runtime NOLOGIN;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END
+$roles$;
+
+GRANT rakshak_blood_patient TO rakshak_blood_patient_runtime;
+GRANT rakshak_blood_coordinator TO rakshak_blood_coordinator_runtime;
+GRANT rakshak_blood_hospital_reader TO rakshak_blood_hospital_runtime;

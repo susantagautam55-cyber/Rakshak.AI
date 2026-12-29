@@ -40,7 +40,9 @@ a privileged deployment operator after reviewing the schema. It creates
 non-login group roles only. Separate application login roles and credentials
 must be provisioned for each runtime process with only the necessary group
 membership. Runtime logins must not own tables or have superuser, role-creation
-or row-security-bypass privileges.
+or row-security-bypass privileges. The function-owner role is a separate
+non-login exception, is never granted to application logins, and owns only a
+fixed-search-path function for stamping an identified pending event.
 
 These controls are groundwork, not a deployed authentication system. No
 identity provider, login/session integration, service login credentials or

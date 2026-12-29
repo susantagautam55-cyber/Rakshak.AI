@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { transaction } from "../storage/transaction.js";
 import { planNotification } from "./plan.js";
+import { appendAuditOutboxEvent } from "../storage/audit-outbox.js";
 
 export async function storeNotificationPlan(pool, event, recipientPersonId) {
   const plan = planNotification(event, recipientPersonId);
@@ -13,6 +14,19 @@ export async function storeNotificationPlan(pool, event, recipientPersonId) {
         RETURNING id`,
       [randomUUID(), plan.requestId, plan.recipientPersonId, plan.eventId, plan.channel, plan.purpose]
     );
-    return { created: result.rows.length === 1, id: result.rows[0]?.id ?? null, plan };
+    const id = result.rows[0]?.id ?? null;
+    if (id) {
+      await appendAuditOutboxEvent(client, {
+        eventType: "notification.plan.created",
+        sourceEventId: id,
+        actorType: "service",
+        resourceType: "notification_attempt",
+        resourceId: id,
+        operation: "plan",
+        outcome: "success",
+        reasonCode: "planned"
+      });
+    }
+    return { created: result.rows.length === 1, id, plan };
   });
 }

@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { appendAuditOutboxEvent } from "../storage/audit-outbox.js";
 
 const TOKEN_BYTES = 32;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
@@ -109,13 +110,36 @@ async function insertEvent(client, {
   occurredAt,
   replacedBySessionId = null
 }) {
+  const eventId = randomUUID();
   await client.query(
     `INSERT INTO platform.session_event (
        id, session_id, person_id, event_type, reason, occurred_at,
        replaced_by_session_id
      ) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-    [randomUUID(), sessionId, personId, eventType, reason, occurredAt, replacedBySessionId]
+    [eventId, sessionId, personId, eventType, reason, occurredAt, replacedBySessionId]
   );
+  const auditEvent = eventType === "created" && reason === "sign_in"
+    ? { eventType: "identity.session.created", operation: "create" }
+    : eventType === "rotated"
+      ? { eventType: "identity.session.rotated", operation: "rotate" }
+      : eventType === "revoked"
+        ? { eventType: "identity.session.revoked", operation: "revoke" }
+        : null;
+  if (auditEvent) {
+    await appendAuditOutboxEvent(client, {
+      eventType: auditEvent.eventType,
+      sourceEventId: eventId,
+      actorType: "person",
+      actorPersonId: personId,
+      resourceType: "app_session",
+      resourceId: sessionId,
+      operation: auditEvent.operation,
+      outcome: "success",
+      reasonCode: reason,
+      occurredAt
+    });
+  }
+  return eventId;
 }
 
 function publicSession(row, token, idleExpiresAt = row.idle_expires_at, csrfToken) {

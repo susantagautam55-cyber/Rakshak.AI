@@ -1,5 +1,6 @@
 import { transaction } from "../storage/transaction.js";
 import { notificationOutcome } from "./outcome.js";
+import { appendAuditOutboxEvent } from "../storage/audit-outbox.js";
 
 export async function recordNotificationOutcome(pool, attemptId, outcome) {
   if (typeof attemptId !== "string" || !attemptId.trim()) throw new Error("INVALID_ATTEMPT_ID");
@@ -19,7 +20,19 @@ export async function recordNotificationOutcome(pool, attemptId, outcome) {
        RETURNING id, status`,
       [attemptId, status]
     );
-    if (updated.rows.length) return { attempt: updated.rows[0], changed: true };
+    if (updated.rows.length) {
+      await appendAuditOutboxEvent(client, {
+        eventType: "notification.delivery.outcome",
+        sourceEventId: attemptId,
+        actorType: "service",
+        resourceType: "notification_attempt",
+        resourceId: attemptId,
+        operation: "delivery_outcome",
+        outcome: status === "sent" ? "success" : "failure",
+        reasonCode: status
+      });
+      return { attempt: updated.rows[0], changed: true };
+    }
 
     const latest = await client.query(
       "SELECT id, status FROM notification.attempt WHERE id = $1",

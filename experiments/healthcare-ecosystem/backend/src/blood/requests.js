@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { appendAuditOutboxEvent } from "../storage/audit-outbox.js";
 import { transaction, appendEvent } from "../storage/transaction.js";
 import { isActiveBloodRequestDestination } from "../directory/participating.js";
 import { proposeTransition } from "./lifecycle.js";
@@ -64,10 +65,23 @@ export async function submitRequest(pool, personId, input, organisationPool = po
         VALUES ($1, $2, 1, $3, 'submitted')`,
       [randomUUID(), request.id, personId]
     );
-    await appendEvent(client, request, "healthcare.blood.request.submitted", {
-      requestId: request.id,
-      receivingOrganisationId,
-      status: request.status
+    const sourceEventId = await appendEvent(
+      client, request, "healthcare.blood.request.submitted", {
+        requestId: request.id,
+        receivingOrganisationId,
+        status: request.status
+      }
+    );
+    await appendAuditOutboxEvent(client, {
+      eventType: "blood.request.submitted",
+      sourceEventId,
+      actorType: "person",
+      actorPersonId: personId,
+      resourceType: "blood_request",
+      resourceId: request.id,
+      operation: "submit",
+      outcome: "success",
+      reasonCode: "submitted"
     });
     return { request, created: true };
   });
@@ -100,10 +114,23 @@ async function transitionRequest(pool, organisationId, requestId, actor, input) 
       [randomUUID(), requestId, next.version, actor.personId, actor.membershipId,
        request.status, next.status, input.reason ?? null]
     );
-    await appendEvent(client, updated.rows[0], "healthcare.blood.request." + next.status, {
-      requestId,
-      receivingOrganisationId: request.receiving_organisation_id,
-      status: next.status
+    const sourceEventId = await appendEvent(
+      client, updated.rows[0], "healthcare.blood.request." + next.status, {
+        requestId,
+        receivingOrganisationId: request.receiving_organisation_id,
+        status: next.status
+      }
+    );
+    await appendAuditOutboxEvent(client, {
+      eventType: "blood.request.transitioned",
+      sourceEventId,
+      actorType: "person",
+      actorPersonId: actor.personId,
+      resourceType: "blood_request",
+      resourceId: requestId,
+      operation: "transition",
+      outcome: "success",
+      reasonCode: next.status
     });
     return updated.rows[0];
   });

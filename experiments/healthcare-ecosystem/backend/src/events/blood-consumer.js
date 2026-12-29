@@ -6,7 +6,7 @@ export async function startBloodEventConsumer(consumer, topic, pool, resolveReci
     throw new Error("INVALID_CONSUMER");
   }
   const handle = createBloodEventHandler(pool, resolveRecipients);
-  await consumer.subscribe({ topic, fromBeginning: false });
+  await consumer.subscribe({ topic, fromBeginning: true });
   await consumer.run({
     autoCommit: false,
     eachMessage: async ({ topic: receivedTopic, partition, message }) => {

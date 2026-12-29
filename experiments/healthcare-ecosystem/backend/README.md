@@ -151,3 +151,11 @@ Available routes:
 List routes accept an optional limit from 1 to 100. Detail routes return 404 for missing or unpublished entries. Invalid input returns 400. Database errors return a generic 500 response.
 
 The HTTP tests use a fake pool and a local temporary server. The API has not been tested against PostgreSQL or connected to the existing landing page. This server is not intended for public deployment.
+
+## Landing page updates
+
+The local public server now serves the existing root landing page and its main assets alongside the public content API. Open http://127.0.0.1:3002 after starting the server. News and notices load from the same origin. Selecting an entry opens its full text. Empty and unavailable states are shown separately.
+
+The local server only serves the landing page and its main assets, not the other linked project pages. The static site alone has no database API, so it displays an unavailable message for updates. The signed-in dashboard and workspace menus are not connected.
+
+The landing page and HTTP tests have been added but have not been executed in this environment. Verify the complete flow with the isolated PostgreSQL setup before relying on it.

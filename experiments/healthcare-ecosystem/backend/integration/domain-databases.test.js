@@ -10,6 +10,10 @@ import { createRouteContextBuilder } from "../src/platform/route-context-builder
 import { createPatientBloodService } from "../src/blood/patient-service.js";
 import { createBloodCoordinatorService } from "../src/blood/coordinator-service.js";
 import { createHospitalBloodService } from "../src/blood/hospital-service.js";
+import { storeNotificationPlan } from "../src/notifications/store.js";
+import { recordNotificationOutcome } from "../src/notifications/record-outcome.js";
+import { listInbox } from "../src/notifications/inbox.js";
+import { markNotificationRead } from "../src/notifications/mark-read.js";
 
 const adminUrl = process.env.RAKSHAK_TEST_POSTGRES_URL;
 const personId = "00000000-0000-4000-8000-000000000001";
@@ -38,7 +42,9 @@ function roleBoundPool(pool, role) {
     "rakshak_blood_patient_app",
     "rakshak_blood_coordinator_app",
     "rakshak_blood_hospital_app",
-    "rakshak_blood_outbox_app"
+    "rakshak_blood_outbox_app",
+    "rakshak_notification_recipient_app",
+    "rakshak_notification_worker_app"
   ]);
   if (!approved.has(role)) throw new Error("UNAPPROVED_TEST_ROLE");
   return {
@@ -78,9 +84,9 @@ function databaseUrl(baseUrl, name) {
   return url.toString();
 }
 
-test("identity, organisation and blood domains operate from separate databases",
+test("identity, organisation, blood and notification domains operate from separate databases",
   { skip: !adminUrl }, async t => {
-    const domains = ["identity", "organisation", "blood"];
+    const domains = ["identity", "organisation", "blood", "notification"];
     const names = domains.map(domain =>
       "rakshak_split_" + domain + "_" + randomUUID().replaceAll("-", "")
     );
@@ -113,6 +119,7 @@ test("identity, organisation and blood domains operate from separate databases",
       const identity = pools.identity;
       const organisation = pools.organisation;
       const blood = pools.blood;
+      const notification = pools.notification;
 
       await identity.query(
         "INSERT INTO platform.person (id) VALUES ($1), ($2), ($3)",
@@ -283,6 +290,69 @@ test("identity, organisation and blood domains operate from separate databases",
       );
       assert.equal(marked.rows[0].published, true);
 
+      const notificationWorker = roleBoundPool(
+        notification, "rakshak_notification_worker_app"
+      );
+      const notificationRecipient = roleBoundPool(
+        notification, "rakshak_notification_recipient_app"
+      );
+      const event = {
+        eventId: randomUUID(),
+        eventType: "healthcare.blood.request.submitted",
+        schemaVersion: 1,
+        aggregateId: submitted.request.id,
+        payload: { requestId: submitted.request.id }
+      };
+      const planned = await storeNotificationPlan(notificationWorker, event, personId);
+      assert.equal(planned.created, true);
+      assert.ok(planned.id);
+      assert.equal(
+        (await storeNotificationPlan(notificationWorker, event, personId)).created,
+        false
+      );
+
+      const outcome = await recordNotificationOutcome(
+        notificationWorker, planned.id, "sent"
+      );
+      assert.equal(outcome.attempt.status, "sent");
+      assert.equal(outcome.changed, true);
+      assert.equal(
+        (await recordNotificationOutcome(notificationWorker, planned.id, "sent")).changed,
+        false
+      );
+
+      const inbox = await listInbox(notificationRecipient, personId);
+      assert.equal(inbox.length, 1);
+      assert.equal(inbox[0].id, planned.id);
+      assert.equal(inbox[0].read_at, null);
+      const readReceipt = await markNotificationRead(
+        notificationRecipient, planned.id, personId
+      );
+      assert.equal(readReceipt.created, true);
+      assert.ok(readReceipt.readAt);
+      assert.equal(
+        (await markNotificationRead(notificationRecipient, planned.id, personId)).created,
+        false
+      );
+      assert.ok((await listInbox(notificationRecipient, personId))[0].read_at);
+      assert.deepEqual(await listInbox(notificationRecipient, otherPersonId), []);
+      await assert.rejects(
+        markNotificationRead(notificationRecipient, planned.id, otherPersonId),
+        /NOTIFICATION_NOT_FOUND/
+      );
+      await assert.rejects(
+        storeNotificationPlan(notificationRecipient, event, otherPersonId),
+        error => error.code === "42501"
+      );
+      await assert.rejects(
+        recordNotificationOutcome(notificationRecipient, planned.id, "failed"),
+        /ATTEMPT_NOT_FOUND/
+      );
+      await assert.rejects(
+        notificationWorker.query("SELECT recipient_person_id FROM notification.attempt"),
+        error => error.code === "42501"
+      );
+
       assert.equal(
         (await identity.query("SELECT to_regclass('platform.organisation') AS name")).rows[0].name,
         null
@@ -320,7 +390,7 @@ test("identity, organisation and blood domains operate from separate databases",
           has_database_privilege('rakshak_blood_outbox_app', $1, 'CONNECT') AS outbox_identity,
           has_database_privilege('rakshak_blood_outbox_app', $2, 'CONNECT') AS outbox_org,
           has_database_privilege('rakshak_blood_outbox_app', $3, 'CONNECT') AS outbox_own`,
-        names
+        names.slice(0, 3)
       );
       assert.deepEqual(databaseAccess.rows[0], {
         identity_own: true, identity_org: false, identity_blood: false,
@@ -330,16 +400,36 @@ test("identity, organisation and blood domains operate from separate databases",
         hospital_identity: false, hospital_org: false, hospital_own: true,
         outbox_identity: false, outbox_org: false, outbox_own: true
       });
+      const notificationAccess = await admin.query(
+        `SELECT
+          has_database_privilege('rakshak_notification_recipient_app', $1, 'CONNECT') AS recipient_identity,
+          has_database_privilege('rakshak_notification_recipient_app', $2, 'CONNECT') AS recipient_organisation,
+          has_database_privilege('rakshak_notification_recipient_app', $3, 'CONNECT') AS recipient_blood,
+          has_database_privilege('rakshak_notification_recipient_app', $4, 'CONNECT') AS recipient_notification,
+          has_database_privilege('rakshak_notification_worker_app', $1, 'CONNECT') AS worker_identity,
+          has_database_privilege('rakshak_notification_worker_app', $2, 'CONNECT') AS worker_organisation,
+          has_database_privilege('rakshak_notification_worker_app', $3, 'CONNECT') AS worker_blood,
+          has_database_privilege('rakshak_notification_worker_app', $4, 'CONNECT') AS worker_notification`,
+        names
+      );
+      assert.deepEqual(notificationAccess.rows[0], {
+        recipient_identity: false, recipient_organisation: false,
+        recipient_blood: false, recipient_notification: true,
+        worker_identity: false, worker_organisation: false,
+        worker_blood: false, worker_notification: true
+      });
+
       const loginRoles = await admin.query(
         "SELECT rolname, rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls " +
         "FROM pg_roles WHERE rolname = ANY($1::text[])",
         [[
           "rakshak_identity_app", "rakshak_organisation_app",
           "rakshak_blood_patient_app", "rakshak_blood_coordinator_app",
-          "rakshak_blood_hospital_app", "rakshak_blood_outbox_app"
+          "rakshak_blood_hospital_app", "rakshak_blood_outbox_app",
+          "rakshak_notification_recipient_app", "rakshak_notification_worker_app"
         ]]
       );
-      assert.equal(loginRoles.rows.length, 6);
+      assert.equal(loginRoles.rows.length, 8);
       for (const role of loginRoles.rows) {
         assert.equal(role.rolcanlogin, true);
         assert.equal(role.rolsuper, false);

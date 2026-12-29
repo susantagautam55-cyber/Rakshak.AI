@@ -30,6 +30,7 @@ test("stores a planned notification in a transaction", async () => {
   });
   const result = await storeNotificationPlan(pool, event, "staff-1");
   assert.equal(result.created, true);
+  assert.equal(result.id, "attempt-1");
   assert.equal(pool.calls[0], "BEGIN");
   assert.deepEqual(pool.calls.slice(-2), ["COMMIT", "RELEASE"]);
 });

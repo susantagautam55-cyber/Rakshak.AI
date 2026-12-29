@@ -21,7 +21,7 @@ PostgreSQL is the initial candidate for transactional relational data. Several s
 | Blood coordination | Blood requests, facility and receiving-service references, assignments, transitions, history and blood outbox | Separate PostgreSQL database | Separate blood migrations and runtime pool implemented; request/history/outbox integration-tested with synthetic data |
 | Appointments | Slots, capacity, requests, reservations, confirmations, cancellations and visit status | Separate PostgreSQL database | Browser preview only |
 | Pharmacy | Catalogue, stock ledger, supplier references, order and fulfilment state | Separate PostgreSQL database | Static preview only |
-| Notifications | Intent, recipient reference, delivery attempt, provider receipt, inbox state and deduplication | Separate PostgreSQL database | The legacy combined prototype has synthetic notification structures; the separate notification database and runtime pool are not implemented |
+| Notifications | Intent, opaque recipient reference, delivery outcome, inbox read state and deduplication | Separate PostgreSQL database | Separate migration history and worker/recipient runtime pools implemented; synthetic RLS integration-tested; no delivery provider is connected |
 | Audit | Minimal security, authorization and workflow audit events | Separate append-oriented database/store | No separate audit DB is deployed |
 | Emergency Core | Incident, review and emergency workflow state | Separately owned PostgreSQL database and restricted Kafka namespace | Separate synthetic experiment |
 | Document objects | Approved document bytes with opaque key and domain-specific access control | Private encrypted S3-compatible object storage | Not enabled; no hospital-slip upload in the first workflow |
@@ -69,14 +69,14 @@ Before live patient or partner data is introduced, identity, clinical records an
 
 ## Current prototype transition
 
-The legacy combined-schema migration set remains for regression tests only. The new domain migration set creates independent identity, organisation and blood databases, with separate runtime pools, role grants and a synthetic integration workflow. Four blood workload identities (patient, coordinator, hospital and outbox publisher) use separate logins and permission groups. The runtime-login provisioning SQL has been added but has not yet been applied to a production server. No production databases or passwords have been provisioned.
+The legacy combined-schema migration set remains for regression tests only. The new domain migration set creates independent identity, organisation, blood and notification databases, with separate runtime pools, role grants and a synthetic integration workflow. Four blood workload identities (patient, coordinator, hospital and outbox publisher) use separate logins and permission groups. Notification uses separate worker and recipient logins; RLS restricts recipients to their own sent in-app items. The runtime-login provisioning SQL has been added but has not yet been applied to a production server. No production databases or passwords have been provisioned.
 
 Before live service or partner data:
 - Split migration ownership by domain and create separately named databases.
 - Move identity and session tables behind the identity database boundary.
 - Move organisation, facility and membership tables behind the organisation database boundary.
 - Keep requests, transitions and the blood outbox in the blood database.
-- Move notification attempts and inbox state to the notification database.
+- Keep notification attempts and inbox read state in the separately migrated notification database. Before provider delivery is introduced, add provider-specific receipts, retry controls, consent rechecks and operational escalation rules.
 - Use the organisation directory API for destination validation and display-name hydration; keep the blood query layer free of organisation/identity joins.
 - Apply the runtime login provisioning SQL and set each password out of band; restrict CONNECT grants and test that each login cannot connect to another domain database.
 - Test revocation, membership changes, partial failure, outbox retries, reconciliation, backup and restoration.

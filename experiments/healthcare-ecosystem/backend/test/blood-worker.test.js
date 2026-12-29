@@ -52,3 +52,11 @@ test("worker requires an explicit topic and group", async () => {
   const { options } = fixture();
   await assert.rejects(createBloodEventWorker({ ...options, groupId: "" }), /INVALID_WORKER_CONFIG/);
 });
+
+test("worker requires separate blood outbox and notification pools", async () => {
+  const { options } = fixture();
+  await assert.rejects(
+    createBloodEventWorker({ ...options, notificationWorkerPool: options.bloodOutboxPool }),
+    /INVALID_WORKER_CONFIG/
+  );
+});

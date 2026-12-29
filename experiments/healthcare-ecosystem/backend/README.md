@@ -4,7 +4,7 @@ This directory contains the synthetic backend foundation for the healthcare ecos
 
 ## Separate domain and workload connections
 
-Identity, organisation and blood use separate PostgreSQL databases and migration histories. Patient, coordinator, hospital and outbox-publisher operations have separate database logins and permission groups inside the blood database.
+Identity, organisation, blood and notification use separate PostgreSQL databases and migration histories. Blood and notification have distinct workload logins and permission groups inside their respective databases.
 
 | Workload | Runtime connection variable | Permission group |
 | --- | --- | --- |
@@ -14,8 +14,10 @@ Identity, organisation and blood use separate PostgreSQL databases and migration
 | Blood coordinator | `RAKSHAK_BLOOD_COORDINATOR_DATABASE_URL` | `rakshak_blood_coordinator_runtime` |
 | Blood hospital | `RAKSHAK_BLOOD_HOSPITAL_DATABASE_URL` | `rakshak_blood_hospital_runtime` |
 | Blood outbox publisher | `RAKSHAK_BLOOD_OUTBOX_DATABASE_URL` | `rakshak_blood_outbox_publisher_runtime` |
+| Notification recipient inbox | `RAKSHAK_NOTIFICATION_RECIPIENT_DATABASE_URL` | `rakshak_notification_recipient_runtime` |
+| Notification worker | `RAKSHAK_NOTIFICATION_WORKER_DATABASE_URL` | `rakshak_notification_worker_runtime` |
 
-The four blood workload URLs must point to the same logical database but use four different PostgreSQL login users. All six runtime usernames must be distinct across the PostgreSQL cluster. Identity, organisation and blood database names must also be distinct.
+The four blood workload URLs must point to the same logical database but use four different PostgreSQL login users. The two notification URLs must point to one notification database but use different login users. All eight runtime usernames must be distinct across the PostgreSQL cluster. Identity, organisation, blood and notification database names must be distinct.
 
 A single local PostgreSQL service can host these three logical databases for development. They still share a server administrator and server-level failure boundary. This is not physical isolation.
 
@@ -26,6 +28,7 @@ Use separate elevated migration URLs:
 - `RAKSHAK_IDENTITY_MIGRATION_DATABASE_URL`
 - `RAKSHAK_ORGANISATION_MIGRATION_DATABASE_URL`
 - `RAKSHAK_BLOOD_MIGRATION_DATABASE_URL`
+- `RAKSHAK_NOTIFICATION_MIGRATION_DATABASE_URL`
 
 Apply the domain migrations:
 
@@ -33,29 +36,31 @@ Apply the domain migrations:
 npm run migrate:domains
 ```
 
-After all three migrations complete, run `security/002_runtime_logins.sql` once as a privileged PostgreSQL operator. It creates six limited LOGIN roles and grants each its matching non-login permission group. Set each login password out of band using a protected secret manager or the interactive psql `\password role_name` command. No passwords are stored in this repository.
+After all four migrations complete, run `security/002_runtime_logins.sql` once as a privileged PostgreSQL operator. It creates eight limited LOGIN roles and grants each its matching non-login permission group. The notification recipient login cannot create plans or update delivery outcomes. Set each login password out of band using a protected secret manager or the interactive psql `\password role_name` command. No passwords are stored in this repository.
 
 Migration credentials are separate from runtime credentials and must never be used by the application. The old combined-schema migrations under `backend/migrations/*.sql` remain only for the earlier synthetic regression suite; do not run them against the new domain databases.
 
 ## What is implemented
 
-- Separate identity, organisation and blood migration histories.
-- Six separate runtime connection pools with checks for unique database targets and login names.
+- Separate identity, organisation, blood and notification migration histories.
+- Eight separate runtime connection pools with checks for unique database targets and login names.
 - Identity lookup against the identity database and membership/directory access through the organisation database.
 - Blood request, transition, history and outbox writes within the blood database.
 - Separate patient, coordinator, hospital and outbox-publisher runtime credentials.
 - Opaque cross-domain references without foreign keys or joins into identity or organisation tables.
 - Database-level CONNECT restrictions and table-level permission groups with row-level policies.
+- Notification worker and recipient permissions are separate; recipient RLS scopes the inbox to the authenticated person's transaction context.
+- Notification plan deduplication, status recording and read receipts use the separate notification database. No delivery provider is configured.
 - Unit tests and an optional three-database integration test using fictional records.
 
-The integration test creates three disposable databases and checks the synthetic patient/coordinator/hospital flow, patient scoping, missing cross-domain tables, and database CONNECT privileges. It closes the connection pools before dropping the temporary databases.
+The integration test creates four disposable databases and checks the synthetic patient/coordinator/hospital flow, patient scoping, missing cross-domain tables, and database CONNECT privileges. It closes the connection pools before dropping the temporary databases.
 
 ## What is not connected
 
 - No identity provider has been selected or configured.
 - No real OIDC callback, token verifier, login/logout HTTP endpoint, browser cookie-setting, CSRF middleware or account-recovery process is connected.
 - Patient, coordinator and hospital route factories remain unmounted.
-- Appointment, pharmacy, person profile, clinical records, notification and audit domains have not yet been migrated to their own runtime stores.
+- Appointment, pharmacy, person profile, clinical records and audit domains have not yet been migrated to their own runtime stores.
 - The public HTTP server serves public content and fictional previews only.
 - No real patient or staff data, hospital or Red Cross integration, notification delivery, SMS, calls or emergency dispatch is enabled.
 - Kafka publication and consumer processing are not connected as live healthcare integrations.

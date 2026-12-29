@@ -27,7 +27,7 @@ test("empty migration history applies all files in order", async () => {
   ]);
   assert.equal(state.calls[0].sql, "BEGIN");
   assert.equal(state.calls.at(-1).sql, "COMMIT");
-  assert.equal(state.calls.filter(c => c.sql.startsWith("INSERT INTO public.rakshak_migration")).length, 5);
+  assert.equal(state.calls.filter(c => c.sql.startsWith("INSERT INTO public.rakshak_migration")).length, 6);
   assert.equal(state.released(), true);
 });
 

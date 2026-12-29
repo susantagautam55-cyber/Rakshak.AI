@@ -25,7 +25,6 @@
     button:disabled { opacity: .45; cursor: not-allowed; }
     select { background: white; color: #172033; }
     label { display: inline-flex; flex-direction: column; gap: 5px; margin: 6px 10px 6px 0; font-weight: 600; }
-    label input[type="checkbox"] { display: inline; }
     input[type="checkbox"] { width: 18px; height: 18px; }
     .notice { background: #fff7e6; border: 1px solid #e6c77a; padding: 13px 15px; border-radius: 10px; }
     .muted { color: #566575; }
@@ -63,7 +62,7 @@
   <p class="notice"><strong>Fictional workflow preview:</strong> No real hospital requests, patient information, document uploads, notifications or calls are accepted. The facility and organisation options are sample records. This is not a live blood service.</p>
 
   <section>
-    <h2>Preview role</h2>
+    <h2>Workspace view</h2>
     <label>View as
       <select id="role">
         <option value="patient">Patient / relative</option>
@@ -97,7 +96,6 @@
       <label for="receivingOrganization">Receiving blood service
         <select id="receivingOrganization">
           <option value="sample-blood-service-kushma">Sample Blood Service — Kushma</option>
-          <option value="sample-blood-service-regional">Sample Regional Blood Service</option>
         </select>
       </label>
     </div>
@@ -106,9 +104,14 @@
       <button id="cancel">Cancel selected request</button>
     </div>
     <p id="patientStatus" class="status" role="status"></p>
+    <div class="request-context" aria-live="polite">
+      <p class="eyebrow">My request</p>
+      <p id="patientRequestSource" class="muted">No request has been submitted in this sample session.</p>
+      <ol id="patientHistory"></ol>
+    </div>
   </section>
 
-  <section>
+  <section id="organizationOverview" hidden>
     <div class="eyebrow">Organisation overview</div>
     <h2>Incoming request queue</h2>
     <p id="workload" role="status"></p>
@@ -118,7 +121,7 @@
     <div class="field-grid">
       <label for="queueFilter">Show requests
         <select id="queueFilter">
-          <option value="all">All active requests</option>
+          <option value="all">All requests</option>
           <option value="active">Active requests only</option>
           <option value="attention">Needs attention</option>
         </select>
@@ -154,7 +157,7 @@
     </div>
   </section>
 
-  <section>
+  <section id="coordinatorTools" hidden>
     <div class="eyebrow">Delivery and follow-up simulation</div>
     <h2>Notification and manual fallback</h2>
     <p class="muted">The controls below simulate delivery outcomes and elapsed time. They do not send messages or make telephone calls. A delivery receipt is separate from a staff acknowledgment.</p>

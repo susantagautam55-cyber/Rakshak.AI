@@ -201,6 +201,8 @@ CREATE POLICY rakshak_patient_request_insert ON blood.request
   FOR INSERT TO rakshak_patient_blood
   WITH CHECK (
     patient_person_id = NULLIF(current_setting('rakshak.person_id', true), '')::uuid
+    AND status = 'submitted'
+    AND version = 1
   );
 DROP POLICY IF EXISTS rakshak_coordinator_request_read ON blood.request;
 CREATE POLICY rakshak_coordinator_request_read ON blood.request
@@ -232,7 +234,19 @@ CREATE POLICY rakshak_patient_transition_read ON blood.transition
 DROP POLICY IF EXISTS rakshak_patient_transition_insert ON blood.transition;
 CREATE POLICY rakshak_patient_transition_insert ON blood.transition
   FOR INSERT TO rakshak_patient_blood
-  WITH CHECK (EXISTS (SELECT 1 FROM blood.request WHERE blood.request.id = request_id));
+  WITH CHECK (
+    actor_person_id = NULLIF(current_setting('rakshak.person_id', true), '')::uuid
+    AND actor_membership_id IS NULL
+    AND sequence = 1
+    AND previous_status IS NULL
+    AND next_status = 'submitted'
+    AND EXISTS (
+      SELECT 1 FROM blood.request
+      WHERE blood.request.id = request_id
+        AND blood.request.status = 'submitted'
+        AND blood.request.version = 1
+    )
+  );
 DROP POLICY IF EXISTS rakshak_coordinator_transition_read ON blood.transition;
 CREATE POLICY rakshak_coordinator_transition_read ON blood.transition
   FOR SELECT TO rakshak_coordinator_blood
@@ -240,7 +254,27 @@ CREATE POLICY rakshak_coordinator_transition_read ON blood.transition
 DROP POLICY IF EXISTS rakshak_coordinator_transition_insert ON blood.transition;
 CREATE POLICY rakshak_coordinator_transition_insert ON blood.transition
   FOR INSERT TO rakshak_coordinator_blood
-  WITH CHECK (EXISTS (SELECT 1 FROM blood.request WHERE blood.request.id = request_id));
+  WITH CHECK (
+    actor_person_id = NULLIF(current_setting('rakshak.person_id', true), '')::uuid
+    AND actor_membership_id IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM blood.request
+      WHERE blood.request.id = request_id
+        AND blood.request.receiving_organisation_id =
+          NULLIF(current_setting('rakshak.organisation_id', true), '')::uuid
+    )
+    AND EXISTS (
+      SELECT 1 FROM platform.membership
+      WHERE platform.membership.id = actor_membership_id
+        AND platform.membership.person_id = actor_person_id
+        AND platform.membership.organisation_id =
+          NULLIF(current_setting('rakshak.organisation_id', true), '')::uuid
+        AND platform.membership.role = 'coordinator'
+        AND platform.membership.status = 'active'
+        AND platform.membership.starts_at <= now()
+        AND (platform.membership.ends_at IS NULL OR platform.membership.ends_at > now())
+    )
+  );
 DROP POLICY IF EXISTS rakshak_hospital_transition_read ON blood.transition;
 CREATE POLICY rakshak_hospital_transition_read ON blood.transition
   FOR SELECT TO rakshak_hospital_blood_reader

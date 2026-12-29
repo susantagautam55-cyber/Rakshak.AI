@@ -78,7 +78,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       await pool.query("INSERT INTO content.public_post (id, kind, title, body, state, published_at) VALUES ($1, 'news', 'Private draft', 'Not public', 'draft', now())", [id(403)]);
     });
     await t.test("runtime roles enforce schema, column and publication boundaries", async () => {
-      const roleNames = ["rakshak_membership_reader", "rakshak_patient_blood", "rakshak_coordinator_blood", "rakshak_hospital_blood_reader", "rakshak_public_content_reader", "rakshak_outbox_publisher"];
+      const roleNames = ["rakshak_membership_reader", "rakshak_patient_blood", "rakshak_coordinator_blood", "rakshak_hospital_blood_reader", "rakshak_public_content_reader", "rakshak_outbox_publisher", "rakshak_outbox_owner"];
       const roles = await pool.query("SELECT rolname, rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolbypassrls FROM pg_roles WHERE rolname = ANY($1::text[])", [roleNames]);
       assert.equal(roles.rows.length, roleNames.length);
       for (const role of roles.rows) {
@@ -86,7 +86,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         assert.equal(role.rolsuper, false, role.rolname + " must not be a superuser");
         assert.equal(role.rolcreatedb, false, role.rolname + " must not create databases");
         assert.equal(role.rolcreaterole, false, role.rolname + " must not create roles");
-        assert.equal(role.rolbypassrls, false, role.rolname + " must not bypass row security");
+        assert.equal(role.rolbypassrls, role.rolname === "rakshak_outbox_owner", role.rolname + " has an unexpected row-security bypass setting");
       }
       const privileges = await pool.query(
         "SELECT " +
@@ -99,7 +99,9 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         "has_table_privilege('rakshak_public_content_reader', 'blood.request', 'SELECT') AS public_cannot_read_blood, " +
         "has_column_privilege('rakshak_outbox_publisher', 'outbox.event', 'published_at', 'UPDATE') AS publisher_cannot_update_directly, " +
         "has_function_privilege('rakshak_outbox_publisher', 'outbox.mark_published(uuid)', 'EXECUTE') AS publisher_can_mark_published, " +
-        "has_column_privilege('rakshak_outbox_publisher', 'outbox.event', 'payload', 'UPDATE') AS publisher_cannot_rewrite_payload"
+        "has_column_privilege('rakshak_outbox_publisher', 'outbox.event', 'payload', 'UPDATE') AS publisher_cannot_rewrite_payload, " +
+        "has_column_privilege('rakshak_outbox_owner', 'outbox.event', 'published_at', 'UPDATE') AS outbox_owner_can_mark_published, " +
+        "has_column_privilege('rakshak_outbox_owner', 'outbox.event', 'payload', 'SELECT') AS outbox_owner_cannot_read_payload"
       );
       const access = privileges.rows[0];
       assert.equal(access.patient_reads_own_scope, true);
@@ -112,6 +114,8 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       assert.equal(access.publisher_cannot_update_directly, false);
       assert.equal(access.publisher_can_mark_published, true);
       assert.equal(access.publisher_cannot_rewrite_payload, false);
+      assert.equal(access.outbox_owner_can_mark_published, true);
+      assert.equal(access.outbox_owner_cannot_read_payload, false);
       const client = await pool.connect();
       try {
         await client.query("SET ROLE rakshak_public_content_reader");

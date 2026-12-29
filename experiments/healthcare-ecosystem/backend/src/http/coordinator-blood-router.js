@@ -3,8 +3,8 @@ function errorResponse(error) {
     return { status: 400, body: { error: "INVALID_REQUEST_ID" } };
   }
   const errors = {
-    INVALID_ORGANISATION: [401, "ORGANISATION_CONTEXT_REQUIRED"],
-    INVALID_ACTOR: [401, "AUTHENTICATION_REQUIRED"],
+    INVALID_MEMBERSHIP_CONTEXT: [401, "AUTHENTICATION_REQUIRED"],
+    MEMBERSHIP_NOT_AUTHORIZED: [403, "MEMBERSHIP_NOT_AUTHORIZED"],
     INVALID_REQUEST: [400, "INVALID_REQUEST"],
     INVALID_INPUT: [400, "INVALID_INPUT"],
     INVALID_LIMIT: [400, "INVALID_LIMIT"],
@@ -18,14 +18,8 @@ function errorResponse(error) {
   return { status, body: { error: code } };
 }
 
-function hasOrganisationContext(context) {
-  return typeof context.organisationId === "string" && context.organisationId.trim().length > 0;
-}
-
-function hasActorContext(context) {
-  return Boolean(context.actor &&
-    typeof context.actor.personId === "string" && context.actor.personId.trim() &&
-    typeof context.actor.membershipId === "string" && context.actor.membershipId.trim());
+function hasText(value) {
+  return typeof value === "string" && value.trim().length > 0;
 }
 
 function validTransition(body) {
@@ -48,8 +42,24 @@ function parsePagination(searchParams) {
   };
 }
 
-export function createCoordinatorBloodRouter(service) {
+export function createCoordinatorBloodRouter(service, authoriser) {
   if (!service) throw new Error("COORDINATOR_BLOOD_SERVICE_REQUIRED");
+  if (!authoriser || typeof authoriser.requireOrganisationMembership !== "function") {
+    throw new Error("MEMBERSHIP_AUTHORISER_REQUIRED");
+  }
+
+  async function requireCoordinator(context) {
+    if (!context.principal || !hasText(context.principal.personId) ||
+        !hasText(context.membershipId) || !hasText(context.organisationId)) {
+      throw new Error("INVALID_MEMBERSHIP_CONTEXT");
+    }
+    return authoriser.requireOrganisationMembership({
+      personId: context.principal.personId,
+      membershipId: context.membershipId,
+      organisationId: context.organisationId,
+      allowedRoles: ["coordinator"]
+    });
+  }
 
   return async function route(method, url, context = {}) {
     try {
@@ -63,32 +73,25 @@ export function createCoordinatorBloodRouter(service) {
       const base = "/api/v1/organisations/current/blood/requests";
       if (path === base) {
         if (method !== "GET") return { status: 405, body: { error: "METHOD_NOT_ALLOWED" } };
-        if (!hasOrganisationContext(context)) {
-          return { status: 401, body: { error: "ORGANISATION_CONTEXT_REQUIRED" } };
-        }
+        const membership = await requireCoordinator(context);
         const pagination = parsePagination(parsed.searchParams);
-        const result = await service.list(context.organisationId, pagination.limit, pagination.before);
+        const result = await service.list(membership.organisationId, pagination.limit, pagination.before);
         return { status: 200, body: result };
       }
 
       const transition = /^\/api\/v1\/organisations\/current\/blood\/requests\/([^/]+)\/transitions$/.exec(path);
       if (transition) {
         if (method !== "POST") return { status: 405, body: { error: "METHOD_NOT_ALLOWED" } };
-        if (!hasOrganisationContext(context)) {
-          return { status: 401, body: { error: "ORGANISATION_CONTEXT_REQUIRED" } };
-        }
-        if (!hasActorContext(context)) {
-          return { status: 401, body: { error: "AUTHENTICATION_REQUIRED" } };
-        }
         if (!validTransition(context.body)) {
           return { status: 400, body: { error: "INVALID_INPUT" } };
         }
+        const membership = await requireCoordinator(context);
         const request = await service.transition(
-          context.organisationId,
+          membership.organisationId,
           decodeURIComponent(transition[1]),
           {
-            personId: context.actor.personId,
-            membershipId: context.actor.membershipId
+            personId: membership.personId,
+            membershipId: membership.membershipId
           },
           {
             expectedVersion: context.body.expectedVersion,
@@ -102,10 +105,8 @@ export function createCoordinatorBloodRouter(service) {
       const detail = /^\/api\/v1\/organisations\/current\/blood\/requests\/([^/]+)$/.exec(path);
       if (detail) {
         if (method !== "GET") return { status: 405, body: { error: "METHOD_NOT_ALLOWED" } };
-        if (!hasOrganisationContext(context)) {
-          return { status: 401, body: { error: "ORGANISATION_CONTEXT_REQUIRED" } };
-        }
-        const result = await service.detail(context.organisationId, decodeURIComponent(detail[1]));
+        const membership = await requireCoordinator(context);
+        const result = await service.detail(membership.organisationId, decodeURIComponent(detail[1]));
         return result
           ? { status: 200, body: result }
           : { status: 404, body: { error: "REQUEST_NOT_FOUND" } };

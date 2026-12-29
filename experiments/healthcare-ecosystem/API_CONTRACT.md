@@ -46,6 +46,15 @@ The route factory receives `organisationId`, actor person and membership referen
 
 The backend also contains an internal `createHospitalBloodService` for read-only outgoing request history. It lists requests by the supplied hospital facility ID and returns one request with its transition history only when the request belongs to that facility. The result includes the receiving blood-service name and omits patient person identifiers. The service has no HTTP route and does not verify that the caller is an approved member of the hospital organisation. A future hospital route must receive a facility context derived from verified organisation membership.
 
+An unmounted `createHospitalBloodRouter` factory describes the intended read-only hospital endpoints:
+
+| Method and path | Purpose |
+| --- | --- |
+| GET /api/v1/facilities/current/blood/requests | List requests submitted against the active facility context, with bounded cursor pagination. |
+| GET /api/v1/facilities/current/blood/requests/{id} | Read one facility-scoped request and its transition history. |
+
+The factory receives `facilityId` from its caller. It is not an authentication layer and cannot establish that a person belongs to the facility's hospital organisation. Do not mount it until the signed-in application derives the facility context from verified membership.
+
 A new request is accepted only when the selected facility and receiving organisation are active and the receiving organisation is a blood service. The request stores the current person ID supplied to the service, a submission key, facility and receiving organisation. It does not accept patient IDs, names, phone numbers, blood group, units, diagnoses or uploaded slips from the request body.
 
 ## Endpoints

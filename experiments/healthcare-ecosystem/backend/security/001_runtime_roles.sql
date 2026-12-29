@@ -120,8 +120,23 @@ GRANT SELECT (
   id, aggregate_id, aggregate_version, event_type, schema_version,
   payload, created_at, published_at
 ) ON outbox.event TO rakshak_outbox_publisher;
-GRANT UPDATE (published_at)
-  ON outbox.event TO rakshak_outbox_publisher;
+CREATE OR REPLACE FUNCTION outbox.mark_published(p_event_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $function$
+BEGIN
+  UPDATE outbox.event
+  SET published_at = clock_timestamp()
+  WHERE id = p_event_id
+    AND published_at IS NULL;
+  RETURN FOUND;
+END
+$function$;
+
+REVOKE ALL ON FUNCTION outbox.mark_published(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION outbox.mark_published(uuid) TO rakshak_outbox_publisher;
 
 ALTER TABLE platform.membership ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS rakshak_membership_own_person ON platform.membership;
@@ -202,7 +217,3 @@ CREATE POLICY rakshak_outbox_pending_read ON outbox.event
   FOR SELECT TO rakshak_outbox_publisher
   USING (published_at IS NULL);
 DROP POLICY IF EXISTS rakshak_outbox_mark_published ON outbox.event;
-CREATE POLICY rakshak_outbox_mark_published ON outbox.event
-  FOR UPDATE TO rakshak_outbox_publisher
-  USING (published_at IS NULL)
-  WITH CHECK (published_at IS NOT NULL);

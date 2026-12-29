@@ -34,6 +34,8 @@ The first patient operation layer is now present: active facility and blood-serv
 
 Implement the agreed API contract and connect the existing healthcare interface to it. Preserve the general landing page and show role-specific features after identity and membership are established. Avoid a second copy of the interface. Show pending, empty, conflict and failure states.
 
+The shared landing page now links to the existing role pages through a fictional workspace selector. The patient page groups the current blood-coordination and appointment/refill sample workflows in one place. This is navigation only: it does not create a signed-in session or connect the patient blood-request API. The remaining interface work is to integrate the patient directory, submission and request-history operations after server-side identity is available, then build the staff queue against verified organisation membership.
+
 ### 5. Event publication
 
 Publish committed outbox events to the healthcare Kafka topic. Test restart and duplicate delivery with fictional records. Add a notification adapter that records simulated delivery attempts without contacting anyone. Keep staff acknowledgment as an explicit action.

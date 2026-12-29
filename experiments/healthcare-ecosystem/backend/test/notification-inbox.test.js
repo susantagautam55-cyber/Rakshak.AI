@@ -22,7 +22,8 @@ test("inbox query and view audit share a transaction and recipient context", asy
   const pool = poolWith(rows);
   assert.deepEqual(await listInbox(pool, "person"), rows);
   assert.equal(pool.calls[0].sql, "BEGIN");
-  assert.deepEqual(pool.calls[1].params, ["rakshak.person_id", "person"]);
+  assert.match(pool.calls[1].sql, /set_config\('rakshak.person_id'/);
+  assert.deepEqual(pool.calls[1].params, ["person"]);
   assert.match(pool.calls[2].sql, /INSERT INTO audit_outbox.event/);
   assert.equal(pool.calls[2].params[1], "notification.inbox.viewed");
   assert.equal(pool.calls[2].params[3], "person");

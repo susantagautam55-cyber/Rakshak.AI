@@ -45,7 +45,10 @@ route context is derived from that person. Coordinator and hospital contexts
 use the selected membership only as a selector, check that it belongs to the
 resolved identity and then revalidate it against the database before creating
 the route context. The identity resolver has its own restricted non-login
-database role.
+database role. It now checks the local person's `access_status` and the
+selected identity link's `status` before loading memberships. A suspended
+person or revoked login link is denied, and this role can read but not modify
+those status fields. No account-administration endpoint is included.
 
 An authenticated-route composition adapter now calls the identity resolver,
 builds the route context and only then invokes the existing patient,

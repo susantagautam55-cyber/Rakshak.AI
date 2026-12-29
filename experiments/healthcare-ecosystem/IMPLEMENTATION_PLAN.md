@@ -66,6 +66,27 @@ complete the provider and session design in
 cookie, session table or provider integration until that design has been
 reviewed and the identity provider has been selected.
 
+### 3B. Person identity and guardian model
+
+The person identity design is documented in
+[Person identity and guardian model](PERSON_IDENTITY_AND_GUARDIAN_MODEL.md).
+Every individual has an independent, permanent person UUID. Citizenship,
+passport and other government identity documents are optional evidence and
+must not become a primary key, login credential or family identifier.
+
+Children receive their own person records even when they have no document or
+login account. Parent and guardian relationships connect separate person
+records, but a relationship alone grants no access. Any future dependent
+workflow must use a separately reviewed, scoped and revocable guardian
+authorization that is checked by the backend on every protected request.
+
+Do not add document-number storage, document verification, guardian
+authorization tables or dependent request routes in this step. First review
+the accepted document types, verification method, encryption and key
+management, retention and deletion, guardian evidence, consent, disputes,
+age-related rules and partner responsibilities. The current blood workflow
+remains self-request only. Keep all examples fictional.
+
 ### 4. API and interface
 
 Implement the agreed API contract and connect the existing healthcare interface to it. Preserve the general landing page and show role-specific features after identity and membership are established. Avoid a second copy of the interface. Show pending, empty, conflict and failure states.

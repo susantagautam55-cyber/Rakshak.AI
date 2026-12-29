@@ -52,11 +52,10 @@ export function createCoordinatorBloodRouter(service) {
   if (!service) throw new Error("COORDINATOR_BLOOD_SERVICE_REQUIRED");
 
   return async function route(method, url, context = {}) {
-    const parsed = new URL(url, "http://localhost");
-    const path = parsed.pathname.replace(/\/+$/, "") || "/";
-    const base = "/api/v1/organisations/current/blood/requests";
-
     try {
+      const parsed = new URL(url, "http://localhost");
+      const path = parsed.pathname.replace(/\/+$/, "") || "/";
+      const base = "/api/v1/organisations/current/blood/requests";
       if (path === base) {
         if (method !== "GET") return { status: 405, body: { error: "METHOD_NOT_ALLOWED" } };
         if (!hasOrganisationContext(context)) {
@@ -67,7 +66,7 @@ export function createCoordinatorBloodRouter(service) {
         return { status: 200, body: result };
       }
 
-      const transition = new RegExp("^" + base.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&") + "/([^/]+)/transitions$").exec(path);
+      const transition = /^\/api\/v1\/organisations\/current\/blood\/requests\/([^/]+)\/transitions$/.exec(path);
       if (transition) {
         if (method !== "POST") return { status: 405, body: { error: "METHOD_NOT_ALLOWED" } };
         if (!hasOrganisationContext(context)) {
@@ -95,7 +94,7 @@ export function createCoordinatorBloodRouter(service) {
         return { status: 200, body: { request } };
       }
 
-      const detail = new RegExp("^" + base.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&") + "/([^/]+)$").exec(path);
+      const detail = /^\/api\/v1\/organisations\/current\/blood\/requests\/([^/]+)$/.exec(path);
       if (detail) {
         if (method !== "GET") return { status: 405, body: { error: "METHOD_NOT_ALLOWED" } };
         if (!hasOrganisationContext(context)) {

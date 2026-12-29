@@ -369,10 +369,16 @@ test("authenticated route composition refuses unresolved identities before calli
     coordinatorRouter: async () => { called = true; },
     hospitalRouter: async () => { called = true; }
   });
-  await assert.rejects(
-    routes.patient("GET", "/api/v1/blood/requests", {}),
-    { message: "SESSION_NOT_AUTHENTICATED" }
-  );
+  const result = await routes.patient("GET", "/api/v1/blood/requests", {});
+  assert.deepEqual(result, {
+    status: 401,
+    body: { error: "AUTHENTICATION_REQUIRED" }
+  });
+  const account = await routes.me({});
+  assert.deepEqual(account, {
+    status: 401,
+    body: { error: "AUTHENTICATION_REQUIRED" }
+  });
   assert.equal(called, false);
 });
 

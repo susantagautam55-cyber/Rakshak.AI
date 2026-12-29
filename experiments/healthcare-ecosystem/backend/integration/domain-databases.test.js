@@ -229,7 +229,7 @@ test("identity, organisation and blood domains operate from separate databases",
         organisationPool: directoryRuntime
       });
       const coordinatorQueue = await coordinatorService.list(bloodOrgId);
-      assert.equal(coordinatorQueue.requests.length, 1);
+      assert.equal(coordinatorQueue.requests.length, 2);
       assert.equal(
         coordinatorQueue.requests[0].hospital_facility_name,
         "Fictional Hospital Facility"
@@ -247,7 +247,7 @@ test("identity, organisation and blood domains operate from separate databases",
         organisationPool: directoryRuntime
       });
       const hospitalQueue = await hospitalService.list(facilityId);
-      assert.equal(hospitalQueue.requests.length, 1);
+      assert.equal(hospitalQueue.requests.length, 2);
       assert.equal(
         hospitalQueue.requests[0].receiving_organisation_name,
         "Fictional Blood Service"

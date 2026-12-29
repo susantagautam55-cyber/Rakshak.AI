@@ -30,3 +30,10 @@ test("invalid transitions and versions are rejected", () => {
   assert.throws(() => proposeTransition(request, "acknowledged", 0), /INVALID_VERSION/);
   assert.equal(canTransition("unknown", "closed"), false);
 });
+test("ready for collection requires coordination to be underway", () => {
+  const request = { id: "request-002", status: "acknowledged", version: 2 };
+  assert.equal(canTransition("acknowledged", "coordinating"), true);
+  assert.equal(canTransition("coordinating", "ready_for_collection"), true);
+  assert.equal(canTransition("acknowledged", "ready_for_collection"), false);
+  assert.throws(() => proposeTransition(request, "ready_for_collection", 2), /INVALID_TRANSITION/);
+});

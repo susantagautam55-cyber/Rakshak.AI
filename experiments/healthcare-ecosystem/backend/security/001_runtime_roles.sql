@@ -59,12 +59,15 @@ REVOKE ALL ON ALL TABLES IN SCHEMA platform, directory, blood, outbox, integrati
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA platform, directory, blood, outbox, integration, content FROM PUBLIC;
 
 GRANT USAGE ON SCHEMA platform TO rakshak_rate_limit_owner;
-GRANT SELECT (key_hash, window_started_at, attempt_count, expires_at)
-  ON platform.rate_limit_bucket TO rakshak_rate_limit_owner;
-GRANT INSERT (key_hash, window_started_at, attempt_count, expires_at)
-  ON platform.rate_limit_bucket TO rakshak_rate_limit_owner;
-GRANT UPDATE (attempt_count)
-  ON platform.rate_limit_bucket TO rakshak_rate_limit_owner;
+GRANT SELECT (
+  key_hash, capacity, refill_window_ms, tokens_remaining, last_refill_at, expires_at
+) ON platform.rate_limit_bucket TO rakshak_rate_limit_owner;
+GRANT INSERT (
+  key_hash, capacity, refill_window_ms, tokens_remaining, last_refill_at, expires_at
+) ON platform.rate_limit_bucket TO rakshak_rate_limit_owner;
+GRANT UPDATE (
+  capacity, refill_window_ms, tokens_remaining, last_refill_at, expires_at
+) ON platform.rate_limit_bucket TO rakshak_rate_limit_owner;
 GRANT DELETE ON platform.rate_limit_bucket TO rakshak_rate_limit_owner;
 GRANT CREATE ON SCHEMA platform TO rakshak_rate_limit_owner;
 GRANT rakshak_rate_limit_owner TO CURRENT_USER;
@@ -72,12 +75,13 @@ SET ROLE rakshak_rate_limit_owner;
 
 CREATE OR REPLACE FUNCTION platform.consume_rate_limit_bucket(
   p_key_hash bytea,
+  p_capacity integer,
   p_window_ms integer
 )
 RETURNS TABLE (
-  attempt_count integer,
-  window_started_at timestamptz,
-  window_ends_at timestamptz,
+  allowed boolean,
+  tokens_remaining numeric,
+  retry_after_ms bigint,
   checked_at timestamptz
 )
 LANGUAGE plpgsql
@@ -86,22 +90,24 @@ SET search_path = pg_catalog
 AS $function$
 DECLARE
   v_now timestamptz := clock_timestamp();
-  v_window_started_at timestamptz;
-  v_window_ends_at timestamptz;
-  v_attempt_count integer;
+  v_existing_capacity integer;
+  v_existing_window_ms integer;
+  v_existing_tokens numeric;
+  v_last_refill_at timestamptz;
+  v_elapsed_ms numeric;
+  v_refilled_tokens numeric;
+  v_tokens_after numeric;
+  v_allowed boolean;
+  v_retry_after_ms bigint;
 BEGIN
   IF p_key_hash IS NULL OR octet_length(p_key_hash) <> 32 THEN
     RAISE EXCEPTION 'INVALID_RATE_LIMIT_KEY' USING ERRCODE = '22023';
   END IF;
 
-  IF p_window_ms IS NULL OR p_window_ms < 1 OR p_window_ms > 86400000 THEN
-    RAISE EXCEPTION 'INVALID_RATE_LIMIT_WINDOW' USING ERRCODE = '22023';
+  IF p_capacity IS NULL OR p_capacity < 1 OR p_capacity > 1000000 OR
+      p_window_ms IS NULL OR p_window_ms < 1 OR p_window_ms > 86400000 THEN
+    RAISE EXCEPTION 'INVALID_RATE_LIMIT_POLICY' USING ERRCODE = '22023';
   END IF;
-
-  v_window_started_at := to_timestamp(
-    floor(extract(epoch FROM v_now) * 1000 / p_window_ms) * p_window_ms / 1000.0
-  );
-  v_window_ends_at := v_window_started_at + (p_window_ms * interval '1 millisecond');
 
   DELETE FROM platform.rate_limit_bucket AS expired
   WHERE expired.ctid IN (
@@ -113,23 +119,67 @@ BEGIN
     FOR UPDATE SKIP LOCKED
   );
 
-  INSERT INTO platform.rate_limit_bucket AS existing (
-    key_hash, window_started_at, attempt_count, expires_at
+  INSERT INTO platform.rate_limit_bucket (
+    key_hash, capacity, refill_window_ms, tokens_remaining,
+    last_refill_at, expires_at
   )
-  VALUES (p_key_hash, v_window_started_at, 1, v_window_ends_at)
-  ON CONFLICT (key_hash, window_started_at)
-  DO UPDATE SET attempt_count = existing.attempt_count + 1
-  RETURNING existing.attempt_count INTO v_attempt_count;
+  VALUES (
+    p_key_hash, p_capacity, p_window_ms, p_capacity,
+    v_now, v_now + (p_window_ms * interval '1 millisecond')
+  )
+  ON CONFLICT (key_hash) DO NOTHING;
 
-  RETURN QUERY SELECT v_attempt_count, v_window_started_at, v_window_ends_at, v_now;
+  SELECT bucket.capacity, bucket.refill_window_ms,
+         bucket.tokens_remaining, bucket.last_refill_at
+  INTO v_existing_capacity, v_existing_window_ms,
+       v_existing_tokens, v_last_refill_at
+  FROM platform.rate_limit_bucket AS bucket
+  WHERE bucket.key_hash = p_key_hash
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'RATE_LIMIT_BUCKET_UNAVAILABLE';
+  END IF;
+
+  v_elapsed_ms := GREATEST(
+    0::numeric,
+    extract(epoch FROM (v_now - v_last_refill_at)) * 1000
+  );
+  v_refilled_tokens := LEAST(
+    v_existing_capacity::numeric,
+    v_existing_tokens +
+      (v_elapsed_ms * v_existing_capacity / v_existing_window_ms)
+  );
+  v_refilled_tokens := LEAST(p_capacity::numeric, v_refilled_tokens);
+  v_allowed := v_refilled_tokens >= 1;
+
+  IF v_allowed THEN
+    v_tokens_after := v_refilled_tokens - 1;
+    v_retry_after_ms := 0;
+  ELSE
+    v_tokens_after := v_refilled_tokens;
+    v_retry_after_ms := CEIL(
+      ((1 - v_tokens_after) * p_window_ms) / p_capacity
+    )::bigint;
+  END IF;
+
+  UPDATE platform.rate_limit_bucket
+  SET capacity = p_capacity,
+      refill_window_ms = p_window_ms,
+      tokens_remaining = v_tokens_after,
+      last_refill_at = v_now,
+      expires_at = v_now + (p_window_ms * interval '1 millisecond')
+  WHERE key_hash = p_key_hash;
+
+  RETURN QUERY SELECT v_allowed, v_tokens_after, v_retry_after_ms, v_now;
 END
 $function$;
 
-REVOKE ALL ON FUNCTION platform.consume_rate_limit_bucket(bytea, integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION platform.consume_rate_limit_bucket(bytea, integer, integer) FROM PUBLIC;
 RESET ROLE;
 REVOKE CREATE ON SCHEMA platform FROM rakshak_rate_limit_owner;
 REVOKE rakshak_rate_limit_owner FROM CURRENT_USER;
-GRANT EXECUTE ON FUNCTION platform.consume_rate_limit_bucket(bytea, integer)
+GRANT EXECUTE ON FUNCTION platform.consume_rate_limit_bucket(bytea, integer, integer)
   TO rakshak_rate_limit_manager;
 
 GRANT USAGE ON SCHEMA platform TO rakshak_session_manager;

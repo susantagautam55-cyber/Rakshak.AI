@@ -448,7 +448,7 @@ test("identity, organisation, blood and notification domains operate from separa
         error => error.code === "42501"
       );
       await assert.rejects(
-        identityRuntime.query("SELECT * FROM platform.identity_link"),
+        identityRuntime.query("SELECT created_at FROM platform.app_session"),
         error => error.code === "42501"
       );
       await assert.rejects(

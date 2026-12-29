@@ -11,7 +11,7 @@ export async function transaction(pool, work) {
     await client.query("ROLLBACK");
     throw error;
   } finally {
-    client.release();
+    await client.release();
   }
 }
 

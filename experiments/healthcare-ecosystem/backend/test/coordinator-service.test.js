@@ -20,7 +20,7 @@ function transactionPoolWith(responses) {
     async query(sql, params) {
       const statement = sql.trim();
       calls.push({ statement, params });
-      if (["BEGIN", "COMMIT", "ROLLBACK"].includes(statement)) return { rows: [] };
+      if (["BEGIN", "COMMIT", "ROLLBACK"].includes(statement) || statement.startsWith("SELECT set_config(")) return { rows: [] };
       if (!responses.length) throw new Error("UNEXPECTED_QUERY");
       return { rows: responses.shift() };
     },

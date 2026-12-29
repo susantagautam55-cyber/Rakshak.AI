@@ -56,3 +56,9 @@ The store writes a planned attempt using the existing notification table. The un
 The planner and store have unit tests using a fake pool. Real PostgreSQL constraint and concurrency tests remain pending. No SMS, calls, push delivery or live notification service is connected.
 
 Next work: resolve recipients from the workflow, implement delivery state and staff acknowledgment separately, and verify the complete flow in an isolated database.
+
+## Recording notification outcomes
+
+The outcome recorder changes a planned attempt to sent or failed. Repeating the same outcome is a no-op; a conflicting terminal outcome is rejected. It uses a row lock and transaction, but has only been tested with a fake pool.
+
+This is not a delivery adapter. No notification is actually sent by this module. A sent outcome does not mean that a person read or acknowledged the request. Recipient selection, retries, acknowledgment and integrated database testing remain pending.

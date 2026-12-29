@@ -105,7 +105,12 @@
     </div>
     <p id="patientStatus" class="status" role="status"></p>
     <div class="request-context" aria-live="polite">
-      <p class="eyebrow">My request</p>
+      <p class="eyebrow">Your requests</p>
+      <label for="patientRequestPicker">Select a request
+        <select id="patientRequestPicker">
+          <option value="">No requests submitted yet</option>
+        </select>
+      </label>
       <p id="patientRequestSource" class="muted">No request has been submitted in this sample session.</p>
       <ol id="patientHistory"></ol>
     </div>

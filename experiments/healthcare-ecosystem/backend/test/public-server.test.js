@@ -60,6 +60,8 @@ test("local landing page and its assets are served", async () => {
         assert.match(html, /Sample District Hospital/);
         assert.match(html, /Fictional workspace preview/);
         assert.match(html, /BR-SAMPLE-1001/);
+        assert.match(html, /data-request-status="coordinating"/);
+        assert.match(html, /data-request-status="ready_for_collection"/);
         assert.match(html, /not connected to a hospital/i);
       }
       if (path.endsWith("/blood-coordination.html")) {
@@ -72,10 +74,15 @@ test("local landing page and its assets are served", async () => {
         assert.match(html, /id="dutyRoster"/);
         assert.match(html, /id="patientRequestSource"/);
         assert.match(html, /id="patientRequestPicker"/);
+        assert.match(html, /id="startCoordination"/);
+        assert.match(html, /Mark ready for collection/);
         assert.match(html, /Your requests/);
         const script = await fetch(base + "/experiments/accident-detection/frontend/js/blood-coordination.js");
         const scriptText = await script.text();
         assert.match(scriptText, /Ready for collection/);
+        assert.match(scriptText, /Coordination underway/);
+        assert.match(scriptText, /beginBloodCoordination/);
+        assert.match(scriptText, /markReadyForCollection/);
         assert.match(scriptText, /does not confirm that a transfusion occurred/);
         assert.match(scriptText, /a coordinator has accepted the request for follow-up/i);
         assert.match(scriptText, /patientRequestPicker/);

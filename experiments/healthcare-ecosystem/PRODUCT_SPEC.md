@@ -26,6 +26,12 @@ The menu changes with the selected workspace. Common news and notices remain acc
 
 A person can have more than one workspace. A doctor can also use patient services through the same account. Professional and organization roles require a separate approval process; registration alone does not grant them. A workspace is not the same as a person or an organization.
 
+## Current interface preview
+
+The root landing page contains a sample account selector and an active-workspace selector. Its fictional profiles demonstrate patient services alongside a doctor, hospital, ambulance, blood coordination or pharmacy workspace. The selected workspace changes the welcome panel and its example menu.
+
+This is a frontend preview only. The sample profiles are not loaded from identity or membership records, and selecting a workspace does not grant access. The real signed-in dashboard, identity provider and approved membership retrieval still need to be implemented.
+
 ## Proposed workspaces
 
 ### Patient

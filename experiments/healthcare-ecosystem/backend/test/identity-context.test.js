@@ -96,6 +96,8 @@ test("verified identity resolves to a local person and only that person's curren
 
   const identityQuery = pool.calls.find(call => call.sql.includes("FROM platform.identity_link"));
   assert.deepEqual(identityQuery.values, [session.issuer, session.subject]);
+  assert.ok(identityQuery.sql.includes("identity_link.status = 'active'"));
+  assert.ok(identityQuery.sql.includes("person.access_status = 'active'"));
   const membershipQuery = pool.calls.find(call => call.sql.includes("FROM platform.membership AS membership"));
   assert.deepEqual(membershipQuery.values, ["person-001", now.toISOString()]);
   assert.match(membershipQuery.sql, /membership\.status = 'active'/);
@@ -149,11 +151,11 @@ test("an identity context is rejected after its verified session expires", async
   );
 });
 
-test("an authenticated identity without a local person link is not admitted", async () => {
+test("an identity without an active local person link is not admitted", async () => {
   const pool = poolStub({ personId: null });
   await assert.rejects(
     resolverFor(pool).resolve({}),
-    { message: "IDENTITY_NOT_LINKED" }
+    { message: "IDENTITY_NOT_AVAILABLE" }
   );
   assert.equal(pool.calls.length, 1);
 });

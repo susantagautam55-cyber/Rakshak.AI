@@ -73,17 +73,25 @@ verifier, exact origin allowlisting and session-bound CSRF validation for
 state-changing methods. These are tested helpers only; they do not set browser
 cookies or guard a live HTTP route.
 
+A database-backed token-bucket rate limiter is also implemented. It uses
+HMAC digests rather than storing raw source addresses or account identifiers,
+supports separate explicit policies for each operation, shares counters
+atomically across application instances, and refills gradually rather than
+resetting at a fixed-window boundary. Its runtime role can execute one
+restricted database function and cannot directly access the bucket table.
+Database errors propagate so a future protected endpoint can fail closed.
+
 No identity provider, provider callback, login or logout endpoint, configured
-browser origin, rate limit, account-wide revocation or account-linking process
-has been selected or connected. The provider response verifier and HTTP
+production origin or account-linking process has been selected or connected.
+The provider response verifier, deployment rate-limit policies and HTTP
 composition still need to be implemented and reviewed. Keep the route factories
 unmounted until that integration is complete and tested.
 
 Before wiring the authenticated-route adapter into the HTTP server, complete
 the remaining provider and HTTP security design in
 [Sign-in and session security](SESSION_SECURITY.md). Do not set a login cookie
-or connect the request guard until the selected provider, production origin,
-rate-limit and recovery controls have been reviewed.
+or connect the request guard or rate limiter until the selected provider,
+production origin, rate-limit policies and recovery controls have been reviewed.
 
 ### 3B. Person identity and guardian model
 

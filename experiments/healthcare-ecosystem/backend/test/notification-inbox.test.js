@@ -21,10 +21,12 @@ test("inbox returns only sent in-app notifications under recipient context", asy
   const pool = poolWith(rows);
   assert.deepEqual(await listInbox(pool, "person"), rows);
   assert.deepEqual(pool.calls[1].params, ["rakshak.person_id", "person"]);
+  assert.match(pool.calls[2].sql, /INSERT INTO audit_outbox.event/);
   assert.match(pool.calls[2].sql, /recipient_person_id = \$1/);
   assert.match(pool.calls[2].sql, /status = 'sent'/);
   assert.match(pool.calls[2].sql, /channel = 'in_app'/);
-  assert.deepEqual(pool.calls[2].params, ["person", 25]);
+  assert.deepEqual(pool.calls[2].params.slice(0, 2), ["person", 25]);
+  assert.match(pool.calls[2].params[2], /^[0-9a-f-]{36}$/i);
   assert.equal(pool.calls.at(-2).sql, "COMMIT");
 });
 

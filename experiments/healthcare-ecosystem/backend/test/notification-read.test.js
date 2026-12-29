@@ -18,13 +18,14 @@ function poolWith(responses) {
 
 test("a sent notification can be marked read inside recipient context", async () => {
   const pool = poolWith([
-    [], [{ id: "attempt", status: "sent" }], [{ read_at: "time" }]
+    [], [{ id: "attempt", status: "sent" }], [{ read_at: "time" }], []
   ]);
   assert.deepEqual(await markNotificationRead(pool, "attempt", "person"), {
     created: true, readAt: "time"
   });
   assert.deepEqual(pool.calls[1].params, ["person"]);
   assert.deepEqual(pool.calls[3].params, ["attempt", "person"]);
+  assert.match(pool.calls[4].sql, /INSERT INTO audit_outbox.event/);
   assert.equal(pool.calls.at(-2).sql, "COMMIT");
 });
 

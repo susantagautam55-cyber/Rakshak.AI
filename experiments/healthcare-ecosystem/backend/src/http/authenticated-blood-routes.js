@@ -27,6 +27,10 @@ export function createAuthenticatedBloodRoutes({
   if (typeof hospitalRouter !== "function") throw new Error("HOSPITAL_BLOOD_ROUTER_REQUIRED");
 
   return Object.freeze({
+    async directory(method, url) {
+      return patientRouter(method, url, {});
+    },
+
     async patient(method, url, request) {
       const identity = await identityResolver.resolve(request);
       const context = contextBuilder.patient(identity);

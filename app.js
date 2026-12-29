@@ -184,6 +184,28 @@ if (workspaceProfile && workspaceSelect && workspaceName && workspaceStatus) {
     }
   };
 
+  const workspacePreviewLinks = {
+    patient: [
+      { label: "Patient care overview", href: "/experiments/accident-detection/frontend/patient-pov.html" },
+      { label: "Blood request preview", href: "/experiments/accident-detection/frontend/blood-coordination.html" }
+    ],
+    doctor: [
+      { label: "Doctor workspace preview", href: "/experiments/accident-detection/frontend/doctor-pov.html" }
+    ],
+    hospital: [
+      { label: "Hospital workspace preview", href: "/experiments/accident-detection/frontend/hospital-pov.html" }
+    ],
+    ambulance: [
+      { label: "Ambulance workspace preview", href: "/experiments/accident-detection/frontend/responder-pov.html" }
+    ],
+    blood_coordination: [
+      { label: "Blood coordination preview", href: "/experiments/accident-detection/frontend/blood-coordination.html" }
+    ],
+    pharmacy: [
+      { label: "Medical store workspace preview", href: "/experiments/accident-detection/frontend/pharmacy-pov.html" }
+    ]
+  };
+
   let workspaceLoad = 0;
 
   function renderWorkspace() {
@@ -197,6 +219,14 @@ if (workspaceProfile && workspaceSelect && workspaceName && workspaceStatus) {
     for (const item of definition.items) {
       const entry = document.createElement("li");
       entry.textContent = item;
+      menu.appendChild(entry);
+    }
+    for (const item of workspacePreviewLinks[workspaceSelect.value] || []) {
+      const entry = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = item.href;
+      link.textContent = item.label;
+      entry.appendChild(link);
       menu.appendChild(entry);
     }
   }

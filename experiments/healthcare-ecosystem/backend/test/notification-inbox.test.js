@@ -9,6 +9,7 @@ function poolWith(rows) {
       calls.push({ sql, params });
       if (["BEGIN", "COMMIT", "ROLLBACK"].includes(sql)) return { rows: [] };
       if (sql.includes("set_config")) return { rows: [] };
+      if (sql.includes("INSERT INTO audit_outbox.event")) return { rows: [] };
       return { rows };
     },
     release() { calls.push({ sql: "RELEASE" }); }
@@ -16,17 +17,31 @@ function poolWith(rows) {
   return { calls, async connect() { return client; } };
 }
 
-test("inbox returns only sent in-app notifications under recipient context", async () => {
+test("inbox query and view audit share a transaction and recipient context", async () => {
   const rows = [{ id: "attempt", request_id: "request", read_at: null }];
   const pool = poolWith(rows);
   assert.deepEqual(await listInbox(pool, "person"), rows);
+  assert.equal(pool.calls[0].sql, "BEGIN");
   assert.deepEqual(pool.calls[1].params, ["rakshak.person_id", "person"]);
   assert.match(pool.calls[2].sql, /INSERT INTO audit_outbox.event/);
-  assert.match(pool.calls[2].sql, /recipient_person_id = \$1/);
-  assert.match(pool.calls[2].sql, /status = 'sent'/);
-  assert.match(pool.calls[2].sql, /channel = 'in_app'/);
-  assert.deepEqual(pool.calls[2].params.slice(0, 2), ["person", 25]);
-  assert.match(pool.calls[2].params[2], /^[0-9a-f-]{36}$/i);
+  assert.equal(pool.calls[2].params[1], "notification.inbox.viewed");
+  assert.equal(pool.calls[2].params[3], "person");
+  assert.equal(pool.calls[2].params[5], "notification_inbox");
+  assert.match(pool.calls[3].sql, /recipient_person_id = \$1/);
+  assert.match(pool.calls[3].sql, /status = 'sent'/);
+  assert.match(pool.calls[3].sql, /channel = 'in_app'/);
+  assert.deepEqual(pool.calls[3].params, ["person", 25]);
+  assert.equal(pool.calls.at(-2).sql, "COMMIT");
+  assert.equal(pool.calls.at(-1).sql, "RELEASE");
+});
+
+test("an empty inbox is still audited", async () => {
+  const pool = poolWith([]);
+  assert.deepEqual(await listInbox(pool, "person"), []);
+  assert.equal(
+    pool.calls.filter(call => call.sql.includes("INSERT INTO audit_outbox.event")).length,
+    1
+  );
   assert.equal(pool.calls.at(-2).sql, "COMMIT");
 });
 

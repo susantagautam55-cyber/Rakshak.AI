@@ -76,3 +76,11 @@ Migration 003 adds the read receipt table. Apply it after migrations 001 and 002
 The queue reader returns requests for a supplied receiving organisation, newest first. It uses a bounded page size and a cursor containing the exact database timestamp and request ID. The timestamp is kept as text to preserve PostgreSQL precision across pages.
 
 This is an internal query, not an API endpoint. The caller must establish the organisation context before using it. The queue is not yet connected to the interface. Its tests use a fake pool and do not verify PostgreSQL pagination or concurrent changes.
+
+## Request history and detail
+
+Patient history uses the same bounded cursor approach as the organisation queue. Patient and organisation detail queries return a matching request or null. The transition history reader returns ordered status summaries.
+
+These are internal read models. The caller must establish the current person and organisation context before using them. The history reader must only be called after the request has been resolved in that context. No HTTP routes are connected yet.
+
+The new tests use a fake pool. PostgreSQL pagination, timestamp handling and the full request workflow still need integration testing.

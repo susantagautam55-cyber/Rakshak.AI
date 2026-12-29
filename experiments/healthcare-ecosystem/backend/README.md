@@ -14,7 +14,7 @@ The lifecycle module proposes state changes in memory. It does not persist them 
 
 ## Database files
 
-The SQL files in `migrations` describe the proposed PostgreSQL foundation. Apply them in filename order to an empty, isolated development database after reviewing the schema. There is not yet a migration runner or a rollback procedure. Do not apply these files to a shared or production database.
+The SQL files in `migrations` describe the proposed PostgreSQL foundation. Apply them in filename order to an empty, isolated development database after reviewing the schema. A migration runner is available for isolated development. There is no rollback procedure. Do not apply these files to a shared or production database.
 
 ## Remaining work
 
@@ -108,3 +108,13 @@ Fixture 002 contains fictional public content for local development. Apply it af
 The public content tests use a fake pool. Verify publication windows against PostgreSQL before connecting the reader to an API.
 
 The public detail reader retrieves one news or notice entry by kind and ID using the same publication window as the list. It returns null when no matching published entry is available. The detail reader is not an HTTP route. Tests cover the query parameters and missing entries using a fake pool.
+
+## Migration runner
+
+The internal applyMigrations(pool) function applies the four listed SQL migrations in one transaction. It records file checksums and rejects changed or out-of-order migration history. A PostgreSQL transaction lock serializes calls using the same lock key.
+
+The caller supplies the pool. There is no command that connects to a database automatically. Run this only against an isolated development database after reviewing the migrations. Existing databases created by manually applying SQL do not have migration history and are not supported by this runner.
+
+When adding a migration, append its filename to the manifest in src/storage/migrations.js. Do not edit an already applied migration. The runner does not load fictional fixtures or provide a reset operation.
+
+The migration tests use a fake pool. Real PostgreSQL execution, rollback and concurrent execution remain unverified.

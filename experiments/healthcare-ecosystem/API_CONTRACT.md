@@ -6,6 +6,18 @@ Status: proposed for Milestone 0. This is a design contract, not a deployed API.
 
 The first API supports a patient submitting their own blood coordination request and participating staff managing the request. It does not determine medical urgency, compatibility, stock or collection. No slip upload or automated calling is included.
 
+## Current public preview endpoint
+
+The local public server also provides:
+
+| Method and path | Purpose |
+| --- | --- |
+| GET /api/public/workspace-preview/{profile} | Return workspace types for a fixed fictional profile used by the landing-page preview. |
+
+Supported profiles are `patient`, `doctor`, `hospital`, `ambulance`, `blood_coordination` and `pharmacy`. The response contains only a `workspaces` array of `{ "type": "..." }` values. The endpoint passes fixed fictional memberships through the backend workspace model. Unknown profiles return 404 and non-GET methods return 405.
+
+This endpoint is a UI preview, not part of the proposed signed-in API. It does not authenticate users, retrieve real memberships, identify an organisation or grant access. It is available through the local public server only.
+
 ## Endpoints
 
 | Method and path | Purpose |

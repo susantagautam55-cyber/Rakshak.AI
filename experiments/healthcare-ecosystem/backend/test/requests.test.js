@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { submitRequest, recordTransition } from "../src/blood/requests.js";
+import { submitRequest, recordTransition, recordOrganisationTransition } from "../src/blood/requests.js";
 
 function scriptedPool(responses) {
   const calls = [];
@@ -104,4 +104,61 @@ test("retries return the original request even if directory availability changed
   const result = await submitRequest(pool, "person-001", input);
   assert.equal(result.created, false);
   assert.equal(pool.calls.some(call => /JOIN platform.organisation receiving/.test(call.statement)), false);
+});
+test("organisation transition locks and updates only a request in that receiving organisation", async () => {
+  const current = { ...request, status: "acknowledged", version: 2 };
+  const updated = { ...current, status: "coordinating", version: 3 };
+  const pool = scriptedPool([[current], [updated], [], []]);
+  const result = await recordOrganisationTransition(
+    pool,
+    "organisation-001",
+    request.id,
+    { personId: "staff-001", membershipId: "membership-001" },
+    { nextStatus: "coordinating", expectedVersion: 2, reason: "Follow-up started" }
+  );
+
+  assert.deepEqual(result, updated);
+  assert.match(pool.calls[1].statement, /receiving_organisation_id = \$2 FOR UPDATE/);
+  assert.deepEqual(pool.calls[1].values, [request.id, "organisation-001"]);
+  assert.match(pool.calls[2].statement, /receiving_organisation_id = \$4/);
+  assert.deepEqual(pool.calls[2].values, [request.id, "coordinating", 3, "organisation-001"]);
+  assert.match(pool.calls[3].statement, /INSERT INTO blood.transition/);
+  assert.match(pool.calls[4].statement, /INSERT INTO outbox.event/);
+  assert.equal(pool.calls[5].statement, "COMMIT");
+});
+
+test("organisation transition does not update a request outside the supplied organisation", async () => {
+  const pool = scriptedPool([[]]);
+  await assert.rejects(
+    recordOrganisationTransition(
+      pool,
+      "another-organisation",
+      request.id,
+      { personId: "staff-001", membershipId: "membership-001" },
+      { nextStatus: "acknowledged", expectedVersion: 1 }
+    ),
+    /REQUEST_NOT_FOUND/
+  );
+  assert.match(pool.calls[1].statement, /receiving_organisation_id = \$2 FOR UPDATE/);
+  assert.equal(pool.calls.some(call => /UPDATE blood\.request/.test(call.statement)), false);
+  assert.equal(pool.calls.at(-2).statement, "ROLLBACK");
+});
+
+test("organisation transition requires a caller-supplied staff context", async () => {
+  const pool = scriptedPool([]);
+  await assert.rejects(
+    recordOrganisationTransition(pool, "organisation-001", request.id, { personId: "staff-001" }, {
+      nextStatus: "acknowledged",
+      expectedVersion: 1
+    }),
+    /INVALID_ACTOR/
+  );
+  await assert.rejects(
+    recordOrganisationTransition(pool, "", request.id, { personId: "staff-001", membershipId: "membership-001" }, {
+      nextStatus: "acknowledged",
+      expectedVersion: 1
+    }),
+    /INVALID_ORGANISATION/
+  );
+  assert.equal(pool.calls.length, 0);
 });

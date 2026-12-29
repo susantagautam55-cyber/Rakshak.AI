@@ -30,6 +30,29 @@ Implement request submission, retrieval, staff acknowledgment and allowed transi
 
 The first patient operation layer is now present: active facility and blood-service directory reads, transactional request submission, patient-scoped request history and detail, and a route factory for these operations. New submissions check that both selected directory records remain active and that the receiving organisation is a blood service. The route factory receives a person context from its caller; it is not a sign-in implementation and is not mounted on the public server. Staff membership checks and the staff-facing route layer remain pending. The coordinator service now provides an organisation-scoped request queue and detail with transition history. It includes the requesting facility name but omits the patient person ID from the coordinator response. It can also record an allowed workflow transition within the supplied receiving organisation, using a row lock, expected version, transition history and outbox event in one transaction. An unmounted `createCoordinatorBloodRouter` factory now maps organisation queue, detail and transition requests to that service. The factory accepts person and organisation context from its caller but does not establish or verify that context. It remains unmounted until the signed-in application can provide verified organisation membership and action permissions.
 
+### 3A. Identity and trusted request context
+
+The backend now contains a provider-neutral identity-context resolver. It
+expects a future session-verification adapter to validate the incoming
+session, maps the verified issuer and subject to a local person record, and
+loads that person's active organisation and facility memberships. It creates
+the available workspace list without treating a browser-selected workspace
+as an authorization decision.
+
+A route-context builder accepts only a principal created by the resolver.
+Patient route context is derived from that person. Coordinator and hospital
+contexts use the selected membership only as a selector, check that it belongs
+to the resolved identity and then revalidate it against the database before
+creating the route context. The identity resolver has its own restricted
+non-login database role.
+
+This is not a sign-in implementation. No identity provider, token/session
+verifier, login or logout endpoint, cookie, session revocation store or
+account-linking process has been selected. Before routes are mounted, implement
+the real session adapter and review cookie security, CSRF, origin validation,
+session rotation, revocation, rate limits and account recovery. Keep the route
+factories unmounted until that integration is complete and tested.
+
 ### 4. API and interface
 
 Implement the agreed API contract and connect the existing healthcare interface to it. Preserve the general landing page and show role-specific features after identity and membership are established. Avoid a second copy of the interface. Show pending, empty, conflict and failure states.

@@ -27,7 +27,7 @@ The first implementation covers person references, organisations, facilities, me
 | integration.notification_attempt | id, request_id, recipient_person_id, channel, status, attempted_at | Delivery status is independent of request status and acknowledgment. |
 | outbox.event | id, aggregate_id, event_type, schema_version, payload, created_at, published_at | Event identifier is unique; publish after the domain transaction commits. |
 
-Identifiers should be generated consistently across the application. Choose the exact PostgreSQL types during migration design. Store timestamps with time zone and display them in the user's local time. The table names and columns above are provisional, not executable SQL.
+Identifiers should be generated consistently across the application. The initial platform, session and blood tables correspond to the numbered migrations; entries marked future remain proposals. Store timestamps with time zone and display them in the user's local time.
 
 ## Person and sign-in access states
 
@@ -71,10 +71,10 @@ The first blood workflow still assumes the requester is the patient. Dependent r
 
 1. Create platform and directory structures, then person, identity link, organisation, membership and facility.
 2. Add application sessions bound to identity links, hashed tokens and lifecycle events.
-3. Create blood request, transition and assignment structures.
-3. Create outbox and notification attempt structures.
-4. Add fictional fixtures and run the acceptance checks in an isolated database.
-5. Review the resulting schema and recovery procedure before enabling persistent application use.
+3. Add blood request, transition and assignment structures.
+4. Add outbox and notification attempt structures, followed by notification and public-content support.
+5. Add fictional fixtures and run the acceptance checks in an isolated database.
+6. Review the resulting schema and recovery procedure before enabling persistent application use.
 
 The first migration must not include identity-document storage, document verification, guardian relationships or authorization tables, hospital-slip images, medical history, blood compatibility, inventory or pharmacy records. These are future capabilities and must not be created simply to reserve their names. Introduce them only after their data classification, permissions, verification process, retention and deletion rules have been reviewed.
 

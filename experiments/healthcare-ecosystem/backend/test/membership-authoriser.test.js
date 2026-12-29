@@ -116,10 +116,10 @@ test("invalid contexts and role lists are rejected before querying", async () =>
   assert.equal(pool.calls.length, 0);
 });
 
-test("invalid database pools and clocks are rejected", () => {
+test("invalid database pools and clocks are rejected", async () => {
   assert.throws(() => createMembershipAuthoriser(null), { message: "INVALID_DATABASE_POOL" });
   assert.throws(() => createMembershipAuthoriser(poolStub(), { clock: 1 }), { message: "INVALID_CLOCK" });
-  assert.rejects(
+  await assert.rejects(
     createMembershipAuthoriser(poolStub(), { clock: () => "not-a-date" })
       .requireOrganisationMembership({
         personId: "person-1",

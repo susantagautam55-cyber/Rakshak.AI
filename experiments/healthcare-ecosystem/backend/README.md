@@ -19,7 +19,7 @@ Identity, organisation, blood and notification use separate PostgreSQL databases
 
 The four blood workload URLs must point to the same logical database but use four different PostgreSQL login users. The two notification URLs must point to one notification database but use different login users. All eight runtime usernames must be distinct across the PostgreSQL cluster. Identity, organisation, blood and notification database names must be distinct.
 
-A single local PostgreSQL service can host these three logical databases for development. They still share a server administrator and server-level failure boundary. This is not physical isolation.
+A single local PostgreSQL service can host these four logical databases for development. They still share a server administrator and server-level failure boundary. This is not physical isolation.
 
 ### Migration and login setup
 
@@ -49,11 +49,11 @@ Migration credentials are separate from runtime credentials and must never be us
 - Separate patient, coordinator, hospital and outbox-publisher runtime credentials.
 - Opaque cross-domain references without foreign keys or joins into identity or organisation tables.
 - Database-level CONNECT restrictions and table-level permission groups with row-level policies.
-- Notification worker and recipient permissions are separate; recipient RLS scopes the inbox to the authenticated person's transaction context.
+- Notification worker and recipient permissions are separate; recipient RLS scopes the inbox to the authenticated person's transaction context. The `personId` passed to inbox operations must come from the server-trusted principal created by the verified identity/session boundary, never from a browser parameter or request body.
 - Notification plan deduplication, status recording and read receipts use the separate notification database. No delivery provider is configured.
-- Unit tests and an optional three-database integration test using fictional records.
+- Unit tests and an optional four-database integration test using fictional records.
 
-The integration test creates four disposable databases and checks the synthetic patient/coordinator/hospital flow, patient scoping, missing cross-domain tables, and database CONNECT privileges. It closes the connection pools before dropping the temporary databases.
+The integration tests create four disposable databases and check the synthetic patient/coordinator/hospital flow, notification plan deduplication, worker/recipient privilege separation, recipient inbox scoping, read receipts, missing cross-domain tables and database CONNECT privileges. Integration files run sequentially because PostgreSQL roles are cluster-wide and the test server is shared. It closes the connection pools before dropping the temporary databases.
 
 ## What is not connected
 

@@ -504,9 +504,9 @@ Exit: one agreed architecture baseline, an aligned roadmap and no conflicting de
 - Create a dedicated healthcare/platform backend rather than adding healthcare routes to the accident-analysis experiment.
 - Add environment configuration, health checks, structured logging, migrations and API contracts.
 - Stand up disposable PostgreSQL for local and CI tests.
-- Keep the legacy combined migration chain only for synthetic regression tests. Separate identity, organisation and blood migration histories and runtime pools are now present.
+- Keep the legacy combined migration chain only for synthetic regression tests. Separate identity, organisation, blood and notification migration histories and runtime pools are now present.
 - Apply the domain migrations to disposable local/CI databases and use the new runtime-login provisioning script with passwords set out of band. Do not use the migration identity for runtime operations.
-- Extend the split to profile, notifications, audit and other domains when their services are implemented. Keep local development on one PostgreSQL service where needed; do not treat this as production physical isolation.
+- Extend the split to person profile, audit and remaining domains when their services are implemented. Notification persistence now has its own database, but provider delivery remains disabled. Keep local development on one PostgreSQL service where needed; do not treat this as production physical isolation.
 - Add an outbox table and an initial event envelope, even if no external delivery is enabled.
 - Add automated tests for configuration, migrations, transaction rollback and denied-by-default API behaviour.
 

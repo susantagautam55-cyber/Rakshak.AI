@@ -38,7 +38,7 @@ The first persistent workflow will use the blood-coordination database and only 
 - Review the identity-provider candidates, license boundaries, maintenance requirements and resource notes in [IDENTITY_PROVIDER_EVALUATION.md](IDENTITY_PROVIDER_EVALUATION.md). Do not select a provider until a synthetic proof of concept passes.
 - Apply the accepted domain-to-database map in [DATABASE_MAPPING.md](experiments/healthcare-ecosystem/DATABASE_MAPPING.md). Confirm each domain owner, data classification, API boundary, runtime identity, migration owner, backup and recovery requirements.
 - Define which high-sensitivity domains require separate physical deployments before any live data is introduced. Keep local development lightweight with separate logical databases on one local PostgreSQL service where necessary.
-- Keep the legacy combined synthetic migration chain only for regression tests. Separate migration histories now exist for identity, organisation and blood; extend the database split to profile, notifications, audit and remaining domains as those services are implemented.
+- Keep the legacy combined synthetic migration chain only for regression tests. Separate migration histories now exist for identity, organisation, blood and notification; extend the database split to person profile, audit and remaining domains as those services are implemented.
 - Identify duplicate or disconnected preview stores. Decide which are retained as workflow references, redesigned for the backend or retired; do not silently treat them as authoritative.
 - Keep existing feature pull requests separate until their changes are reviewed against the agreed architecture.
 - Record unresolved decisions, the person or organisation responsible for resolving them, and the evidence needed to close them.
@@ -47,15 +47,15 @@ The first persistent workflow will use the blood-coordination database and only 
 
 ### Current implementation checkpoint
 
-The foundation branch now includes separate PostgreSQL migration histories and runtime connection pools for identity, organisation and blood coordination. The blood database has separate patient, coordinator, hospital and outbox-publisher logins, distinct permission groups, row-level policies and database-level CONNECT restrictions. Blood requests, transitions and their outbox entry are committed within the blood database; directory validation and display-name hydration use the organisation database. The legacy combined-schema migration chain remains for synthetic regression tests only. The new three-database integration test uses disposable synthetic data; it is not a production deployment.
+The foundation branch now includes separate PostgreSQL migration histories and runtime connection pools for identity, organisation, blood and notification. Identity, organisation, blood and notification each have a separate logical database. The blood database has separate patient, coordinator, hospital and outbox-publisher logins, distinct permission groups, row-level policies and database-level CONNECT restrictions. Notification has separate worker and recipient logins: the worker records idempotent plans and delivery outcomes, while recipient row-level security limits the in-app inbox to the authenticated person's transaction context. Blood requests, transitions and their outbox entry are committed within the blood database; directory validation and display-name hydration use the organisation database. The legacy combined-schema migration chain remains for synthetic regression tests only. The new four-database integration test uses disposable synthetic data; it is not a production deployment.
 
 The identity foundation includes a provider-neutral resolver, a trusted route-context builder and an authenticated route-composition adapter. It maps a verified issuer and subject to a local person record, checks local person and login-link status, loads active memberships and revalidates selected staff membership before protected operations. A database-backed authorizer checks organisation and facility scope, role, status and validity.
 
 The separate database security bootstrap defines non-login permission roles, column-level grants, row-level security and fixed-purpose outbox functions. The role set is not a set of runtime login credentials. The outbox function owner is the only role in that set with BYPASSRLS and must never be granted to an application login.
 
-Unit tests and isolated PostgreSQL integration tests cover synthetic workflow, identity, membership and database-policy cases. All six pull-request workflows passed on checkpoint commit 09f210c78853f43a859d2bea4cba7876fa784b4f. This is automated synthetic verification, not real-world or clinical validation.
+Unit tests and isolated PostgreSQL integration tests cover synthetic workflow, identity, membership, notification recipient isolation and database-policy cases. Check the latest pull-request commit for CI status; results from an earlier head must not be treated as verification of later changes. These are automated synthetic checks, not real-world or clinical validation.
 
-The protected route factories and authenticated route adapter remain unmounted. No identity provider, real session verifier, login/logout flow, application session store, cookie, CSRF middleware or account-recovery process is connected. The public server remains limited to public content and fictional previews. Healthcare outbox publication is not connected to Kafka, and no real notification or emergency dispatch is enabled.
+The protected route factories and authenticated route adapter remain unmounted. No identity provider, real session verifier, login/logout flow, browser cookie-setting, CSRF middleware or account-recovery process is connected to the public server. The public server remains limited to public content and fictional previews. Healthcare outbox publication and notification consumption are not wired into a running healthcare service. No provider delivery, live notification or emergency dispatch is enabled.
 
 These additions are partial implementation progress toward Milestones 1–3. They do not satisfy the milestone exit criteria or authorize real accounts, patient data, partner integration or live service use.
 
@@ -63,9 +63,9 @@ These additions are partial implementation progress toward Milestones 1–3. The
 
 - Create a dedicated application backend; do not turn the accident-analysis demo API into the healthcare backend by accident.
 - Add configuration handling, health checks, structured logging, migrations and versioned API contracts.
-- Use one lightweight local PostgreSQL service with separate logical databases for the active domains; CI uses disposable databases. The identity, organisation and blood migration sets and repository adapters are implemented for synthetic tests.
+- Use one lightweight local PostgreSQL service with separate logical databases for the active domains; CI uses disposable databases. The identity, organisation, blood and notification migration sets and repository adapters are implemented for synthetic tests.
 - Apply the runtime-login provisioning script and set passwords out of band. Keep migration identities separate and do not reuse login names across PostgreSQL domains or blood workloads.
-- Migrate profile, notification and audit storage separately when their domain implementations are ready.
+- Migrate person profile and audit storage separately when their domain implementations are ready.
 - Add an outbox table and a versioned event envelope.
 - Test migrations, transaction rollback, validation and denied-by-default API behaviour.
 

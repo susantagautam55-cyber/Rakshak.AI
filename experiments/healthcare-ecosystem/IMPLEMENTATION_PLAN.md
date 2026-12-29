@@ -13,7 +13,7 @@ Status: proposed Milestone 0 plan. This is not approval for live use. Begin with
 | Appointments | Slots, capacity, bookings and appointment lifecycle | Appointment database | Verified identity and organisation context |
 | Clinical records | Approved patient care records | Separate clinical records database | Verified identity, care relationship and consent |
 | Pharmacy | Catalogue, stock and fulfilment state | Pharmacy database | Minimal approved order/fulfilment contract |
-| Notifications | Delivery attempts, receipts, inbox and deduplication | Notification database | Minimal domain events |
+| Notifications | Idempotent in-app plans, delivery outcomes, recipient inbox and read receipts | Separate notification database; worker and recipient credentials | Minimal domain events; provider delivery remains disabled |
 | Audit | Minimal security and access events | Separate audit store | Domain outbox feeds |
 | Outbox | Domain-local event publication records | Stored in each owning domain database | Kafka |
 
@@ -27,7 +27,7 @@ Agree on runtime and dependency versions. Set up the healthcare backend entry po
 
 ### 2. Persistence
 
-Create a separate migration history and least-privilege runtime login for each domain database. The current combined schema migration set is a synthetic prototype and must be split before live use. Add fictional fixtures and a repeatable reset procedure for each isolated logical database. Verify constraints and rollback inside each owning database; use API/event integration tests for cross-domain flows.
+Create a separate migration history and least-privilege runtime login for each domain database. The earlier combined schema migration set remains only for synthetic regression tests. Separate domain migrations now exist for identity, organisation, blood and notification; this is still synthetic groundwork, not a production deployment. Add fictional fixtures and a repeatable reset procedure for each isolated logical database. Verify constraints and rollback inside each owning database; use API/event integration tests for cross-domain flows.
 
 ### 3. Application operations
 
@@ -135,7 +135,7 @@ The blood-coordination preview now lets a fictional requester select the request
 
 ### 5. Event publication
 
-Publish committed outbox events to the healthcare Kafka topic. Test restart and duplicate delivery with fictional records. Add a notification adapter that records simulated delivery attempts without contacting anyone. Keep staff acknowledgment as an explicit action.
+Publish committed outbox events to the healthcare Kafka topic. Test restart and duplicate delivery with fictional records. Keep notification plan and in-app inbox persistence in the notification database. Do not configure an external delivery provider, send a message or imply staff acknowledgment. Keep staff acknowledgment as an explicit action.
 
 ### 6. Review and handoff
 

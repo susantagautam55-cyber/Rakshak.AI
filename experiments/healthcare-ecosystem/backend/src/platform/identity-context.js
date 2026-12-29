@@ -75,7 +75,8 @@ function freezeMembership(row) {
 }
 
 export function createIdentityContextResolver({ pool, verifySession, clock = () => new Date() }) {
-  if (!pool || typeof pool.query !== "function") {
+  if (!pool || typeof pool.query !== "function" ||
+      typeof pool.connect !== "function") {
     throw new Error("INVALID_DATABASE_POOL");
   }
   if (typeof verifySession !== "function") throw new Error("SESSION_VERIFIER_REQUIRED");
@@ -102,8 +103,7 @@ export function createIdentityContextResolver({ pool, verifySession, clock = () 
       const personId = identity.rows?.[0]?.person_id;
       if (!nonEmptyText(personId)) throw new Error("IDENTITY_NOT_AVAILABLE");
 
-      const scopedPool = typeof pool.connect === "function"
-        ? createRequestContextPool(pool, { personId }) : pool;
+      const scopedPool = createRequestContextPool(pool, { personId });
       const result = await scopedPool.query(membershipQuery, [personId, now.toISOString()]);
       const memberships = Object.freeze((result.rows ?? []).map(freezeMembership));
       const principal = Object.freeze({

@@ -278,6 +278,22 @@ test("the resolver and route builder validate their dependencies", () => {
   );
 });
 
+test("identity resolver requires a transaction-capable pool for row-level context", () => {
+  const queryOnlyPool = {
+    async query() {
+      return { rows: [] };
+    }
+  };
+
+  assert.throws(
+    () => createIdentityContextResolver({
+      pool: queryOnlyPool,
+      verifySession: async () => session
+    }),
+    { message: "INVALID_DATABASE_POOL" }
+  );
+});
+
 test("authenticated route composition derives identity and strips authority fields from bodies", async () => {
   const pool = poolStub();
   const identityResolver = resolverFor(pool);

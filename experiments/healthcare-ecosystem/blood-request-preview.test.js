@@ -59,3 +59,74 @@ test("blood request requires both organisation references and preserves them aft
   });
   assert.equal(queue[0].status, "cancelled");
 });
+test("blood coordination follows the same ordered states as the backend workflow", () => {
+  const {
+    REQUEST_STATES,
+    createBloodRequest,
+    acknowledgeBloodRequest,
+    beginBloodCoordination,
+    markReadyForCollection,
+    closeBloodRequest
+  } = require("./blood-request-preview");
+  const { updateDelivery } = require("./message-contract");
+  const roster = [
+    { id: "coordinator-a", availability: "on_duty" },
+    { id: "coordinator-b", availability: "on_duty" }
+  ];
+  const createdAt = "2026-01-01T09:00:00.000Z";
+  let request = createBloodRequest({
+    id: "workflow-sequence",
+    coordinatorId: "coordinator-a",
+    backupId: "coordinator-b",
+    createdAt
+  });
+  assert.deepEqual(REQUEST_STATES, [
+    "submitted",
+    "acknowledged",
+    "coordinating",
+    "ready_for_collection",
+    "closed",
+    "cancelled"
+  ]);
+  request = {
+    ...request,
+    message: updateDelivery(updateDelivery(request.message, "sent"), "delivered")
+  };
+  request = acknowledgeBloodRequest(request, "coordinator-a", roster);
+  assert.equal(request.status, "acknowledged");
+  assert.throws(() => markReadyForCollection(request, "coordinator-a"), /Coordination must be underway/);
+  request = beginBloodCoordination(request, "coordinator-a");
+  assert.equal(request.status, "coordinating");
+  request = markReadyForCollection(request, "coordinator-a");
+  assert.equal(request.status, "ready_for_collection");
+  request = closeBloodRequest(request, "coordinator-a");
+  assert.equal(request.status, "closed");
+});
+
+test("only the assigned coordinator can advance the coordination stages", () => {
+  const {
+    createBloodRequest,
+    acknowledgeBloodRequest,
+    beginBloodCoordination,
+    markReadyForCollection
+  } = require("./blood-request-preview");
+  const { updateDelivery } = require("./message-contract");
+  const roster = [
+    { id: "coordinator-a", availability: "on_duty" },
+    { id: "coordinator-b", availability: "on_duty" }
+  ];
+  let request = createBloodRequest({
+    id: "workflow-owner",
+    coordinatorId: "coordinator-a",
+    backupId: "coordinator-b",
+    createdAt: "2026-01-01T09:00:00.000Z"
+  });
+  request = {
+    ...request,
+    message: updateDelivery(updateDelivery(request.message, "sent"), "delivered")
+  };
+  request = acknowledgeBloodRequest(request, "coordinator-a", roster);
+  assert.throws(() => beginBloodCoordination(request, "coordinator-b"), /Only the owner/);
+  request = beginBloodCoordination(request, "coordinator-a");
+  assert.throws(() => markReadyForCollection(request, "coordinator-b"), /Only the owner/);
+});

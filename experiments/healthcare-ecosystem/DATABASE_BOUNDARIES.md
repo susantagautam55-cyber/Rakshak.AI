@@ -70,7 +70,7 @@ Before live data or partner integration:
 1. Configure separate runtime and migration connection URLs for identity, organisation, blood and notification.
 2. Create distinct least-privilege login identities in each database and restrict database CONNECT grants at the cluster level.
 3. Add the organisation membership and directory APIs needed by additional workflows.
-4. The notification store is implemented as synthetic groundwork. Design source-domain audit outboxes and a separate audit store before building audit ingestion; then add appointments, pharmacy, profile and clinical records as their workflows are designed.
+4. The notification store and selected source-local audit outboxes for Identity, Blood and Notification are implemented as synthetic groundwork. Extend those source outboxes before creating a separate audit store and ingestion relay; then add appointments, pharmacy, profile and clinical records as their workflows are designed.
 5. Test cross-domain credential denial, membership revocation, identity deactivation, duplicate events, consumer restart and reconciliation.
 6. Test independent backup, restore and access revocation for each domain.
 7. Record evidence before marking a boundary complete.

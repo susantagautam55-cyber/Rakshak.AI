@@ -69,7 +69,7 @@ Decision proposal: keep one separately owned audit database for minimal cross-do
 
 The proposed audit writers are separate by source domain, insert-only and unable to query audit history. A separate read-only review service has a defined purpose and its own access logging. Runtime roles cannot update or delete events. This is not absolute immutability; production tamper evidence also requires separately administered backups or an immutable archive and privileged-access monitoring.
 
-The audit database is not implemented in this branch. Identity session events, Blood transition history and Notification delivery records remain in their owning databases. The current source domains do not yet provide a complete transactional audit-outbox contract, so adding a central sink now would create a reliability gap.
+The audit database is not implemented in this branch. Identity, Blood and Notification now write selected minimal events to append-only source-local audit outboxes in the same transaction as the corresponding action. These outboxes are synthetic groundwork only: Organisation has no source outbox yet, broader reads and denials are not fully covered, and no relay or central consumer exists. Adding a central sink before event and retention review would leave the delivery path incomplete.
 
 Alternatives considered: direct synchronous writes from each service to the audit database; duplicating full business records; relying only on text logs. Direct writes create a cross-database failure window, duplicated records create competing authorities and text logs lack the required ownership and replay model.
 

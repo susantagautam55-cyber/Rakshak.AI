@@ -35,7 +35,7 @@ The backend now has an isolated session-store component and migration. It does n
 - Resolving a session requires the link and person to remain active. It returns the exact issuer and subject values, which the existing identity resolver checks again before creating request context.
 - Idle expiry moves forward on valid activity but is capped by the original absolute expiry.
 - Rotation locks the existing session row, revokes the old token and creates its replacement in one transaction. The replacement keeps the original absolute expiry; rotation cannot extend the maximum session lifetime.
-- Logout revocation and its session lifecycle event commit together. Session lifecycle events are append-only for the runtime session role. These records remain in the identity database; they are not yet copied to a central audit store because the identity domain has no transactional audit outbox. Add that source-owned outbox before central audit ingestion rather than writing directly across databases.
+- Logout revocation, its session lifecycle event and a minimal identity audit-outbox event commit together. The session lifecycle records and audit-outbox rows remain in the identity database. They are not yet copied to a central audit store; implement a separately reviewed relay and retention policy before central ingestion rather than writing directly across databases.
 - Idle and absolute lifetimes must be supplied by server configuration. This component does not choose policy values or accept lifetimes from a browser request.
 
 The session manager database role can access only the session tables and the identity fields needed to bind a session to an active login. It cannot read blood requests or update identity links. It cannot read, update or delete session audit events.
@@ -99,7 +99,7 @@ Audit records must use local references and correlation IDs. Never record passwo
 
 ## Central audit boundary
 
-The identity database currently records session creation, rotation and revocation in `platform.session_event`. This is identity-owned lifecycle history, not a complete cross-domain audit service. Central audit ingestion is not implemented. Before exporting these records, add an identity-local outbox in the same transaction and follow the [audit event architecture](AUDIT_ARCHITECTURE.md). Do not write session changes directly into another domain's database.
+The identity database records session creation, rotation and revocation in `platform.session_event`, with selected security events also inserted into `audit_outbox.event` in the same source transaction. This is identity-owned history and source-side delivery groundwork, not a complete cross-domain audit service. Central audit ingestion is not implemented. Extend the approved event contract and add a reviewed relay before exporting these records. Do not write session changes directly into another domain's database.
 
 ## Required tests before mounting routes
 

@@ -1,6 +1,6 @@
 # Audit event architecture
 
-Status: proposed design. No central audit database, publisher or audit reader is implemented. This document defines the boundary required before that work begins. It does not authorize live patient data or a production audit service.
+Status: proposed design with synthetic source-side groundwork. Identity, Blood and Notification now write selected audit events to local outboxes inside their source transactions. No central audit database, relay, publisher or audit reader is implemented. This does not authorize live patient data or a production audit service.
 
 ## Purpose
 
@@ -70,12 +70,12 @@ If a policy requires an access event to be durable before a sensitive read is re
 
 | Source | Existing records | Missing handoff |
 | --- | --- | --- |
-| Identity | Session lifecycle events | No transactional audit outbox; sign-in failures and identity-link changes are not fully represented |
-| Organisation | Membership and facility state | No complete membership-change audit outbox |
-| Blood | Request transitions and outbox events | The outbox does not by itself capture every protected read or denied access |
-| Notification | Plans, outcomes and read receipts | No audit outbox for creation, delivery outcome or inbox access |
+| Identity | Session creation, rotation and revocation | Local audit outbox is written with session lifecycle changes; failed sign-ins and identity-link changes are not fully represented |
+| Organisation | Membership and facility state | No audit outbox yet; membership-change events remain unimplemented |
+| Blood | Request submission and transition events | Local audit outbox is written with request/outbox transactions; protected reads and denied access are not yet captured |
+| Notification | Plan creation, delivery outcomes, inbox views and read receipts | Local audit outbox records these selected actions; provider delivery and broader access events are not implemented |
 
-Do not add a direct synchronous write from these services into the central audit database as a shortcut. First add and test the source-owned outbox boundary.
+Do not add a direct synchronous write from these services into the central audit database as a shortcut. Extend and test the source-owned outbox boundary for additional event types before adding a central relay.
 
 ## Database roles and integrity
 
@@ -94,13 +94,13 @@ Audit queries can themselves expose sensitive relationships. Scope them by a def
 ## Implementation order
 
 1. Approve the event fields, event types, retention approach and authorized readers.
-2. Add a transactional outbox to each source domain that must provide audit events.
-3. Test source-side commit/rollback and outbox retry behaviour independently.
+2. Extend the source-local outboxes to additional domains and security events that have an approved purpose.
+3. Test source-side commit/rollback, duplicate prevention and outbox retry behaviour independently.
 4. Create the audit database with source-specific writer roles, append-only runtime permissions and integration tests.
-5. Add an idempotent consumer with retry, quarantine and reconciliation procedures.
+5. Add an idempotent relay with retry, quarantine and reconciliation procedures.
 6. Add a restricted review interface only after the reader role and audit-of-audit access have been designed.
 7. Review independent backup, restore, archive integrity and privileged-administrator controls before live use.
 
 ## Current decision
 
-Keep the audit database in the target architecture, but do not create it in this implementation batch. The current Identity, Blood and Notification histories remain in their owning databases. The next prerequisite is a reliable domain-local audit outbox contract, followed by a reviewed event and retention policy.
+Keep the audit database in the target architecture, but do not create it in this implementation batch. Identity, Blood and Notification now have append-only source-owned audit outbox tables with restricted insert grants and row-level checks. Application roles cannot read or modify these outbox rows. There is no relay or central consumer yet, so events remain in their source databases until a separately reviewed publisher and audit store are implemented. The next prerequisites are an approved event contract and retention policy, followed by the central audit store and idempotent relay.

@@ -45,22 +45,24 @@ Migration credentials are separate from runtime credentials and must never be us
 - Separate identity, organisation, blood and notification migration histories.
 - Eight separate runtime connection pools with checks for unique database targets and login names.
 - Identity lookup against the identity database and membership/directory access through the organisation database.
-- Blood request, transition, history and outbox writes within the blood database.
+- Blood request, transition, business outbox and selected audit-outbox writes within the blood database.
 - Separate patient, coordinator, hospital and outbox-publisher runtime credentials.
 - Opaque cross-domain references without foreign keys or joins into identity or organisation tables.
 - Database-level CONNECT restrictions and table-level permission groups with row-level policies.
 - Notification worker and recipient permissions are separate; recipient RLS scopes the inbox to the authenticated person's transaction context. The `personId` passed to inbox operations must come from the server-trusted principal created by the verified identity/session boundary, never from a browser parameter or request body.
-- Notification plan deduplication, status recording and read receipts use the separate notification database. No delivery provider is configured.
+- Notification plan deduplication, status recording, inbox views and read receipts use the separate notification database; selected audit events are written in the same local transactions. No delivery provider is configured.
+- Identity session creation, rotation and revocation write selected audit records in the identity database in the same transaction.
+- Application roles can insert only their domain-approved audit event types; they cannot read, update or delete source audit-outbox rows.
 - Unit tests and an optional four-database integration test using fictional records.
 
-The integration tests create four disposable databases and check the synthetic patient/coordinator/hospital flow, notification plan deduplication, worker/recipient privilege separation, recipient inbox scoping, read receipts, missing cross-domain tables and database CONNECT privileges. Integration files run sequentially because PostgreSQL roles are cluster-wide and the test server is shared. It closes the connection pools before dropping the temporary databases.
+The integration tests create four disposable databases and check the synthetic patient/coordinator/hospital flow, notification plan deduplication, worker/recipient privilege separation, recipient inbox scoping, read receipts, source audit-outbox insertion and denial of audit-row reads, missing cross-domain tables and database CONNECT privileges. Integration files run sequentially because PostgreSQL roles are cluster-wide and the test server is shared. Integration files run sequentially because PostgreSQL roles are cluster-wide and the test server is shared. It closes the connection pools before dropping the temporary databases.
 
 ## What is not connected
 
 - No identity provider has been selected or configured.
 - No real OIDC callback, token verifier, login/logout HTTP endpoint, browser cookie-setting, CSRF middleware or account-recovery process is connected.
 - Patient, coordinator and hospital route factories remain unmounted.
-- Appointment, pharmacy, person profile, clinical records and audit domains have not yet been migrated to their own runtime stores.
+- Appointment, pharmacy, person profile and clinical records have not yet been migrated to their own runtime stores. The central audit database and relay are not implemented; source-local audit outboxes exist only in Identity, Blood and Notification.
 - The public HTTP server serves public content and fictional previews only.
 - No real patient or staff data, hospital or Red Cross integration, notification delivery, SMS, calls or emergency dispatch is enabled.
 - Kafka publication and consumer processing are not connected as live healthcare integrations.

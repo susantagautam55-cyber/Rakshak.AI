@@ -22,7 +22,7 @@ PostgreSQL is the initial candidate for transactional relational data. Several s
 | Appointments | Slots, capacity, requests, reservations, confirmations, cancellations and visit status | Separate PostgreSQL database | Browser preview only |
 | Pharmacy | Catalogue, stock ledger, supplier references, order and fulfilment state | Separate PostgreSQL database | Static preview only |
 | Notifications | Intent, opaque recipient reference, delivery outcome, inbox read state and deduplication | Separate PostgreSQL database | Separate migration history and worker/recipient runtime pools implemented; synthetic RLS integration-tested; no delivery provider is connected |
-| Audit | Minimal security, authorization and workflow audit events | Separate append-oriented database/store | Design documented; no audit DB or source-domain audit outboxes are implemented yet |
+| Audit | Minimal security, authorization and workflow audit events | Separate append-oriented database/store | Selected source-local outboxes for Identity, Blood and Notification are implemented; central audit database and relay are not implemented |
 | Emergency Core | Incident, review and emergency workflow state | Separately owned PostgreSQL database and restricted Kafka namespace | Separate synthetic experiment |
 | Document objects | Approved document bytes with opaque key and domain-specific access control | Private encrypted S3-compatible object storage | Not enabled; no hospital-slip upload in the first workflow |
 
@@ -76,7 +76,7 @@ Before live service or partner data:
 - Keep identity and session tables behind the identity database boundary, and organisation, facility and membership tables behind the organisation database boundary.
 - Keep requests, transitions and the blood outbox in the blood database.
 - Keep notification attempts and inbox read state in the notification database. Before provider delivery is introduced, add provider-specific receipts, retry controls, consent rechecks and operational escalation rules.
-- Design and implement source-domain audit outboxes before creating the central audit database and consumer; follow the [audit event architecture](AUDIT_ARCHITECTURE.md).
+- Extend source-owned audit outboxes to additional approved event types and domains; then implement the central audit database and idempotent relay after event, retention and reader policies are approved. Follow the [audit event architecture](AUDIT_ARCHITECTURE.md).
 - Use the organisation directory API for destination validation and display-name hydration; keep the blood query layer free of organisation/identity joins.
 - Apply the runtime login provisioning SQL in the approved environment, set each password out of band, restrict CONNECT grants and test that each login cannot connect to another domain database.
 - Test revocation, membership changes, partial failure, outbox retries, reconciliation, backup and restoration.

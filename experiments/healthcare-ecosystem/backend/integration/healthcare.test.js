@@ -252,7 +252,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       assert.notEqual(stored.rows[0].csrf_token_hash.toString("base64url"), created.csrfToken);
       assert.match(created.csrfToken, /^[A-Za-z0-9_-]{43}$/);
       assert.equal(await store.verifyCsrf(created.sessionId, created.csrfToken), true);
-      assert.equal(await store.verifyCsrf(created.sessionId, "B".repeat(43)), false);
+      assert.equal(await store.verifyCsrf(created.sessionId, Buffer.alloc(32, 1).toString("base64url")), false);
 
       currentTime = new Date(currentTime.getTime() + 30_000);
       const resolved = await store.resolve(created.token);

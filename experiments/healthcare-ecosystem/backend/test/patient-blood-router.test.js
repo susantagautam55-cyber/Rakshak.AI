@@ -52,8 +52,8 @@ test("patient submission requires a person context and accepts only request sele
   const route = createPatientBloodRouter(stub.service);
   const input = {
     submissionKey: "  key-001  ",
-    hospitalFacilityId: "facility-1",
-    receivingOrganisationId: "service-1",
+    hospitalFacilityId: " facility-1 ",
+    receivingOrganisationId: " service-1 ",
     patientPersonId: "person-from-browser",
     phone: "not-collected"
   };

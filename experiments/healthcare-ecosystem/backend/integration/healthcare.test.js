@@ -37,6 +37,62 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       assert.equal(await getPublicPost(pool, "notice", id(401)), null);
     });
 
+    await t.test("organisation and facility membership authorisation", async () => {
+      const authoriser = createMembershipAuthoriser(pool, {
+        clock: () => new Date("2026-12-29T04:45:00.000Z")
+      });
+
+      const coordinator = await authoriser.requireOrganisationMembership({
+        personId: id(2),
+        membershipId: id(301),
+        organisationId: id(102),
+        allowedRoles: ["coordinator"]
+      });
+      assert.equal(coordinator.role, "coordinator");
+      assert.equal(coordinator.organisationId, id(102));
+
+      const hospitalStaff = await authoriser.requireFacilityMembership({
+        personId: id(2),
+        membershipId: id(302),
+        facilityId: id(201),
+        allowedRoles: ["hospital_staff"]
+      });
+      assert.equal(hospitalStaff.role, "hospital_staff");
+      assert.equal(hospitalStaff.facilityId, id(201));
+
+      await assert.rejects(authoriser.requireOrganisationMembership({
+        personId: id(1),
+        membershipId: id(301),
+        organisationId: id(102),
+        allowedRoles: ["coordinator"]
+      }), /MEMBERSHIP_NOT_AUTHORIZED/);
+
+      await assert.rejects(authoriser.requireOrganisationMembership({
+        personId: id(2),
+        membershipId: id(301),
+        organisationId: id(101),
+        allowedRoles: ["coordinator"]
+      }), /MEMBERSHIP_NOT_AUTHORIZED/);
+
+      await assert.rejects(authoriser.requireOrganisationMembership({
+        personId: id(2),
+        membershipId: id(301),
+        organisationId: id(102),
+        allowedRoles: ["hospital_staff"]
+      }), /MEMBERSHIP_NOT_AUTHORIZED/);
+
+      await pool.query(
+        "UPDATE platform.membership SET status = 'inactive' WHERE id = $1",
+        [id(302)]
+      );
+      await assert.rejects(authoriser.requireFacilityMembership({
+        personId: id(2),
+        membershipId: id(302),
+        facilityId: id(201),
+        allowedRoles: ["hospital_staff"]
+      }), /MEMBERSHIP_NOT_AUTHORIZED/);
+    });
+
     await t.test("concurrent submission and transition", async () => {
       const input = { submissionKey: "integration-001", hospitalFacilityId: id(201), receivingOrganisationId: id(102) };
       const results = await Promise.all([

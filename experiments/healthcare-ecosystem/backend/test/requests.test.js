@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { submitRequest, recordTransition, recordOrganisationTransition } from "../src/blood/requests.js";
+import { submitRequest, recordOrganisationTransition } from "../src/blood/requests.js";
 
 function scriptedPool(responses) {
   const calls = [];
@@ -67,22 +67,27 @@ test("event failure rolls back the submission", async () => {
   assert.equal(pool.calls.at(-2).statement, "ROLLBACK");
 });
 
-test("stale transition does not write history", async () => {
+test("stale organisation transition does not write history", async () => {
   const pool = scriptedPool([[request]]);
-  await assert.rejects(recordTransition(pool, request.id, { personId: "staff-001" }, {
-    nextStatus: "acknowledged", expectedVersion: 2
-  }), /VERSION_CONFLICT/);
+  await assert.rejects(recordOrganisationTransition(
+    pool, input.receivingOrganisationId, request.id,
+    { personId: "staff-001", membershipId: "membership-001" },
+    { nextStatus: "acknowledged", expectedVersion: 2 }
+  ), /VERSION_CONFLICT/);
   assert.equal(pool.calls.length, 4);
   assert.equal(pool.calls[2].statement, "ROLLBACK");
 });
 
-test("transition records the new version and event", async () => {
+test("organisation transition records the new version and event", async () => {
   const updated = { ...request, status: "acknowledged", version: 2 };
   const pool = scriptedPool([[request], [updated], [], []]);
-  const result = await recordTransition(pool, request.id, {
-    personId: "staff-001", membershipId: "membership-001"
-  }, { nextStatus: "acknowledged", expectedVersion: 1 });
+  const result = await recordOrganisationTransition(
+    pool, input.receivingOrganisationId, request.id,
+    { personId: "staff-001", membershipId: "membership-001" },
+    { nextStatus: "acknowledged", expectedVersion: 1 }
+  );
   assert.deepEqual(result, updated);
+  assert.match(pool.calls[1].statement, /receiving_organisation_id = \\$2/);
   assert.match(pool.calls[1].statement, /FOR UPDATE/);
   assert.match(pool.calls[3].statement, /INSERT INTO blood.transition/);
   assert.match(pool.calls[4].statement, /INSERT INTO outbox.event/);

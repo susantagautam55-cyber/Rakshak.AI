@@ -46,3 +46,13 @@ The request tests use a scripted pool to check submission, repeated submission, 
 These tests do not replace PostgreSQL integration tests. They do not verify database constraints, concurrent workers or actual message delivery. A successful publish callback is not confirmation that a staff member has seen a request.
 
 Run all tests from this directory with `npm test`.
+
+## Notification planning
+
+The notification planner maps supported blood request events to in-app notification purposes. A caller must supply the intended recipient; recipient selection is not implemented here.
+
+The store writes a planned attempt using the existing notification table. The unique event, recipient, channel and purpose combination prevents duplicate plans. A duplicate returns `created: false`. This does not send a notification or acknowledge a request.
+
+The planner and store have unit tests using a fake pool. Real PostgreSQL constraint and concurrency tests remain pending. No SMS, calls, push delivery or live notification service is connected.
+
+Next work: resolve recipients from the workflow, implement delivery state and staff acknowledgment separately, and verify the complete flow in an isolated database.

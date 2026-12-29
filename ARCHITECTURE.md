@@ -479,7 +479,9 @@ Exit: a synthetic request can be created and read through the API, committed to 
 
 - Select and configure an OIDC provider.
 - Implement server-side sessions and logout/revocation.
-- Add person, organisation, membership and service-identity references.
+- Add person, login identity, organisation, membership and service-identity references.
+- Preserve independent person UUIDs and keep optional identity documents separate from authentication and permissions.
+- Define guardian relationships and scoped authorization before enabling dependent workflows.
 - Implement permission checks and organisation scoping.
 - Add synthetic test accounts for patient, coordinator, hospital administrator and platform operator.
 - Test cross-user and cross-organisation denial, suspended memberships, revoked sessions and privileged account controls.

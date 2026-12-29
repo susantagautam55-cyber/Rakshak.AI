@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 
 const TOKEN_BYTES = 32;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
@@ -26,6 +26,24 @@ const activeSessionQuery = `
     AND person.access_status = 'active'
   FOR UPDATE OF session
 `;
+
+const activeCsrfSessionQuery = `
+  SELECT session.csrf_token_hash
+  FROM platform.app_session AS session
+  JOIN platform.identity_link AS identity_link
+    ON identity_link.id = session.identity_link_id
+    AND identity_link.person_id = session.person_id
+  JOIN platform.person AS person
+    ON person.id = session.person_id
+  WHERE session.id = $1
+    AND session.revoked_at IS NULL
+    AND session.idle_expires_at > $2
+    AND session.absolute_expires_at > $2
+    AND identity_link.status = 'active'
+    AND person.access_status = 'active'
+`;
+
+const SESSION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function validText(value) {
   return typeof value === "string" && value.length > 0;
@@ -100,13 +118,14 @@ async function insertEvent(client, {
   );
 }
 
-function publicSession(row, token, idleExpiresAt = row.idle_expires_at) {
+function publicSession(row, token, idleExpiresAt = row.idle_expires_at, csrfToken) {
   return Object.freeze({
     sessionId: row.id,
     personId: row.person_id,
     issuer: row.issuer,
     subject: row.subject,
     token,
+    ...(csrfToken ? { csrfToken } : {}),
     idleExpiresAt: new Date(idleExpiresAt).toISOString(),
     expiresAt: new Date(row.absolute_expires_at).toISOString()
   });
@@ -140,15 +159,16 @@ export function createSessionStore(pool, {
         absoluteExpiresAt.getTime()
       ));
       const token = newToken();
+      const csrfToken = newToken();
       const sessionId = randomUUID();
 
       return withTransaction(pool, async client => {
         const inserted = await client.query(
           `INSERT INTO platform.app_session (
-             id, identity_link_id, person_id, token_hash, created_at,
-             last_seen_at, idle_expires_at, absolute_expires_at
+             id, identity_link_id, person_id, token_hash, csrf_token_hash,
+             created_at, last_seen_at, idle_expires_at, absolute_expires_at
            )
-           SELECT $1, identity_link.id, identity_link.person_id, $4, $5, $5, $6, $7
+           SELECT $1, identity_link.id, identity_link.person_id, $4, $5, $6, $6, $7, $8
            FROM platform.identity_link AS identity_link
            JOIN platform.person AS person
              ON person.id = identity_link.person_id
@@ -162,6 +182,7 @@ export function createSessionStore(pool, {
             issuer,
             subject,
             token.digest,
+            csrfToken.digest,
             now,
             idleExpiresAt,
             absoluteExpiresAt
@@ -182,6 +203,7 @@ export function createSessionStore(pool, {
           sessionId: row.id,
           personId: row.person_id,
           token: token.value,
+          csrfToken: csrfToken.value,
           idleExpiresAt: idleExpiresAt.toISOString(),
           expiresAt: absoluteExpiresAt.toISOString()
         });
@@ -236,14 +258,15 @@ export function createSessionStore(pool, {
           absoluteExpiresAt.getTime()
         ));
         const next = newToken();
+        const nextCsrfToken = newToken();
         const nextId = randomUUID();
 
         const inserted = await client.query(
           `INSERT INTO platform.app_session (
-             id, identity_link_id, person_id, token_hash, created_at,
-             last_seen_at, idle_expires_at, absolute_expires_at
+             id, identity_link_id, person_id, token_hash, csrf_token_hash,
+             created_at, last_seen_at, idle_expires_at, absolute_expires_at
            )
-           SELECT $1, identity_link.id, identity_link.person_id, $4, $5, $5, $6, $7
+           SELECT $1, identity_link.id, identity_link.person_id, $4, $5, $6, $6, $7, $8
            FROM platform.identity_link AS identity_link
            JOIN platform.person AS person
              ON person.id = identity_link.person_id
@@ -257,6 +280,7 @@ export function createSessionStore(pool, {
             previous.identity_link_id,
             previous.person_id,
             next.digest,
+            nextCsrfToken.digest,
             now,
             idleExpiresAt,
             absoluteExpiresAt
@@ -298,8 +322,19 @@ export function createSessionStore(pool, {
           issuer: previous.issuer,
           subject: previous.subject,
           absolute_expires_at: absoluteExpiresAt
-        }, next.value, idleExpiresAt);
+        }, next.value, idleExpiresAt, nextCsrfToken.value);
       });
+    },
+
+    async verifyCsrf(sessionId, csrfTokenValue) {
+      if (typeof sessionId !== "string" || !SESSION_ID_PATTERN.test(sessionId)) return false;
+      const candidateDigest = tokenDigest(csrfTokenValue);
+      if (!candidateDigest) return false;
+      const now = currentTime(clock);
+      const result = await pool.query(activeCsrfSessionQuery, [sessionId, now]);
+      const storedDigest = result.rows?.[0]?.csrf_token_hash;
+      if (!Buffer.isBuffer(storedDigest) || storedDigest.length !== TOKEN_BYTES) return false;
+      return timingSafeEqual(storedDigest, candidateDigest);
     },
 
     async revoke(tokenValue) {

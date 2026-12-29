@@ -141,7 +141,10 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         "has_table_privilege('rakshak_rate_limit_manager', 'platform.rate_limit_bucket', 'UPDATE') AS rate_manager_cannot_update_buckets, " +
         "has_table_privilege('rakshak_rate_limit_manager', 'platform.rate_limit_bucket', 'DELETE') AS rate_manager_cannot_delete_buckets, " +
         "has_schema_privilege('rakshak_rate_limit_owner', 'platform', 'CREATE') AS rate_owner_cannot_create_objects, " +
-        "has_table_privilege('rakshak_rate_limit_owner', 'platform.rate_limit_bucket', 'DELETE') AS rate_owner_can_prune_buckets"
+        "has_table_privilege('rakshak_rate_limit_owner', 'platform.rate_limit_bucket', 'DELETE') AS rate_owner_can_prune_buckets, " +
+        "has_column_privilege('rakshak_rate_limit_owner', 'platform.rate_limit_bucket', 'key_hash', 'SELECT') AS rate_owner_can_read_hash, " +
+        "has_column_privilege('rakshak_rate_limit_owner', 'platform.rate_limit_bucket', 'tokens_remaining', 'UPDATE') AS rate_owner_can_update_tokens, " +
+        "(SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid = 'platform.consume_rate_limit_bucket(bytea,integer,integer)'::regprocedure) AS rate_limit_function_owner"
       );
       const access = privileges.rows[0];
       assert.equal(access.patient_reads_own_scope, true);
@@ -188,6 +191,9 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       assert.equal(access.rate_manager_cannot_delete_buckets, false);
       assert.equal(access.rate_owner_cannot_create_objects, false);
       assert.equal(access.rate_owner_can_prune_buckets, true);
+      assert.equal(access.rate_owner_can_read_hash, true);
+      assert.equal(access.rate_owner_can_update_tokens, true);
+      assert.equal(access.rate_limit_function_owner, "rakshak_rate_limit_owner");
       const client = await pool.connect();
       try {
         await client.query("SET ROLE rakshak_rate_limit_manager");
@@ -198,7 +204,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         assert.equal(Number(rateBucket.rows[0].tokens_remaining), 1);
         await assert.rejects(client.query("SELECT * FROM platform.rate_limit_bucket"), error => error.code === "42501");
         await assert.rejects(
-          client.query("INSERT INTO platform.rate_limit_bucket (key_hash, window_started_at, attempt_count, expires_at) VALUES (decode(repeat('01', 32), 'hex'), now(), 1, now() + interval '1 minute')"),
+          client.query("INSERT INTO platform.rate_limit_bucket (key_hash, capacity, refill_window_ms, tokens_remaining, last_refill_at, expires_at) VALUES (decode(repeat('01', 32), 'hex'), 2, 60000, 2, now(), now() + interval '1 minute')"),
           error => error.code === "42501"
         );
         await client.query("RESET ROLE");

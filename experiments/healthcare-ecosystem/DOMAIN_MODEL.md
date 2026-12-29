@@ -77,3 +77,5 @@ Blood coordination owns request state. Directory owns organisation and facility 
 - [Architecture](../../ARCHITECTURE.md)
 - [Decision register](../../ARCHITECTURE_DECISIONS.md)
 - [Roadmap](../../ROADMAP.md)
+
+- [Proposed relational model](RELATIONAL_MODEL.md)

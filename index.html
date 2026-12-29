@@ -28,6 +28,7 @@
       </a>
       <nav class="site-nav" aria-label="Main navigation">
         <a href="#services">Care services</a>
+        <a href="#updates">News &amp; notices</a>
         <a href="#how-it-works">How it works</a>
         <a href="#privacy">Your privacy</a>
         <a href="safety.html">Safety &amp; validation</a>
@@ -63,6 +64,34 @@
       <section class="safety-strip page-width" aria-label="Important safety information">
         <span class="safety-icon" aria-hidden="true">!</span>
         <p><strong>Need emergency help now?</strong> Rakshak is not an emergency service. Contact your local emergency number or go to the nearest emergency department.</p>
+      </section>
+
+      <section class="section-width public-updates" id="updates" aria-labelledby="updates-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Rakshak Healthcare</p>
+            <h2 id="updates-title">News and notices</h2>
+          </div>
+          <p class="section-intro">Public updates from the healthcare platform.</p>
+        </div>
+        <div class="updates-grid">
+          <article class="update-card">
+            <h3>News</h3>
+            <p id="news-status" role="status">Loading news...</p>
+            <ul id="news-list"></ul>
+          </article>
+          <article class="update-card">
+            <h3>Notices</h3>
+            <p id="notices-status" role="status">Loading notices...</p>
+            <ul id="notices-list"></ul>
+          </article>
+        </div>
+        <dialog id="update-detail" aria-labelledby="update-title">
+          <h3 id="update-title"></h3>
+          <p id="update-date"></p>
+          <p id="update-body"></p>
+          <button id="close-update" type="button">Close</button>
+        </dialog>
       </section>
 
       <section class="services section-width" id="services" aria-labelledby="services-title">

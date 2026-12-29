@@ -18,6 +18,7 @@ const landingFiles = new Map([
   ["/experiments/accident-detection/frontend/blood-coordination.html", ["experiments/accident-detection/frontend/blood-coordination.html", "text/html; charset=utf-8"]],
   ["/experiments/accident-detection/frontend/css/healthcare-hub.css", ["experiments/accident-detection/frontend/css/healthcare-hub.css", "text/css; charset=utf-8"]],
   ["/experiments/accident-detection/frontend/js/healthcare-hub.js", ["experiments/accident-detection/frontend/js/healthcare-hub.js", "text/javascript; charset=utf-8"]],
+  ["/experiments/accident-detection/frontend/js/hospital-pov.js", ["experiments/accident-detection/frontend/js/hospital-pov.js", "text/javascript; charset=utf-8"]],
   ["/experiments/accident-detection/frontend/js/blood-coordination.js", ["experiments/accident-detection/frontend/js/blood-coordination.js", "text/javascript; charset=utf-8"]],
   ["/experiments/healthcare-ecosystem/care-hub-store.js", ["experiments/healthcare-ecosystem/care-hub-store.js", "text/javascript; charset=utf-8"]],
   ["/experiments/healthcare-ecosystem/message-contract.js", ["experiments/healthcare-ecosystem/message-contract.js", "text/javascript; charset=utf-8"]],

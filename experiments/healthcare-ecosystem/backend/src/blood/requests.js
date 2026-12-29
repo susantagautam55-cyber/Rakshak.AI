@@ -56,17 +56,29 @@ export async function submitRequest(pool, personId, input) {
   });
 }
 
-export async function recordTransition(pool, requestId, actor, input) {
+async function transitionRequest(pool, requestId, actor, input, organisationId = null) {
   return transaction(pool, async client => {
-    const found = await client.query("SELECT * FROM blood.request WHERE id = $1 FOR UPDATE", [requestId]);
+    const found = organisationId === null
+      ? await client.query("SELECT * FROM blood.request WHERE id = $1 FOR UPDATE", [requestId])
+      : await client.query(
+        "SELECT * FROM blood.request WHERE id = $1 AND receiving_organisation_id = $2 FOR UPDATE",
+        [requestId, organisationId]
+      );
     const request = found.rows[0];
     if (!request) throw new Error("REQUEST_NOT_FOUND");
     const next = proposeTransition(request, input.nextStatus, input.expectedVersion);
-    const updated = await client.query(
-      `UPDATE blood.request SET status = $2, version = $3, updated_at = now()
-       WHERE id = $1 RETURNING *`,
-      [requestId, next.status, next.version]
-    );
+    const updated = organisationId === null
+      ? await client.query(
+        `UPDATE blood.request SET status = $2, version = $3, updated_at = now()
+         WHERE id = $1 RETURNING *`,
+        [requestId, next.status, next.version]
+      )
+      : await client.query(
+        `UPDATE blood.request SET status = $2, version = $3, updated_at = now()
+         WHERE id = $1 AND receiving_organisation_id = $4 RETURNING *`,
+        [requestId, next.status, next.version, organisationId]
+      );
+    if (!updated.rows.length) throw new Error("REQUEST_NOT_FOUND");
     await client.query(
       `INSERT INTO blood.transition
         (id, request_id, sequence, actor_person_id, actor_membership_id,
@@ -80,4 +92,20 @@ export async function recordTransition(pool, requestId, actor, input) {
     });
     return updated.rows[0];
   });
+}
+
+export async function recordTransition(pool, requestId, actor, input) {
+  return transitionRequest(pool, requestId, actor, input);
+}
+
+export async function recordOrganisationTransition(pool, organisationId, requestId, actor, input) {
+  if (typeof organisationId !== "string" || !organisationId.trim()) {
+    throw new Error("INVALID_ORGANISATION");
+  }
+  if (typeof requestId !== "string" || !requestId.trim()) throw new Error("INVALID_REQUEST");
+  if (!actor || typeof actor.personId !== "string" || !actor.personId.trim() ||
+      typeof actor.membershipId !== "string" || !actor.membershipId.trim()) {
+    throw new Error("INVALID_ACTOR");
+  }
+  return transitionRequest(pool, requestId, actor, input, organisationId);
 }

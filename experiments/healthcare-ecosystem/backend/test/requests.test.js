@@ -87,7 +87,7 @@ test("organisation transition records the new version and event", async () => {
     { nextStatus: "acknowledged", expectedVersion: 1 }
   );
   assert.deepEqual(result, updated);
-  assert.match(pool.calls[1].statement, /receiving_organisation_id = \\$2/);
+  assert.match(pool.calls[1].statement, /receiving_organisation_id = \$2/);
   assert.match(pool.calls[1].statement, /FOR UPDATE/);
   assert.match(pool.calls[3].statement, /INSERT INTO blood.transition/);
   assert.match(pool.calls[4].statement, /INSERT INTO outbox.event/);

@@ -59,7 +59,7 @@ GRANT SELECT (
   replaced_by_session_id
 ) ON platform.app_session TO rakshak_session_manager;
 GRANT INSERT (
-  id, identity_link_id, person_id, token_hash, created_at, last_seen_at,
+  id, identity_link_id, person_id, token_hash, csrf_token_hash, created_at, last_seen_at,
   idle_expires_at, absolute_expires_at
 ) ON platform.app_session TO rakshak_session_manager;
 GRANT UPDATE (

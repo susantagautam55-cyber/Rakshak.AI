@@ -55,10 +55,18 @@ test("local landing page and its assets are served", async () => {
         assert.match(html, /href="\.\/care-portal\.html"/);
         assert.match(html, /do not use a signed-in account/i);
       }
+      if (path.endsWith("/hospital-pov.html")) {
+        const html = await response.text();
+        assert.match(html, /Sample District Hospital/);
+        assert.match(html, /Fictional workspace preview/);
+        assert.match(html, /BR-SAMPLE-1001/);
+        assert.match(html, /not connected to a hospital/i);
+      }
     }
     for (const path of [
       "/experiments/accident-detection/frontend/css/healthcare-hub.css",
       "/experiments/accident-detection/frontend/js/healthcare-hub.js",
+      "/experiments/accident-detection/frontend/js/hospital-pov.js",
       "/experiments/accident-detection/frontend/js/blood-coordination.js",
       "/experiments/healthcare-ecosystem/care-hub-store.js",
       "/experiments/healthcare-ecosystem/message-contract.js",

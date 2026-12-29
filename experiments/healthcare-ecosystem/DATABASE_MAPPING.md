@@ -22,7 +22,7 @@ PostgreSQL is the initial candidate for transactional relational data. Several s
 | Appointments | Slots, capacity, requests, reservations, confirmations, cancellations and visit status | Separate PostgreSQL database | Browser preview only |
 | Pharmacy | Catalogue, stock ledger, supplier references, order and fulfilment state | Separate PostgreSQL database | Static preview only |
 | Notifications | Intent, opaque recipient reference, delivery outcome, inbox read state and deduplication | Separate PostgreSQL database | Separate migration history and worker/recipient runtime pools implemented; synthetic RLS integration-tested; no delivery provider is connected |
-| Audit | Minimal security, authorization and workflow audit events | Separate append-oriented database/store | No separate audit DB is deployed |
+| Audit | Minimal security, authorization and workflow audit events | Separate append-oriented database/store | Design documented; no audit DB or source-domain audit outboxes are implemented yet |
 | Emergency Core | Incident, review and emergency workflow state | Separately owned PostgreSQL database and restricted Kafka namespace | Separate synthetic experiment |
 | Document objects | Approved document bytes with opaque key and domain-specific access control | Private encrypted S3-compatible object storage | Not enabled; no hospital-slip upload in the first workflow |
 
@@ -72,13 +72,13 @@ Before live patient or partner data is introduced, identity, clinical records an
 The legacy combined-schema migration set remains for regression tests only. The new domain migration set creates independent identity, organisation, blood and notification databases, with separate runtime pools, role grants and a synthetic integration workflow. Four blood workload identities (patient, coordinator, hospital and outbox publisher) use separate logins and permission groups. Notification uses separate worker and recipient logins; RLS restricts recipients to their own sent in-app items. The runtime-login provisioning SQL has been added but has not yet been applied to a production server. No production databases or passwords have been provisioned.
 
 Before live service or partner data:
-- Split migration ownership by domain and create separately named databases.
-- Move identity and session tables behind the identity database boundary.
-- Move organisation, facility and membership tables behind the organisation database boundary.
+- Provision the identity, organisation, blood and notification databases in the reviewed deployment environment; apply their migration histories and runtime role grants.
+- Keep identity and session tables behind the identity database boundary, and organisation, facility and membership tables behind the organisation database boundary.
 - Keep requests, transitions and the blood outbox in the blood database.
-- Keep notification attempts and inbox read state in the separately migrated notification database. Before provider delivery is introduced, add provider-specific receipts, retry controls, consent rechecks and operational escalation rules.
+- Keep notification attempts and inbox read state in the notification database. Before provider delivery is introduced, add provider-specific receipts, retry controls, consent rechecks and operational escalation rules.
+- Design and implement source-domain audit outboxes before creating the central audit database and consumer; follow the [audit event architecture](AUDIT_ARCHITECTURE.md).
 - Use the organisation directory API for destination validation and display-name hydration; keep the blood query layer free of organisation/identity joins.
-- Apply the runtime login provisioning SQL and set each password out of band; restrict CONNECT grants and test that each login cannot connect to another domain database.
+- Apply the runtime login provisioning SQL in the approved environment, set each password out of band, restrict CONNECT grants and test that each login cannot connect to another domain database.
 - Test revocation, membership changes, partial failure, outbox retries, reconciliation, backup and restoration.
 
 Do not copy the current prototype database into production unchanged. Do not claim that a domain database is implemented until its database, migrations, runtime credentials and isolation tests exist.
@@ -88,6 +88,7 @@ Do not copy the current prototype database into production unchanged. Do not cla
 - [Database boundaries](DATABASE_BOUNDARIES.md)
 - [Data classification](DATA_CLASSIFICATION.md)
 - [Database security model](DATABASE_SECURITY_MODEL.md)
+- [Audit event architecture](AUDIT_ARCHITECTURE.md)
 - [Healthcare domain model](DOMAIN_MODEL.md)
 - [Healthcare relational model](RELATIONAL_MODEL.md)
 - [Access-control matrix](../../ACCESS_CONTROL_MATRIX.md)

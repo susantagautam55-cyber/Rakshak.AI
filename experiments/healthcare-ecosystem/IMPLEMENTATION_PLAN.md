@@ -17,6 +17,8 @@ Status: proposed Milestone 0 plan. This is not approval for live use. Begin with
 | Audit | Minimal security and access events | Separate audit store | Domain outbox feeds |
 | Outbox | Domain-local event publication records | Stored in each owning domain database | Kafka |
 
+The audit database is a target boundary but is not implemented yet. Identity session events, Blood request history and Notification attempts remain in their source domains. Add transactional source-domain audit outboxes before creating a central audit sink; see [Audit event architecture](AUDIT_ARCHITECTURE.md).
+
 Keep the application in one modular backend deployment initially if that is easiest to operate. Database ownership is still separate; do not allow one module to write directly to another module's tables. Emergency Core remains a separate application and data boundary.
 
 ## Proposed sequence

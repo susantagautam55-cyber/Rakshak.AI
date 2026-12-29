@@ -61,6 +61,23 @@ Options: shared Kafka infrastructure with separately scoped domains, or independ
 Decision owner: project maintainer.
 Evidence required: isolation requirements, availability targets, operational cost, recovery tests and a documented event contract. Emergency Core dispatch remains outside the healthcare application's authority.
 
+## ADR-006: Central audit event ingestion
+
+Status: proposed design; not approved for live use.
+
+Decision proposal: keep one separately owned audit database for minimal cross-domain security, authorization and access events. Source domains remain authoritative for business history. Each source must write a domain-local audit outbox record in the same transaction as the action being audited; a relay then delivers the event to the audit store using an idempotent consumer. Do not write directly from a request handler to the central audit database as a second transaction.
+
+The proposed audit writers are separate by source domain, insert-only and unable to query audit history. A separate read-only review service has a defined purpose and its own access logging. Runtime roles cannot update or delete events. This is not absolute immutability; production tamper evidence also requires separately administered backups or an immutable archive and privileged-access monitoring.
+
+The audit database is not implemented in this branch. Identity session events, Blood transition history and Notification delivery records remain in their owning databases. The current source domains do not yet provide a complete transactional audit-outbox contract, so adding a central sink now would create a reliability gap.
+
+Alternatives considered: direct synchronous writes from each service to the audit database; duplicating full business records; relying only on text logs. Direct writes create a cross-database failure window, duplicated records create competing authorities and text logs lack the required ownership and replay model.
+
+Decision owner: project maintainer with the future service operator and participating organisation.
+Evidence required: source outbox transactions, event minimisation and schema review, source-specific writer denial tests, duplicate/replay tests, retention and privacy review, read-access controls, backup and integrity verification.
+
+See [Audit event architecture](experiments/healthcare-ecosystem/AUDIT_ARCHITECTURE.md).
+
 ## Decision process
 
 Record the chosen option, date, owner, evidence, rejected alternatives and consequences before marking a record accepted. Reopen a decision when its assumptions change. See [ARCHITECTURE.md](ARCHITECTURE.md) and [ROADMAP.md](ROADMAP.md) for the current baseline.

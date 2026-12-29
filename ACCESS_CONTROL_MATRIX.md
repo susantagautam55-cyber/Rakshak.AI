@@ -13,14 +13,16 @@ The root ARCHITECTURE.md defines the system boundaries. This matrix makes the fi
 5. Patient consent and staff authorization are separate checks. Where both apply, both must pass.
 6. The backend derives the acting person, organisation, role and permissions from the authenticated session and server-side records. It does not trust these values from request bodies, query strings or headers supplied by the browser.
 7. Access is denied when the policy is missing, ambiguous, stale or cannot be evaluated.
-8. Emergency Core is outside this healthcare permission matrix. Healthcare roles and service identities receive no access to Emergency Core records or dispatch-related topics.\n9. A family or guardian relationship does not grant record access by itself. Dependent access requires a separate, current, scoped authorization that is checked by the backend.
+8. Emergency Core is outside this healthcare permission matrix. Healthcare roles and service identities receive no access to Emergency Core records or dispatch-related topics.
+9. A family or guardian relationship does not grant record access by itself. Dependent access requires a separate, current, scoped authorization that is checked by the backend.
 
 ## 2. Actor definitions
 
 | Actor | Required condition | Notes |
 | --- | --- | --- |
 | Public visitor | No login | May read explicitly public directory and information only. |
-| Patient | Authenticated person account | May act on their own requests and consent scopes. A login does not verify clinical identity or a request slip. |\n| Guardian or authorized representative | Authenticated person account plus a verified, active and scoped guardian authorization for the specific dependent | Future actor only. A claimed parent relationship or family link is not enough. Each action must be within the recorded scope and effective period. |
+| Patient | Authenticated person account | May act on their own requests and consent scopes. A login does not verify clinical identity or a request slip. |
+| Guardian or authorized representative | Authenticated person account plus a verified, active and scoped guardian authorization for the specific dependent | Future actor only. A claimed parent relationship or family link is not enough. Each action must be within the recorded scope and effective period. |
 | Blood coordinator | Active membership in a verified blood-service organisation, with the coordinator permission | Access is limited to that organisation's blood workflow and assigned records. |
 | Hospital coordinator | Active membership in a verified hospital, with appointment-management permission | Access is limited to that hospital's facilities, slots and appointment requests. |
 | Clinician | Verified professional status plus an active, relevant organisation or care relationship | Access requires a defined purpose and patient relationship; clinician status alone grants no broad access. |

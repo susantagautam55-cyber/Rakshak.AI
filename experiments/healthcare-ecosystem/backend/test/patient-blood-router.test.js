@@ -128,4 +128,6 @@ test("unknown routes and unsupported methods are rejected", async () => {
   const route = createPatientBloodRouter(serviceStub().service);
   assert.equal((await route("GET", "/api/v1/unknown")).status, 404);
   assert.equal((await route("DELETE", "/api/v1/blood/requests", { personId: "person-1" })).status, 405);
+  assert.equal((await route("POST", "/api/v1/directory/facilities")).status, 405);
+  assert.equal((await route("GET", "/api/v1/blood/requests/%E0%A4%A", { personId: "person-1" })).status, 400);
 });

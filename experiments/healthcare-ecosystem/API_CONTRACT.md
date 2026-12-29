@@ -25,8 +25,9 @@ defines non-login permission roles for patient blood operations, coordinator
 operations, hospital read-only access, public content reading and outbox
 publication. Column grants limit which fields each role can read or change.
 Hospital and coordinator roles do not receive the patient person identifier;
-hospital access is read-only; and the outbox publisher can update only the
-publication timestamp.
+hospital access is read-only; and the outbox publisher has no direct table
+privileges. It can execute fixed-purpose functions to claim pending events
+inside its transaction and mark a specified pending event as published.
 
 Row-level security is enabled for membership, blood requests, transitions,
 outbox events and public content. Patient rows are scoped by the current
@@ -41,8 +42,9 @@ non-login group roles only. Separate application login roles and credentials
 must be provisioned for each runtime process with only the necessary group
 membership. Runtime logins must not own tables or have superuser, role-creation
 or row-security-bypass privileges. The function-owner role is a separate
-non-login exception, is never granted to application logins, and owns only a
-fixed-search-path function for stamping an identified pending event.
+non-login exception, is never granted to application logins, and owns two
+fixed-search-path functions plus only the outbox columns needed to claim and
+mark pending events. It is the sole row-security-bypass role in this role set.
 
 These controls are groundwork, not a deployed authentication system. No
 identity provider, login/session integration, service login credentials or

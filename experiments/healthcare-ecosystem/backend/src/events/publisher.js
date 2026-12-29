@@ -18,7 +18,8 @@ export async function publishPending(pool, publish, limit = 50) {
         occurredAt: new Date(event.created_at).toISOString(),
         payload: event.payload
       });
-      await client.query("UPDATE outbox.event SET published_at = now() WHERE id = $1", [event.id]);
+      const marked = await client.query("SELECT outbox.mark_published($1) AS published", [event.id]);
+      if (!marked.rows[0]?.published) throw new Error("OUTBOX_EVENT_NOT_PENDING");
       count++;
     }
     await client.query("COMMIT");

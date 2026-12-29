@@ -114,7 +114,8 @@
             <option value="pharmacy">Medical store staff member who also uses patient services</option>
           </select>
           <label for="workspace-select">Active workspace</label>
-          <select id="workspace-select"></select>
+          <select id="workspace-select" disabled></select>
+          <p class="workspace-status" id="workspace-status" role="status">Loading sample workspaces...</p>
           <label for="workspace-name">Sample display name</label>
           <input id="workspace-name" maxlength="60" value="Alex" autocomplete="off">
           <div class="workspace-preview" aria-live="polite">

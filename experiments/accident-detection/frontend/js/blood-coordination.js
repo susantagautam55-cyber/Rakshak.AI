@@ -51,7 +51,8 @@ function recordReceipt(message, state) {
 function patientEventLabel(event) {
   if (event === "Request submitted") return "Your request was submitted.";
   if (event.startsWith("Acknowledged by ")) return "A coordinator acknowledged your request.";
-  if (event === "Arrangements marked ready") return "Collection arrangements were marked ready by the blood service.";
+  if (event.startsWith("Coordination started by ")) return "The blood service is coordinating your request.";
+  if (event === "Marked ready for collection") return "The blood service has marked your request ready for collection.";
   if (event === "Request closed") return "The coordination process was closed.";
   if (event === "Request cancelled") return "Your request was cancelled.";
   return null;
@@ -61,7 +62,8 @@ function patientStatusText(status) {
   const messages = {
     submitted: "Submitted — waiting for a blood-service coordinator to acknowledge your request.",
     acknowledged: "Acknowledged — a coordinator has accepted the request for follow-up.",
-    arrangements_ready: "Ready for collection — follow the instructions provided by the blood service.",
+    coordinating: "Coordination underway — the blood service is working on your request.",
+    ready_for_collection: "Ready for collection — follow the instructions provided by the blood service.",
     closed: "Coordination closed — this does not confirm that a transfusion occurred.",
     cancelled: "Cancelled — this request is no longer active."
   };
@@ -116,7 +118,7 @@ function render() {
   const staffLoad = globalThis.RakshakStaffRoster.summarizeStaffWorkload(staffRoster, requests);
   element("staffWorkload").textContent = staffLoad.members.map(person => person.id + ": " + person.assigned + " owned, " + person.awaitingAcknowledgment + " awaiting acknowledgment (" + person.availability.replaceAll("_", " ") + ")").join(" · ") + " · Unassigned: " + staffLoad.unassigned;
   const workload = api.summarizeBloodQueue(requests, timestamp());
-  element("workload").textContent = "Total: " + workload.total + " · Active: " + workload.active + " · Attention needed: " + workload.attention + " · Awaiting acknowledgment: " + workload.submitted + " · Arrangements ready: " + workload.arrangements_ready + " · Closed: " + workload.closed + " · Cancelled: " + workload.cancelled;
+  element("workload").textContent = "Total: " + workload.total + " · Active: " + workload.active + " · Attention needed: " + workload.attention + " · Awaiting acknowledgment: " + workload.submitted + " · Coordinating: " + workload.coordinating + " · Ready for collection: " + workload.ready_for_collection + " · Closed: " + workload.closed + " · Cancelled: " + workload.cancelled;
   const overview = api.summarizeBloodRequest(request, timestamp());
   element("overview").textContent = "Request: " + overview.status + " · Owner: " + (overview.ownerId || "Unassigned") + " · Attention: " + overview.attention.replaceAll("_", " ");
   element("requestSource").textContent = request
@@ -136,7 +138,7 @@ function render() {
   element("submit").disabled = !rosterReady();
   element("cancel").disabled = !request || ["closed", "cancelled"].includes(status);
   element("patientStatus").textContent = request ? patientStatusText(status) : "No request submitted yet.";
-  element("staffStatus").textContent = message ? status + " · Alert: " + message.deliveryState + " · Response: " + message.responseState : "No alert assigned to this role.";
+  element("staffStatus").textContent = message ? status.replaceAll("_", " ") + " · Alert: " + message.deliveryState + " · Response: " + message.responseState : "No alert assigned to this role.";
   const onDuty = dutyRoster().some(person => person.id === recipient && person.availability === "on_duty");
   element("ack").disabled = !onDuty || !message || message.deliveryState !== "delivered" || status !== "submitted";
   const owner = request && request.ownerId === recipient;
@@ -150,7 +152,8 @@ function render() {
   element("expireHandover").disabled = !expired;
   element("cancelHandover").disabled = !pending || !owner;
   element("handoverStatus").textContent = pending ? "Pending: " + pending.fromId + " → " + pending.toId + " · Expires " + pending.expiresAt : "No pending handover.";
-  element("ready").disabled = !owner || !onDuty || !!pending || status !== "acknowledged";
+  element("startCoordination").disabled = !owner || !onDuty || !!pending || status !== "acknowledged";
+  element("ready").disabled = !owner || !onDuty || !!pending || status !== "coordinating";
   element("close").disabled = !owner || !onDuty || !!pending || status !== "arrangements_ready";
   element("advance").disabled = !request || ["closed", "cancelled"].includes(status);
   element("escalate").disabled = !request || status !== "submitted" || !!request.backupMessage || clock - Date.parse(request.createdAt) < 240000;
@@ -244,7 +247,14 @@ element("handover").addEventListener("click", () => {
   request = api.handoverBloodRequest(request, from, to, dutyRoster(), "Simulated shift change", timestamp());
   render();
 });
-element("ready").addEventListener("click", () => { request = api.markArrangementsReady(request, element("role").value === "primary" ? primary : backup); render(); });
+element("startCoordination").addEventListener("click", () => {
+  request = api.beginBloodCoordination(request, element("role").value === "primary" ? primary : backup);
+  render();
+});
+element("ready").addEventListener("click", () => {
+  request = api.markReadyForCollection(request, element("role").value === "primary" ? primary : backup);
+  render();
+});
 element("close").addEventListener("click", () => { request = api.closeBloodRequest(request, element("role").value === "primary" ? primary : backup); render(); });
 element("advance").addEventListener("click", () => { clock += 240000; render(); });
 element("escalate").addEventListener("click", () => {

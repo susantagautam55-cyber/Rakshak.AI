@@ -1,0 +1,81 @@
+# Sign-in and session security
+
+Status: design requirements only. No identity provider, login flow, browser cookie, session store or session endpoint is implemented. Keep the patient, coordinator and hospital route factories unmounted until the real session integration is reviewed and tested.
+
+## Separate sign-in from workspace access
+
+The identity provider proves who signed in. Rakshak maps the verified provider issuer and subject to one local person through `platform.identity_link`. Rakshak then loads the person's current active memberships and available workspaces.
+
+A workspace selection is only a request to use one of the person's memberships. It is not proof of permission. The server must check that membership again before every staff operation. Patient operations use the local person ID from the verified session, never an ID supplied by the browser.
+
+Do not link accounts because two provider accounts share the same email address. Account linking needs a separate process that proves control of both identities and records an auditable link change.
+
+## Session flow
+
+The intended flow is:
+
+1. The browser starts an OpenID Connect Authorization Code flow with PKCE through the selected provider.
+2. The server checks the returned state, nonce and PKCE result, then validates the provider response. The exact validation depends on the selected provider and must be implemented using its supported libraries.
+3. The server resolves the verified issuer and subject to the local Rakshak person record.
+4. Rakshak creates or rotates its own application session and returns an opaque session cookie.
+5. Each protected request validates the application session, resolves the local person and loads the currently active memberships.
+6. Staff operations recheck the selected organisation or facility membership in PostgreSQL before the route is called.
+7. Logout revokes the application session before clearing the cookie.
+
+The current `verifySession(request)` callback is only the boundary for step 5. It expects a verified result containing issuer, subject, session ID and expiry. It does not validate a provider token or create a session itself.
+
+## Browser cookie requirements
+
+When an application-managed session cookie is selected, use an opaque, cryptographically random value. Do not put a person ID, role, membership ID, medical information or provider access token in the cookie.
+
+The production cookie should use the `__Host-` prefix, `Secure`, `HttpOnly`, `Path=/` and no `Domain` attribute. Use an intentional `SameSite` setting and HTTPS only. Local HTTP development must use a separate development configuration and must never weaken the production cookie settings.
+
+Store only a one-way hash of the opaque session token in the session store. Never store the raw cookie value. The server should compare hashes using a constant-time comparison where applicable. A session token must be unpredictable and must not be reused after logout or rotation.
+
+## Session lifetime and revocation
+
+The session design must define:
+
+- An absolute expiry and an idle timeout.
+- Session rotation after sign-in and after security-sensitive changes.
+- Revocation on logout, account recovery, identity-link removal or other account-security events.
+- How users and authorized support staff can revoke sessions without exposing the session token.
+- How the application behaves when the identity provider or session store is unavailable.
+- How expired or revoked sessions are rejected consistently on every protected route.
+
+A future session table should contain a token hash, local person reference, creation time, last-seen time, expiry, revocation time and the minimum metadata required for session management. Keep raw tokens, passwords and provider credentials out of database rows and audit logs. The schema and retention period remain undecided; do not create the table until the provider and session ownership model are agreed.
+
+## CSRF and request origin
+
+Cookie authentication requires CSRF protection for state-changing requests. SameSite cookies are defence in depth, not the only protection.
+
+For browser-originated writes, require a server-validated CSRF token and check the request origin against an explicit allowlist. Reject missing or unexpected origins for browser state changes. Restrict CORS to the known application origin; do not use wildcard origins with credentials.
+
+GET requests must not change request status, create assignments, revoke sessions or perform another state-changing operation. Logout should use a state-changing method with the same protections.
+
+## Provider response validation
+
+The provider adapter must validate the rules for the selected protocol and provider. At minimum, document and test issuer, audience, signature, expiry, not-before, nonce and authorization state validation. Use the provider's published keys and supported libraries; do not write custom cryptographic token validation.
+
+For opaque provider tokens, use the provider's supported validation or introspection process. Do not assume that decoding a JWT is the same as verifying it. Do not accept an identity or person ID from browser headers or request bodies.
+
+## Abuse and audit controls
+
+Before enabling sign-in, add rate limits to login, callback, account-linking, session refresh and recovery operations. Return generic authentication errors and do not reveal whether an email, subject or local person record exists. Add security events for sign-in success/failure, session creation, rotation, revocation, account linking and denied membership access.
+
+Audit records must use local references and correlation IDs. Never record passwords, cookie values, bearer tokens, provider refresh tokens, CSRF secrets or full identity assertions.
+
+## Required tests before mounting routes
+
+- Missing, malformed, expired, revoked and invalidated sessions are rejected.
+- Wrong issuer, audience, signature, nonce, state or PKCE result is rejected by the provider adapter.
+- An account with no local identity link is not silently created or linked.
+- A person cannot choose another person's ID or another organisation's membership through request fields.
+- A membership revoked after the session was created is denied on the next staff operation.
+- A session token is rotated and the previous token is rejected.
+- Logout revokes the session, including on another application instance.
+- Missing CSRF tokens and unexpected origins are rejected for browser writes.
+- Login, callback, refresh, recovery and account-linking endpoints have rate-limit tests.
+- No route becomes reachable through the public preview server before these checks pass.
+
+The identity resolver, route-context builder and authenticated-route composition adapter are implemented and tested with fictional sessions. The provider adapter, application session store, cookies, CSRF, login/logout endpoints and deployed identity roles are not implemented. This file describes the work still required; it is not evidence that sign-in is ready.

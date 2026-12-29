@@ -51,7 +51,7 @@ An authenticated-route composition adapter now calls the identity resolver,
 builds the route context and only then invokes the existing patient,
 coordinator or hospital route factory. It forwards only approved patient
 submission and coordinator transition fields; person, membership and actor
-fields supplied in request bodies are removed.
+fields supplied in request bodies are removed. The adapter also defines a minimal account summary for the future `GET /api/v1/me` endpoint, returning local memberships and workspaces without external identity or session identifiers. This method is not mounted as an HTTP endpoint yet.
 
 This is not a sign-in implementation. No identity provider, token/session
 verifier, login or logout endpoint, cookie, session revocation store or

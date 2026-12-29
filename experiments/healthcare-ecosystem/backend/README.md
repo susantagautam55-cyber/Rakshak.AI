@@ -75,13 +75,15 @@ Migration 003 adds the read receipt table. Apply it after migrations 001 and 002
 
 The queue reader returns requests for a supplied receiving organisation, newest first. It uses a bounded page size and a cursor containing the exact database timestamp and request ID. The timestamp is kept as text to preserve PostgreSQL precision across pages. The query includes the requesting facility name and does not select the patient's person ID.
 
+The `createHospitalBloodService` uses facility-scoped list and detail readers for the hospital's outgoing requests. It includes the receiving blood-service name and transition history, without patient identity fields. This is a read-only internal service; it does not verify the caller's hospital membership and has no HTTP route.
+
 The createBloodCoordinatorService wraps the organisation-scoped queue reader and request detail query. Detail includes the request's transition history. Its transition operation locks the request within the supplied receiving organisation, checks the expected version and allowed next state, then writes the request update, transition history and outbox event in one transaction. The unmounted `createCoordinatorBloodRouter` factory maps queue, detail and transition requests to this service. It receives organisation and actor context from its caller, but does not authenticate staff or verify that the supplied membership is active or belongs to the organisation. Do not mount it until the signed-in application can establish the person's active membership and action permissions. The service tests use fake pools; PostgreSQL pagination and concurrent changes still need integration testing.
 
 ## Request history and detail
 
 Patient history uses the same bounded cursor approach as the organisation queue. Patient and organisation detail queries return a matching request or null. The transition history reader returns ordered status summaries.
 
-These are internal read models. The caller must establish the current person and organisation context before using them. The history reader must only be called after the request has been resolved in that context. The patient route factory exists but is not mounted on the public server. The coordinator route factory exists but is also unmounted.
+These are internal read models. The caller must establish the current person and organisation context before using them. The history reader must only be called after the request has been resolved in that context. The patient route factory exists but is not mounted on the public server. The coordinator route factory exists but is also unmounted. The hospital blood service is read-only and has no route factory yet.
 
 The tests use fake pools. PostgreSQL pagination, timestamp handling and the full request workflow still need integration testing.
 

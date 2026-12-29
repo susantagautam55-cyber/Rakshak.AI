@@ -92,9 +92,9 @@ login endpoints. Those pieces are not yet connected.
 
 The backend now has an identity-context resolver and a route-context builder. The resolver accepts a session-verification adapter supplied by the application composition layer. That adapter receives the incoming server request and must verify the actual session before returning its issuer, subject, session ID and expiry. The resolver rejects missing, malformed and expired session results. It does not decode or trust a token supplied in the request body.
 
-The verified issuer and subject are matched to one local `platform.identity_link` record. The link uses the database's unique issuer-and-subject constraint; email addresses are not used as identity keys. The resolver then reads active, in-date memberships for the matched local person using a transaction-local person context. It returns the person's available workspaces, including patient services, and the active organisation and facility memberships associated with that person.
+The verified issuer and subject are matched to one local `platform.identity_link` record. The link uses the database's unique issuer-and-subject constraint; email addresses are not used as identity keys. The resolver accepts only an active identity link that belongs to a person whose local `access_status` is `active`. A revoked identity link or suspended person is rejected before membership lookup. The resolver then reads active, in-date memberships for the matched local person using a transaction-local person context. It returns the person's available workspaces, including patient services, and the active organisation and facility memberships associated with that person.
 
-The `rakshak_identity_resolver` role is a separate non-login permission group. It can read only the identity-link columns needed for issuer/subject resolution and inherits the limited membership-reader permissions. It cannot read blood requests. Its future login credential must be separate from patient, coordinator, hospital and publisher credentials.
+The `rakshak_identity_resolver` role is a separate non-login permission group. It can read only the identity-link fields and person access-state fields needed for issuer/subject resolution and inherits the limited membership-reader permissions. It cannot read blood requests, and it cannot change either access state. Its future login credential must be separate from patient, coordinator, hospital and publisher credentials. A privileged account-management process may later suspend a person or revoke one login link; no such API or admin interface is exposed in this milestone.
 
 The resolver returns a frozen principal object registered as verified inside the running application process. The route-context builder rejects a manually constructed principal. For coordinator or hospital access, it first checks that the selected membership appears in the resolved identity's active membership list, then calls the database-backed membership authoriser again. This second check matters because a membership may be revoked after the initial identity resolution. Patient context is derived only from the verified principal's local person ID.
 
@@ -205,7 +205,7 @@ The public detail reader retrieves one news or notice entry by kind and ID using
 
 ## Migration runner
 
-The internal applyMigrations(pool) function applies the four listed SQL migrations in one transaction. It records file checksums and rejects changed or out-of-order migration history. A PostgreSQL transaction lock serializes calls using the same lock key.
+The internal applyMigrations(pool) function applies the five listed SQL migrations in one transaction. It records file checksums and rejects changed or out-of-order migration history. A PostgreSQL transaction lock serializes calls using the same lock key.
 
 The caller supplies the pool. There is no command that connects to a database automatically. Run this only against an isolated development database after reviewing the migrations. Existing databases created by manually applying SQL do not have migration history and are not supported by this runner.
 

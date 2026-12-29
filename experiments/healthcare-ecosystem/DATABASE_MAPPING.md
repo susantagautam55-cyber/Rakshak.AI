@@ -1,9 +1,12 @@
 # Healthcare feature and database mapping
 
-Status: design proposal only. No canonical healthcare database, account system or
-persistent patient records are implemented. This document records logical
-ownership for the proposed foundation; it does not define final tables, a
-clinical data model or permission to use real information.
+Status: design proposal with synthetic backend groundwork. The backend folder
+contains draft PostgreSQL migrations and unmounted route factories for the
+first blood workflow. These files do not mean a canonical or production
+database has been deployed, an account system is live, or real patient records
+are supported. This document records logical ownership for the proposed
+foundation; it does not define a final clinical data model or permission to use
+real information.
 
 The source of truth for architectural decisions is the root
 [ARCHITECTURE.md](../../ARCHITECTURE.md), with milestone order in
@@ -116,10 +119,22 @@ first synthetic workflow.
 ## Current implementation
 
 The current healthcare portal and domain modules remain preview code. The
-canonical modules use in-memory state; no database driver, connection string,
-server-side account system or canonical API is implemented. PR #129 proposes
-additional tab-scoped appointment and blood workflows, but remains open and
-unmerged. Browser state in those previews is not a durable data store.
+backend contains draft PostgreSQL migrations, query and transaction modules,
+unit tests, and unmounted route factories for the synthetic blood workflow.
+The migration set creates initial `platform`, `directory`, `blood` and `outbox`
+schemas, including person, external identity link, organisation and membership
+records. A database-backed membership authoriser now checks active organisation
+or facility membership and allowed roles before the coordinator and hospital
+route factories access their services.
+
+This is not a live account system. There is no selected identity provider,
+verified login session, trusted HTTP context builder, deployed canonical
+database or live healthcare API. The route factories remain unmounted. Their
+`principal.personId` must come from a future verified server-side session, not
+from browser input. PostgreSQL integration tests and end-to-end authorization
+tests remain required. PR #129 proposes additional tab-scoped appointment and
+blood workflows, but remains open and unmerged. Browser state in those previews
+is not a durable data store.
 
 ## Domain model
 

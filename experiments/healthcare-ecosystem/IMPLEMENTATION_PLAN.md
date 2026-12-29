@@ -87,8 +87,11 @@ Do not add document-number storage, document verification, guardian
 authorization tables or dependent request routes in this step. First review
 the accepted document types, verification method, encryption and key
 management, retention and deletion, guardian evidence, consent, disputes,
-age-related rules and partner responsibilities. The current blood workflow
-remains self-request only. Keep all examples fictional.
+age-related rules and partner responsibilities. Local person suspension and
+external identity-link revocation are now checked by the resolver. The resolver
+role is read-only for both states; any future management endpoint must add
+reviewed operator permissions and an audit event before it is enabled. The
+current blood workflow remains self-request only. Keep all examples fictional.
 
 ### 4. API and interface
 

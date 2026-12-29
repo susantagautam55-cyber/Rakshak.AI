@@ -28,6 +28,8 @@ Create migrations in the order described in the relational model. Add fictional 
 
 Implement request submission, retrieval, staff acknowledgment and allowed transitions. Keep state rules in the blood module. Commit request changes, history and outbox records together. Test retries and concurrent updates before connecting the interface.
 
+The first patient operation layer is now present: active facility and blood-service directory reads, transactional request submission, patient-scoped request history and detail, and a route factory for these operations. New submissions check that both selected directory records remain active and that the receiving organisation is a blood service. The route factory receives a person context from its caller; it is not a sign-in implementation and is not mounted on the public server. Staff membership checks and the staff-facing route layer remain pending.
+
 ### 4. API and interface
 
 Implement the agreed API contract and connect the existing healthcare interface to it. Preserve the general landing page and show role-specific features after identity and membership are established. Avoid a second copy of the interface. Show pending, empty, conflict and failure states.

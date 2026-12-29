@@ -36,6 +36,10 @@ Status: proposed checks for Milestone 0. These are not test results. All fixture
 - A failed submission retains its submission key for retry.
 - A version conflict prompts the user to refresh.
 - Existing interface components are reused where practical.
+- The patient view can select from the current person's request history, including closed and cancelled requests.
+- The patient view does not display organisation-wide queue totals, staff workload or coordinator controls.
+- The coordinator view displays the organisation queue and does not present the patient-only request history as an organisation queue.
+- When a patient selects a request after a coordinator status change, the patient-facing status and history reflect that same request state.
 
 ## Coordinator queue
 

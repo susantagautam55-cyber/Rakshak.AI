@@ -1270,3 +1270,61 @@ h2 {
     transition-duration: 0.01ms !important;
   }
 }
+
+.public-updates {
+  padding-block: 36px;
+}
+
+.updates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+}
+
+.update-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 22px;
+}
+
+.update-card ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.update-card li + li {
+  border-top: 1px solid var(--line);
+}
+
+.update-card button {
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  text-align: left;
+  padding: 12px 0;
+  cursor: pointer;
+}
+
+#update-detail {
+  width: min(90%, 560px);
+  max-height: 80vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 24px;
+  color: inherit;
+  background: var(--white);
+}
+
+#update-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#close-update {
+  padding: 8px 16px;
+  cursor: pointer;
+}

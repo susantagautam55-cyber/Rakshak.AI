@@ -97,6 +97,8 @@ The backend is authoritative for workspace access and request state. The fronten
 
 A notification delivery receipt is not a staff acknowledgment. The system does not determine blood compatibility, guarantee stock, arrange transfusion or replace Red Cross forms. Slip uploads and automated phone calls are outside the first milestone.
 
+The backend patient operation layer now supports directory lookup, request submission, patient history and patient request detail. The request body contains only a submission key, hospital facility and receiving blood-service organisation. The patient route factory is not yet connected to the public server or a signed-in page. A verified identity context must be established before that connection is made.
+
 ## Delivery sequence
 
 1. Agree on the shared shell, public content model and workspace navigation.

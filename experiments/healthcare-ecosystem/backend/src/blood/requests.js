@@ -30,6 +30,18 @@ export async function submitRequest(pool, personId, input) {
       }
       return { request, created: false };
     }
+    const directory = await client.query(
+      `SELECT f.id AS facility_id, receiving.id AS receiving_organisation_id
+       FROM directory.facility f
+       JOIN platform.organisation hospital
+         ON hospital.id = f.organisation_id AND hospital.status = 'active'
+       JOIN platform.organisation receiving
+         ON receiving.id = $2 AND receiving.type = 'blood_service' AND receiving.status = 'active'
+       WHERE f.id = $1 AND f.status = 'active'`,
+      [hospitalFacilityId, receivingOrganisationId]
+    );
+    if (!directory.rows.length) throw new Error("DIRECTORY_SELECTION_UNAVAILABLE");
+
     const request = inserted.rows[0];
     await client.query(
       `INSERT INTO blood.transition

@@ -97,7 +97,8 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         "has_column_privilege('rakshak_hospital_blood_reader', 'blood.request', 'patient_person_id', 'SELECT') AS hospital_cannot_read_patient_id, " +
         "has_column_privilege('rakshak_hospital_blood_reader', 'blood.request', 'status', 'UPDATE') AS hospital_cannot_update_status, " +
         "has_table_privilege('rakshak_public_content_reader', 'blood.request', 'SELECT') AS public_cannot_read_blood, " +
-        "has_column_privilege('rakshak_outbox_publisher', 'outbox.event', 'published_at', 'UPDATE') AS publisher_can_mark_published, " +
+        "has_column_privilege('rakshak_outbox_publisher', 'outbox.event', 'published_at', 'UPDATE') AS publisher_cannot_update_directly, " +
+        "has_function_privilege('rakshak_outbox_publisher', 'outbox.mark_published(uuid)', 'EXECUTE') AS publisher_can_mark_published, " +
         "has_column_privilege('rakshak_outbox_publisher', 'outbox.event', 'payload', 'UPDATE') AS publisher_cannot_rewrite_payload"
       );
       const access = privileges.rows[0];
@@ -108,6 +109,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       assert.equal(access.hospital_cannot_read_patient_id, false);
       assert.equal(access.hospital_cannot_update_status, false);
       assert.equal(access.public_cannot_read_blood, false);
+      assert.equal(access.publisher_cannot_update_directly, false);
       assert.equal(access.publisher_can_mark_published, true);
       assert.equal(access.publisher_cannot_rewrite_payload, false);
       const client = await pool.connect();
@@ -123,6 +125,12 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         await client.query("RESET ROLE");
         await client.query("SET ROLE rakshak_coordinator_blood");
         await assert.rejects(client.query("SELECT patient_person_id FROM blood.request"), error => error.code === "42501");
+        await client.query("RESET ROLE");
+        await client.query("SET ROLE rakshak_outbox_publisher");
+        await assert.rejects(
+          client.query("UPDATE outbox.event SET published_at = now()"),
+          error => error.code === "42501"
+        );
         await client.query("RESET ROLE");
       } finally {
         await client.query("RESET ROLE");

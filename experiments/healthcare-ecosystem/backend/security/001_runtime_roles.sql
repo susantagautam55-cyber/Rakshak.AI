@@ -141,6 +141,7 @@ BEGIN
     RAISE EXCEPTION 'RATE_LIMIT_BUCKET_UNAVAILABLE';
   END IF;
 
+  v_now := clock_timestamp();
   v_elapsed_ms := GREATEST(
     0::numeric,
     extract(epoch FROM (v_now - v_last_refill_at)) * 1000

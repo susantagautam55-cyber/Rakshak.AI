@@ -7,7 +7,25 @@ const landingFiles = new Map([
   ["/index.html", ["index.html", "text/html; charset=utf-8"]],
   ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
   ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
-  ["/favicon.svg", ["favicon.svg", "image/svg+xml"]]
+  ["/favicon.svg", ["favicon.svg", "image/svg+xml"]],
+  ["/experiments/accident-detection/frontend/healthcare-hub.html", ["experiments/accident-detection/frontend/healthcare-hub.html", "text/html; charset=utf-8"]],
+  ["/experiments/accident-detection/frontend/care-portal.html", ["experiments/accident-detection/frontend/care-portal.html", "text/html; charset=utf-8"]],
+  ["/experiments/accident-detection/frontend/patient-pov.html", ["experiments/accident-detection/frontend/patient-pov.html", "text/html; charset=utf-8"]],
+  ["/experiments/accident-detection/frontend/doctor-pov.html", ["experiments/accident-detection/frontend/doctor-pov.html", "text/html; charset=utf-8"]],
+  ["/experiments/accident-detection/frontend/hospital-pov.html", ["experiments/accident-detection/frontend/hospital-pov.html", "text/html; charset=utf-8"]],
+  ["/experiments/accident-detection/frontend/responder-pov.html", ["experiments/accident-detection/frontend/responder-pov.html", "text/html; charset=utf-8"]],
+  ["/experiments/accident-detection/frontend/pharmacy-pov.html", ["experiments/accident-detection/frontend/pharmacy-pov.html", "text/html; charset=utf-8"]],
+  ["/experiments/accident-detection/frontend/blood-coordination.html", ["experiments/accident-detection/frontend/blood-coordination.html", "text/html; charset=utf-8"]],
+  ["/experiments/accident-detection/frontend/css/healthcare-hub.css", ["experiments/accident-detection/frontend/css/healthcare-hub.css", "text/css; charset=utf-8"]],
+  ["/experiments/accident-detection/frontend/js/healthcare-hub.js", ["experiments/accident-detection/frontend/js/healthcare-hub.js", "text/javascript; charset=utf-8"]],
+  ["/experiments/accident-detection/frontend/js/blood-coordination.js", ["experiments/accident-detection/frontend/js/blood-coordination.js", "text/javascript; charset=utf-8"]],
+  ["/experiments/healthcare-ecosystem/care-hub-store.js", ["experiments/healthcare-ecosystem/care-hub-store.js", "text/javascript; charset=utf-8"]],
+  ["/experiments/healthcare-ecosystem/message-contract.js", ["experiments/healthcare-ecosystem/message-contract.js", "text/javascript; charset=utf-8"]],
+  ["/experiments/healthcare-ecosystem/blood-request-preview.js", ["experiments/healthcare-ecosystem/blood-request-preview.js", "text/javascript; charset=utf-8"]],
+  ["/experiments/healthcare-ecosystem/notification-plan.js", ["experiments/healthcare-ecosystem/notification-plan.js", "text/javascript; charset=utf-8"]],
+  ["/experiments/healthcare-ecosystem/notification-tracking.js", ["experiments/healthcare-ecosystem/notification-tracking.js", "text/javascript; charset=utf-8"]],
+  ["/experiments/healthcare-ecosystem/notification-queue.js", ["experiments/healthcare-ecosystem/notification-queue.js", "text/javascript; charset=utf-8"]],
+  ["/experiments/healthcare-ecosystem/staff-roster.js", ["experiments/healthcare-ecosystem/staff-roster.js", "text/javascript; charset=utf-8"]]
 ]);
 
 export function createPublicServer(pool) {

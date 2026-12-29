@@ -22,12 +22,37 @@ test("records a planned attempt outcome", async () => {
     attempt: { id: "a", status: "sent" }, changed: true
   });
   assert.deepEqual(pool.calls.slice(-2), ["COMMIT", "RELEASE"]);
+  assert.match(pool.calls[1], /status = 'planned'/);
 });
 
 test("repeated outcome does not update the attempt", async () => {
   const pool = poolFor("failed");
   assert.equal((await recordNotificationOutcome(pool, "a", "failed")).changed, false);
   assert.equal(pool.calls.some(sql => sql.startsWith("UPDATE ")), false);
+});
+
+test("a concurrent identical outcome is treated as idempotent", async () => {
+  const calls = [];
+  let status = "planned";
+  const client = {
+    async query(sql, params) {
+      calls.push(sql.trim());
+      if (sql.startsWith("SELECT id, status")) return { rows: [{ id: "a", status }] };
+      if (sql.startsWith("UPDATE ")) {
+        status = params[1];
+        return { rows: [] };
+      }
+      return { rows: [] };
+    },
+    release() { calls.push("RELEASE"); }
+  };
+  const pool = { calls, async connect() { return client; } };
+  const result = await recordNotificationOutcome(pool, "a", "sent");
+  assert.deepEqual(result, {
+    attempt: { id: "a", status: "sent" },
+    changed: false
+  });
+  assert.equal(calls.filter(sql => sql.startsWith("SELECT id, status")).length, 2);
 });
 
 test("conflicting outcome rolls back", async () => {

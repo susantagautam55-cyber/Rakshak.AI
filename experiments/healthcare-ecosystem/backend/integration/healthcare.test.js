@@ -135,7 +135,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         "has_table_privilege('rakshak_session_manager', 'platform.session_event', 'DELETE') AS session_manager_cannot_delete_events, " +
         "has_table_privilege('rakshak_session_manager', 'blood.request', 'SELECT') AS session_manager_cannot_read_blood, " +
         "has_table_privilege('rakshak_patient_blood', 'platform.app_session', 'SELECT') AS patient_cannot_read_sessions, " +
-        "has_function_privilege('rakshak_rate_limit_manager', 'platform.consume_rate_limit_bucket(bytea,integer)', 'EXECUTE') AS rate_manager_can_consume, " +
+        "has_function_privilege('rakshak_rate_limit_manager', 'platform.consume_rate_limit_bucket(bytea,integer,integer)', 'EXECUTE') AS rate_manager_can_consume, " +
         "has_table_privilege('rakshak_rate_limit_manager', 'platform.rate_limit_bucket', 'SELECT') AS rate_manager_cannot_read_buckets, " +
         "has_table_privilege('rakshak_rate_limit_manager', 'platform.rate_limit_bucket', 'INSERT') AS rate_manager_cannot_insert_buckets, " +
         "has_table_privilege('rakshak_rate_limit_manager', 'platform.rate_limit_bucket', 'UPDATE') AS rate_manager_cannot_update_buckets, " +
@@ -192,9 +192,10 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       try {
         await client.query("SET ROLE rakshak_rate_limit_manager");
         const rateBucket = await client.query(
-          "SELECT * FROM platform.consume_rate_limit_bucket(decode(repeat('00', 32), 'hex'), 60000)"
+          "SELECT * FROM platform.consume_rate_limit_bucket(decode(repeat('00', 32), 'hex'), 2, 60000)"
         );
-        assert.equal(rateBucket.rows[0].attempt_count, 1);
+        assert.equal(rateBucket.rows[0].allowed, true);
+        assert.equal(Number(rateBucket.rows[0].tokens_remaining), 1);
         await assert.rejects(client.query("SELECT * FROM platform.rate_limit_bucket"), error => error.code === "42501");
         await assert.rejects(
           client.query("INSERT INTO platform.rate_limit_bucket (key_hash, window_started_at, attempt_count, expires_at) VALUES (decode(repeat('01', 32), 'hex'), now(), 1, now() + interval '1 minute')"),
@@ -426,24 +427,40 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         .update(subject, "utf8")
         .digest();
       const stored = await pool.query(
-        "SELECT key_hash, attempt_count FROM platform.rate_limit_bucket WHERE key_hash = $1",
+        "SELECT key_hash, capacity, refill_window_ms, tokens_remaining FROM platform.rate_limit_bucket WHERE key_hash = $1",
         [keyHash]
       );
       assert.equal(stored.rows.length, 1);
       assert.equal(stored.rows[0].key_hash.length, 32);
-      assert.equal(stored.rows[0].attempt_count, 4);
+      assert.equal(stored.rows[0].capacity, 2);
+      assert.equal(stored.rows[0].refill_window_ms, 86_400_000);
+      assert.ok(Number(stored.rows[0].tokens_remaining) < 1);
       assert.notEqual(stored.rows[0].key_hash.toString("utf8"), subject);
+
+      const updatedPolicy = createRateLimiter(rateLimitPool, {
+        keySecret: "integration-test-rate-limit-secret-with-32-bytes",
+        policies: {
+          "auth.login.ip": { limit: 3, windowMs: 86_400_000 }
+        }
+      });
+      const afterPolicyChange = await updatedPolicy.consume({
+        operation: "auth.login.ip",
+        subject
+      });
+      assert.equal(afterPolicyChange.allowed, false);
+      assert.equal(afterPolicyChange.remaining, 0);
 
       const columns = await pool.query(
         "SELECT column_name FROM information_schema.columns WHERE table_schema = 'platform' AND table_name = 'rate_limit_bucket'"
       );
       assert.deepEqual(columns.rows.map(row => row.column_name).sort(), [
-        "attempt_count", "expires_at", "key_hash", "window_started_at"
+        "capacity", "expires_at", "key_hash", "last_refill_at",
+        "refill_window_ms", "tokens_remaining"
       ]);
 
       const staleHash = Buffer.alloc(32, 77);
       await pool.query(
-        "INSERT INTO platform.rate_limit_bucket (key_hash, window_started_at, attempt_count, expires_at) VALUES ($1, now() - interval '2 days', 9, now() - interval '1 day')",
+        "INSERT INTO platform.rate_limit_bucket (key_hash, capacity, refill_window_ms, tokens_remaining, last_refill_at, expires_at) VALUES ($1, 2, 60000, 0, now() - interval '2 days', now() - interval '1 day')",
         [staleHash]
       );
       await limiter.consume({ operation: "auth.login.ip", subject: "192.0.2.93" });

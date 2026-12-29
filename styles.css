@@ -1403,3 +1403,13 @@ h2 {
   color: var(--muted);
   font-size: 12px;
 }
+
+.workspace-preview a {
+  color: var(--green);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.workspace-preview a:hover {
+  text-decoration: underline;
+}

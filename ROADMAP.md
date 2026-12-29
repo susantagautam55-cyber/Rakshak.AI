@@ -40,6 +40,12 @@ The first database is **not** a general electronic medical record system. It wil
 
 **Exit criteria:** an agreed architecture baseline and consistent repository documentation; a reviewed first access-control matrix; an identity-provider evaluation with no premature vendor selection; and a clear record of remaining deployment choices. No real accounts, patient data or live service integration are enabled by completing this milestone. No new feature expansion is required to complete it.
 
+### Current implementation checkpoint
+
+The foundation branch now contains the healthcare PostgreSQL schema and migration runner, transactional blood-request operations, an outbox record, public news and notice reads, a fictional shared-workspace preview, and the first patient blood-request service and route factory.
+
+The patient route factory is not mounted on the public server. It depends on a person context supplied by a future identity layer. The identity provider has not been selected, PostgreSQL integration remains to be verified in CI and Kafka publication is not connected. These code additions are progress toward Milestones 1–3; they do not satisfy the milestone exit criteria or enable a live patient service.
+
 ### Milestone 1 — Backend and database foundation
 
 - Create a dedicated application backend; do not turn the accident-analysis demo API into the healthcare backend by accident.

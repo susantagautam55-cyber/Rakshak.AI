@@ -34,7 +34,6 @@ The first database is **not** a general electronic medical record system. It wil
 - Align the README, roadmap, healthcare documentation and Emergency Core documentation with one consistent description of current and target state.
 - Confirm the first synthetic use case, domain ownership, person and organisation model, data categories and first permission rules in [ACCESS_CONTROL_MATRIX.md](ACCESS_CONTROL_MATRIX.md).
 - Review the proposed [Person identity and guardian model](experiments/healthcare-ecosystem/PERSON_IDENTITY_AND_GUARDIAN_MODEL.md), including optional document evidence, dependent access boundaries and open policy decisions.
-- Review the proposed [Person identity and guardian model](experiments/healthcare-ecosystem/PERSON_IDENTITY_AND_GUARDIAN_MODEL.md), including optional document evidence, dependent access boundaries and open policy decisions.
 - Convert the access-control matrix into a list of required allow and deny API tests, including cross-user and cross-organisation checks.
 - Review the identity-provider candidates, license boundaries, maintenance requirements and resource notes in [IDENTITY_PROVIDER_EVALUATION.md](IDENTITY_PROVIDER_EVALUATION.md). Do not select a provider until a synthetic proof of concept passes.
 - Compare whether each healthcare domain should begin as a separately permissioned schema in one database or as its own physical database. Record the cost, transaction, event-consistency, data-isolation, backup and operating trade-offs.
@@ -46,9 +45,17 @@ The first database is **not** a general electronic medical record system. It wil
 
 ### Current implementation checkpoint
 
-The foundation branch now contains the healthcare PostgreSQL schema and migration runner, transactional blood-request operations, an outbox record, public news and notice reads, a fictional shared-workspace preview, and the first patient blood-request service and route factory.
+The foundation branch now contains PostgreSQL migrations and a migration runner; transactional patient blood-request submission and request transitions; request history and outbox records; patient-scoped, coordinator-scoped and facility-scoped service operations; public directory, news and notice reads; and fictional workspace previews.
 
-The patient route factory is not mounted on the public server. It depends on a person context supplied by a future identity layer. The identity provider has not been selected, PostgreSQL integration remains to be verified in CI and Kafka publication is not connected. These code additions are progress toward Milestones 1–3; they do not satisfy the milestone exit criteria or enable a live patient service.
+The identity foundation includes a provider-neutral resolver, a trusted route-context builder and an authenticated route-composition adapter. It maps a verified issuer and subject to a local person record, checks local person and login-link status, loads active memberships and revalidates selected staff membership before protected operations. A database-backed authorizer checks organisation and facility scope, role, status and validity.
+
+The separate database security bootstrap defines non-login permission roles, column-level grants, row-level security and fixed-purpose outbox functions. The role set is not a set of runtime login credentials. The outbox function owner is the only role in that set with BYPASSRLS and must never be granted to an application login.
+
+Unit tests and isolated PostgreSQL integration tests cover synthetic workflow, identity, membership and database-policy cases. All six pull-request workflows passed on checkpoint commit 09f210c78853f43a859d2bea4cba7876fa784b4f. This is automated synthetic verification, not real-world or clinical validation.
+
+The protected route factories and authenticated route adapter remain unmounted. No identity provider, real session verifier, login/logout flow, application session store, cookie, CSRF middleware or account-recovery process is connected. The public server remains limited to public content and fictional previews. Healthcare outbox publication is not connected to Kafka, and no real notification or emergency dispatch is enabled.
+
+These additions are partial implementation progress toward Milestones 1–3. They do not satisfy the milestone exit criteria or authorize real accounts, patient data, partner integration or live service use.
 
 ### Milestone 1 — Backend and database foundation
 
@@ -68,12 +75,9 @@ The patient route factory is not mounted on the public server. It depends on a p
 - Model permanent person records, external login identities, organisations, memberships and service identities separately.
 - Keep optional government identity-document evidence separate from authentication and staff permissions.
 - Design relationship and scoped guardian-authorization records before enabling any dependent workflow.
-- Keep optional government identity-document evidence separate from authentication and staff permissions.
-- Design relationship and scoped guardian-authorization records before enabling any dependent workflow.
 - Add server-side permissions with resource and organisation scoping.
 - Create fictional test accounts for patient, coordinator, hospital staff and platform operator roles.
 - Test cross-user and cross-organisation access denial, suspended membership, revoked sessions and privileged actions.
-- Add deny tests for unverified family relationships, expired or revoked guardian authorization and access outside an approved dependent scope.
 - Add deny tests for unverified family relationships, expired or revoked guardian authorization and access outside an approved dependent scope.
 
 **Exit criteria:** every protected API route has automated allowed and denied authorization tests. A frontend role flag cannot grant access.

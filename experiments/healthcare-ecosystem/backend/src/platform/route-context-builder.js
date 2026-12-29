@@ -24,7 +24,7 @@ export function createRouteContextBuilder(authoriser) {
     async coordinator(identityContext, selection) {
       const principal = requireIdentity(identityContext);
       if (!selection || typeof selection.membershipId !== "string" ||
-          typeof selection.organisationId !== "string') {
+          typeof selection.organisationId !== "string") {
         throw new Error("INVALID_MEMBERSHIP_SELECTION");
       }
       const membership = identityContext.memberships.find(item =>
@@ -48,8 +48,8 @@ export function createRouteContextBuilder(authoriser) {
 
     async hospital(identityContext, selection) {
       const principal = requireIdentity(identityContext);
-      if (!selection || typeof selection.membershipId !== "string' ||
-          typeof selection.facilityId !== "string') {
+      if (!selection || typeof selection.membershipId !== "string" ||
+          typeof selection.facilityId !== "string") {
         throw new Error("INVALID_MEMBERSHIP_SELECTION");
       }
       const membership = identityContext.memberships.find(item =>

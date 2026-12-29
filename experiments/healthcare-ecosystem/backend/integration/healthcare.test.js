@@ -37,20 +37,6 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       assert.equal(await getPublicPost(pool, "notice", id(401)), null);
     });
 
-    await t.test("patient directory, history and detail use the current person", async () => {
-      const service = createPatientBloodService(pool);
-      const directory = await service.directory();
-      assert.equal(directory.facilities.some(item => item.id === id(201)), true);
-      assert.equal(directory.bloodServices.some(item => item.id === id(102)), true);
-
-      const own = await service.list(id(1));
-      assert.equal(own.requests.length, 1);
-      const requestId = own.requests[0].id;
-      const details = await service.detail(id(1), requestId);
-      assert.equal(details.request.id, requestId);
-      assert.equal(details.history[0].next_status, "submitted");
-      assert.equal(await service.detail(id(2), requestId), null);
-    });
     await t.test("concurrent submission and transition", async () => {
       const input = { submissionKey: "integration-001", hospitalFacilityId: id(201), receivingOrganisationId: id(102) };
       const results = await Promise.all([
@@ -73,6 +59,20 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       const events = await pool.query("SELECT count(*)::int AS count FROM outbox.event WHERE aggregate_id = $1", [requestId]);
       assert.equal(history.rows[0].count, 2);
       assert.equal(events.rows[0].count, 2);
+    });
+    await t.test("patient directory, history and detail use the current person", async () => {
+      const service = createPatientBloodService(pool);
+      const directory = await service.directory();
+      assert.equal(directory.facilities.some(item => item.id === id(201)), true);
+      assert.equal(directory.bloodServices.some(item => item.id === id(102)), true);
+
+      const own = await service.list(id(1));
+      assert.equal(own.requests.length, 1);
+      const requestId = own.requests[0].id;
+      const details = await service.detail(id(1), requestId);
+      assert.equal(details.request.id, requestId);
+      assert.equal(details.history[0].next_status, "submitted");
+      assert.equal(await service.detail(id(2), requestId), null);
     });
     await t.test("inactive directory selections roll back new requests", async () => {
       await pool.query("UPDATE platform.organisation SET status = 'inactive' WHERE id = $1", [id(102)]);

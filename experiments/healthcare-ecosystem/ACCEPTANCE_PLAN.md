@@ -23,8 +23,15 @@ Status: proposed checks for Milestone 0. These are not test results. All fixture
 
 ## API and interface
 
-- A submission uses the current person rather than a patient identifier supplied in the body.
+- Patient directory results contain only active facilities and active blood-service organisations.
+- A new request is rejected if the selected facility or receiving blood-service organisation is no longer active.
+- A submission uses the current person context rather than a patient identifier supplied in the body.
+- An identical retry with the same person and submission key returns the original request.
+- Reusing the submission key with different facility or receiving-organisation selections returns a conflict.
+- Patient history is scoped to the current person and uses bounded cursor pagination.
+- Patient detail returns transition history only after the request is found within the current person's scope.
 - Invalid input returns a consistent error without internal exception details.
+- The patient route factory is not mounted until the application can supply a verified current-person context.
 - Lists support bounded pagination and empty states.
 - A failed submission retains its submission key for retry.
 - A version conflict prompts the user to refresh.

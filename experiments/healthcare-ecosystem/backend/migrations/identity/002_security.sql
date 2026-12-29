@@ -71,3 +71,12 @@ GRANT SELECT (id, access_status)
 GRANT INSERT (id, session_id, person_id, event_type, reason, occurred_at,
               replaced_by_session_id)
   ON platform.session_event TO rakshak_identity_session_manager;
+
+DO $roles$
+BEGIN
+  CREATE ROLE rakshak_identity_runtime NOLOGIN;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END
+$roles$;
+GRANT rakshak_identity_resolver, rakshak_identity_session_manager
+  TO rakshak_identity_runtime;

@@ -23,6 +23,9 @@ const hospitalMembershipId = "00000000-0000-4000-8000-000000000302";
 function roleBoundPool(pool, role) {
   const approved = new Set([
     "rakshak_identity_resolver",
+    "rakshak_identity_runtime",
+    "rakshak_organisation_runtime",
+    "rakshak_blood_runtime",
     "rakshak_organisation_membership_reader",
     "rakshak_organisation_directory_reader",
     "rakshak_blood_patient",
@@ -104,15 +107,15 @@ test("identity, organisation and blood domains operate from separate databases",
       );
       await identity.query(
         "INSERT INTO platform.identity_link (id, person_id, issuer, subject) VALUES " +
-        "($1, $2, $4, $5), ($3, $6, $4, $7)",
+        "($1, $2, $3, $4), ($5, $6, $3, $7)",
         [
           "00000000-0000-4000-8000-000000000401",
           personId,
+          "https://identity.example.test",
+          "patient-001",
           "00000000-0000-4000-8000-000000000402",
           coordinatorId,
-          "https://identity.example.test",
-          "coordinator-001",
-          "patient-001"
+          "coordinator-001"
         ]
       );
 

@@ -61,3 +61,13 @@ CREATE POLICY membership_own_person
   USING (
     person_id = NULLIF(current_setting('rakshak.person_id', true), '')::uuid
   );
+
+DO $roles$
+BEGIN
+  CREATE ROLE rakshak_organisation_runtime NOLOGIN;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END
+$roles$;
+GRANT rakshak_organisation_membership_reader,
+      rakshak_organisation_directory_reader
+  TO rakshak_organisation_runtime;

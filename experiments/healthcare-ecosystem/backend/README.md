@@ -97,6 +97,12 @@ The session-verification adapter is not implemented yet. No identity provider ha
 
 Before mounting any patient or staff route, the HTTP application still needs a real verifier, a secure session lifecycle, CSRF protection for cookie-authenticated state changes, origin checks, rate limits and tests that prove browser-supplied person or organisation IDs cannot override the verified context. The current public server remains public-content and fictional-preview only.
 
+The authenticated route adapter also exposes a minimal `me(request)`
+operation for the future `GET /api/v1/me` endpoint. It returns the local
+person ID, active memberships, associated facilities and available workspace
+types. It deliberately omits the external issuer, subject, session ID and
+session token. This is an adapter operation, not a mounted HTTP endpoint.
+
 ## Authenticated route composition
 
 The `createAuthenticatedBloodRoutes` module composes the identity resolver,

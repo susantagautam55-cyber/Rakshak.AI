@@ -259,7 +259,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         client.release();
       }
     });
-    await t.test("application sessions are hashed, bounded, rotated and revocable", async () => {
+    await t.test("application sessions are hashed, bounded, rotated and revocable", { timeout: 90_000 }, async () => {
       let currentTime = new Date("2026-12-29T04:45:00.000Z");
       const sessionPool = roleBoundPool(pool, "rakshak_session_manager");
       const store = createSessionStore(sessionPool, {
@@ -689,7 +689,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       }), /MEMBERSHIP_NOT_AUTHORIZED/);
     });
 
-    await t.test("concurrent submission and transition", async () => {
+    await t.test("concurrent submission and transition", { timeout: 90_000 }, async () => {
       const input = { submissionKey: "integration-001", hospitalFacilityId: id(201), receivingOrganisationId: id(102) };
       const results = await Promise.all([
         submitRequest(pool, id(1), input),
@@ -740,7 +740,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       assert.equal(count.rows[0].count, 0);
     });
 
-    await t.test("database roles enforce patient, coordinator and hospital row scopes", async () => {
+    await t.test("database roles enforce patient, coordinator and hospital row scopes", { timeout: 90_000 }, async () => {
       await pool.query("UPDATE platform.organisation SET status = 'active' WHERE id = $1", [id(102)]);
       await pool.query("UPDATE platform.membership SET status = 'active' WHERE id = $1", [id(302)]);
       await pool.query(

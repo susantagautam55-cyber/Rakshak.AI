@@ -111,9 +111,19 @@ The detailed person, document and guardian proposal is in [Person identity and g
 The backend contains a server-side identity-context resolver. A future
 session-verification adapter must validate the incoming session and return a
 verified issuer, subject, session ID and expiry. The resolver maps the
-issuer-and-subject pair to one local `platform.identity_link` record, then
+issuer-and-subject pair to one active local `platform.identity_link` record
+that belongs to a person whose `access_status` is active. A revoked identity
+link or suspended person is rejected before memberships are loaded. It then
 loads only that person's active and in-date memberships using transaction-
 local person context. A mutable email address is not an identity key.
+
+Migration 005 adds the local `platform.person.access_status` values
+`active` and `suspended`, plus `platform.identity_link.status` values
+`active` and `revoked`. These controls are independent: suspending a person
+blocks all their linked sign-in identities; revoking one link blocks only
+that external identity and does not automatically disable any other active
+link. The identity resolver can read these fields but cannot change them.
+No account-administration endpoint is implemented.
 
 A frozen principal is registered as verified inside the application process.
 The route-context builder rejects fabricated principal objects. Patient

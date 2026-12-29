@@ -12,10 +12,13 @@ import { createHospitalBloodService } from "../src/blood/hospital-service.js";
 import { publishPending } from "../src/events/publisher.js";
 import { listPublicPosts, getPublicPost } from "../src/content/public-posts.js";
 import { createMembershipAuthoriser } from "../src/platform/membership-authoriser.js";
+import { createIdentityContextResolver } from "../src/platform/identity-context.js";
+import { createRouteContextBuilder } from "../src/platform/route-context-builder.js";
 
 const adminUrl = process.env.RAKSHAK_TEST_POSTGRES_URL;
 const id = n => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
 const databaseRoles = new Set([
+  "rakshak_identity_resolver",
   "rakshak_patient_blood",
   "rakshak_coordinator_blood",
   "rakshak_hospital_blood_reader",
@@ -79,7 +82,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       await pool.query("INSERT INTO content.public_post (id, kind, title, body, state, published_at) VALUES ($1, 'news', 'Private draft', 'Not public', 'draft', now())", [id(403)]);
     });
     await t.test("runtime roles enforce schema, column and publication boundaries", async () => {
-      const roleNames = ["rakshak_membership_reader", "rakshak_patient_blood", "rakshak_coordinator_blood", "rakshak_hospital_blood_reader", "rakshak_public_content_reader", "rakshak_outbox_publisher", "rakshak_outbox_owner"];
+      const roleNames = ["rakshak_identity_resolver", "rakshak_membership_reader", "rakshak_patient_blood", "rakshak_coordinator_blood", "rakshak_hospital_blood_reader", "rakshak_public_content_reader", "rakshak_outbox_publisher", "rakshak_outbox_owner"];
       const roles = await pool.query("SELECT rolname, rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolbypassrls FROM pg_roles WHERE rolname = ANY($1::text[])", [roleNames]);
       assert.equal(roles.rows.length, roleNames.length);
       for (const role of roles.rows) {
@@ -98,6 +101,8 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         "has_column_privilege('rakshak_hospital_blood_reader', 'blood.request', 'patient_person_id', 'SELECT') AS hospital_cannot_read_patient_id, " +
         "has_column_privilege('rakshak_hospital_blood_reader', 'blood.request', 'status', 'UPDATE') AS hospital_cannot_update_status, " +
         "has_table_privilege('rakshak_public_content_reader', 'blood.request', 'SELECT') AS public_cannot_read_blood, " +
+        "has_column_privilege('rakshak_identity_resolver', 'platform.identity_link', 'subject', 'SELECT') AS identity_can_resolve_subject, " +
+        "has_table_privilege('rakshak_identity_resolver', 'blood.request', 'SELECT') AS identity_cannot_read_blood, " +
         "has_table_privilege('rakshak_outbox_publisher', 'outbox.event', 'SELECT') AS publisher_cannot_read_table, " +
         "has_column_privilege('rakshak_outbox_publisher', 'outbox.event', 'published_at', 'UPDATE') AS publisher_cannot_update_directly, " +
         "has_function_privilege('rakshak_outbox_publisher', 'outbox.claim_pending(integer)', 'EXECUTE') AS publisher_can_claim_events, " +
@@ -115,6 +120,8 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       assert.equal(access.hospital_cannot_read_patient_id, false);
       assert.equal(access.hospital_cannot_update_status, false);
       assert.equal(access.public_cannot_read_blood, false);
+      assert.equal(access.identity_can_resolve_subject, true);
+      assert.equal(access.identity_cannot_read_blood, false);
       assert.equal(access.publisher_cannot_read_table, false);
       assert.equal(access.publisher_cannot_update_directly, false);
       assert.equal(access.publisher_can_claim_events, true);
@@ -152,6 +159,81 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         client.release();
       }
     });
+    await t.test("verified identity resolves local persons and role-limited workspaces", async () => {
+      const identityPool = roleBoundPool(pool, "rakshak_identity_resolver");
+      const resolver = createIdentityContextResolver({
+        pool: identityPool,
+        verifySession: async request => request.session,
+        clock: () => new Date("2026-12-29T04:45:00.000Z")
+      });
+      const patientIdentity = await resolver.resolve({
+        session: {
+          issuer: "https://identity.example.test",
+          subject: "patient-subject-001",
+          sessionId: "fictional-session-patient",
+          expiresAt: "2027-01-01T00:00:00.000Z"
+        }
+      });
+      assert.equal(patientIdentity.principal.personId, id(1));
+      assert.deepEqual(patientIdentity.memberships, []);
+      assert.deepEqual(patientIdentity.workspaces.map(item => item.type), ["patient"]);
+
+      const staffIdentity = await resolver.resolve({
+        session: {
+          issuer: "https://identity.example.test",
+          subject: "staff-subject-001",
+          sessionId: "fictional-session-staff",
+          expiresAt: "2027-01-01T00:00:00.000Z"
+        }
+      });
+      assert.equal(staffIdentity.principal.personId, id(2));
+      assert.deepEqual(
+        staffIdentity.memberships.map(item => item.id).sort(),
+        [id(301), id(302)].sort()
+      );
+      assert.deepEqual(staffIdentity.workspaces.map(item => item.type), [
+        "patient", "blood_coordination", "hospital"
+      ]);
+      assert.deepEqual(staffIdentity.memberships.find(item => item.id === id(302)).facilities, [
+        { id: id(201), name: "Fictional Hospital Facility" }
+      ]);
+
+      const authoriser = createMembershipAuthoriser(identityPool, {
+        clock: () => new Date("2026-12-29T04:45:00.000Z")
+      });
+      const contextBuilder = createRouteContextBuilder(authoriser);
+      const patientContext = contextBuilder.patient(patientIdentity);
+      assert.deepEqual(patientContext, { personId: id(1) });
+
+      const coordinatorContext = await contextBuilder.coordinator(staffIdentity, {
+        membershipId: id(301),
+        organisationId: id(102)
+      });
+      assert.equal(coordinatorContext.principal.personId, id(2));
+      assert.equal(coordinatorContext.membershipId, id(301));
+      assert.equal(coordinatorContext.organisationId, id(102));
+
+      const hospitalContext = await contextBuilder.hospital(staffIdentity, {
+        membershipId: id(302),
+        facilityId: id(201)
+      });
+      assert.equal(hospitalContext.principal.personId, id(2));
+      assert.equal(hospitalContext.membershipId, id(302));
+      assert.equal(hospitalContext.facilityId, id(201));
+
+      await pool.query(
+        "UPDATE platform.membership SET status = 'inactive' WHERE id = $1",
+        [id(301)]
+      );
+      await assert.rejects(
+        contextBuilder.coordinator(staffIdentity, {
+          membershipId: id(301),
+          organisationId: id(102)
+        }),
+        /MEMBERSHIP_NOT_AUTHORIZED/
+      );
+    });
+
     await t.test("public content list and detail", async () => {
       const news = await listPublicPosts(pool, "news");
       assert.equal(news.length, 1);

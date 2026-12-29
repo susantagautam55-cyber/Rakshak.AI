@@ -5,7 +5,8 @@ function errorResponse(error) {
     INVALID_CURSOR: [400, "INVALID_CURSOR"],
     INVALID_PERSON: [401, "AUTHENTICATION_REQUIRED"],
     DIRECTORY_SELECTION_UNAVAILABLE: [409, "DIRECTORY_SELECTION_UNAVAILABLE"],
-    SUBMISSION_CONFLICT: [409, "SUBMISSION_CONFLICT"]
+    SUBMISSION_CONFLICT: [409, "SUBMISSION_CONFLICT"],
+    URIError: [400, "INVALID_REQUEST_ID"]
   };
   const [status, code] = errors[error.message] ?? [500, "INTERNAL_ERROR"];
   return { status, body: { error: code } };
@@ -26,12 +27,14 @@ export function createPatientBloodRouter(service) {
     const path = parsed.pathname.replace(/\/+$/, "") || "/";
 
     try {
-      if (method === "GET" && path === "/api/v1/directory/facilities") {
+      if (path === "/api/v1/directory/facilities") {
+        if (method !== "GET") return { status: 405, body: { error: "METHOD_NOT_ALLOWED" } };
         const { facilities } = await service.directory();
         return { status: 200, body: { facilities } };
       }
 
-      if (method === "GET" && path === "/api/v1/directory/blood-services") {
+      if (path === "/api/v1/directory/blood-services") {
+        if (method !== "GET") return { status: 405, body: { error: "METHOD_NOT_ALLOWED" } };
         const { bloodServices } = await service.directory();
         return { status: 200, body: { bloodServices } };
       }

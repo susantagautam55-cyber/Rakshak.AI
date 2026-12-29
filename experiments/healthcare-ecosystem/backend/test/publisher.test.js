@@ -39,7 +39,7 @@ test("publication sends the event envelope and marks it published", async () => 
     occurredAt: "2026-01-01T00:00:00.000Z",
     payload: event.payload
   });
-  assert.match(pool.calls[1].sql, /SKIP LOCKED/);
+  assert.match(pool.calls[1].sql, /outbox\\.claim_pending/);
   assert.match(pool.calls[2].sql, /outbox\.mark_published/);
   assert.deepEqual(pool.calls[2].values, [event.id]);
   assert.equal(pool.calls[3].sql, "COMMIT");

@@ -30,3 +30,18 @@ test("missing content returns not found", async () => {
   const router = createPublicRouter({ async query() { return { rows: [] }; } });
   assert.equal((await router("GET", "/api/public/news/" + id)).status, 404);
 });
+
+
+test("public workspace preview returns types from the backend membership model", async () => {
+  const router = createPublicRouter({ async query() { throw new Error("UNEXPECTED_QUERY"); } });
+  const result = await router("GET", "/api/public/workspace-preview/blood_coordination");
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body, {
+    workspaces: [
+      { type: "patient" },
+      { type: "blood_coordination" }
+    ]
+  });
+  assert.equal((await router("GET", "/api/public/workspace-preview/unknown")).status, 404);
+  assert.equal((await router("POST", "/api/public/workspace-preview/doctor")).status, 405);
+});

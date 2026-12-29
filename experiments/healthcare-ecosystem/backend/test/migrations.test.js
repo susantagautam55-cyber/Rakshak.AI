@@ -22,11 +22,12 @@ test("empty migration history applies all files in order", async () => {
   const applied = await applyMigrations(state.pool);
   assert.deepEqual(applied, [
     "001_foundation.sql", "002_notifications.sql",
-    "003_notification_reads.sql", "004_public_content.sql"
+    "003_notification_reads.sql", "004_public_content.sql",
+    "005_person_access_status.sql"
   ]);
   assert.equal(state.calls[0].sql, "BEGIN");
   assert.equal(state.calls.at(-1).sql, "COMMIT");
-  assert.equal(state.calls.filter(c => c.sql.startsWith("INSERT INTO public.rakshak_migration")).length, 4);
+  assert.equal(state.calls.filter(c => c.sql.startsWith("INSERT INTO public.rakshak_migration")).length, 5);
   assert.equal(state.released(), true);
 });
 

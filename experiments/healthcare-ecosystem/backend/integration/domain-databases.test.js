@@ -401,7 +401,7 @@ test("identity, organisation, blood and notification domains operate from separa
       ).length, 1);
       assert.equal(notificationAudit.rows.filter(row =>
         row.event_type === "notification.inbox.viewed"
-      ).length, 3);
+      ).length, 2);
       const itemReadAudit = notificationAudit.rows.find(row =>
         row.event_type === "notification.inbox.item_read"
       );
@@ -420,6 +420,11 @@ test("identity, organisation, blood and notification domains operate from separa
         error => error.code === "42501"
       );
       assert.deepEqual(await listInbox(notificationRecipient, otherPersonId), []);
+      const allInboxViews = await notification.query(
+        "SELECT count(*)::int AS count FROM audit_outbox.event " +
+        "WHERE event_type = 'notification.inbox.viewed'"
+      );
+      assert.equal(allInboxViews.rows[0].count, 3);
       await assert.rejects(
         markNotificationRead(notificationRecipient, planned.id, otherPersonId),
         /NOTIFICATION_NOT_FOUND/

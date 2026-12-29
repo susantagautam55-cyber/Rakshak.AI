@@ -32,6 +32,8 @@ The backend now contains a patient service and a separate route factory for the 
 
 These operations are implemented as `createPatientBloodService` and `createPatientBloodRouter`. The router receives a person context from its caller; it does not perform sign-in itself. It is deliberately not mounted on the local public server. It must only be connected after the application has a verified identity context. The public preview server still exposes news, notices and fictional workspace previews only.
 
+The backend also contains an internal `createBloodCoordinatorService` for organisation-scoped queue listing and request detail. It returns the requesting facility name, request status and transition history for the supplied receiving-organisation ID. It deliberately omits the patient person ID from the coordinator read model. This service has no HTTP route and does not authenticate or verify an organisation membership. A future staff API must receive its organisation context from the signed-in application after the person's approved membership has been established.
+
 A new request is accepted only when the selected facility and receiving organisation are active and the receiving organisation is a blood service. The request stores the current person ID supplied to the service, a submission key, facility and receiving organisation. It does not accept patient IDs, names, phone numbers, blood group, units, diagnoses or uploaded slips from the request body.
 
 ## Endpoints
@@ -42,7 +44,7 @@ A new request is accepted only when the selected facility and receiving organisa
 | GET /api/v1/directory/facilities | List participating hospital facilities. |
 | GET /api/v1/directory/blood-services | List participating blood services. |
 | POST /api/v1/blood/requests | Submit a request for the current person. |
-| GET /api/v1/blood/requests | List the current person's requests or the selected organisation's staff queue, according to the active context. |
+| GET /api/v1/blood/requests | List the current person's requests in the implemented patient route factory. A staff queue route is proposed separately and is not mounted. |
 | GET /api/v1/blood/requests/{id} | Return request details and visible transition history. |
 | POST /api/v1/blood/requests/{id}/transitions | Record an allowed workflow transition. |
 | POST /api/v1/blood/requests/{id}/assignments | Assign a receiving organisation staff membership. |

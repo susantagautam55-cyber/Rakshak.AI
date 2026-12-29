@@ -59,6 +59,12 @@ lookup; it must never come from browser-supplied identifiers. The patient,
 coordinator and hospital route factories remain unmounted until a real session
 adapter and HTTP security integration are implemented and reviewed.
 
+The required provider callback, application session, cookie, CSRF and
+revocation controls are described in
+[Sign-in and session security](SESSION_SECURITY.md). That document is the
+security checklist for implementing the session-verification adapter and
+before mounting the protected routes.
+
 ## Verified identity and route context
 
 The backend now defines a server-side identity-context resolver and route-

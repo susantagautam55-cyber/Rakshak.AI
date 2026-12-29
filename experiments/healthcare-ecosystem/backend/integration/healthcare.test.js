@@ -77,7 +77,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
     url.pathname = "/" + name;
     pool = new pg.Pool({ connectionString: url.toString() });
     await t.test("migrations apply once", async () => {
-      assert.equal((await applyMigrations(pool)).length, 7);
+      assert.equal((await applyMigrations(pool)).length, 8);
       assert.deepEqual(await applyMigrations(pool), []);
       for (const file of ["001_fictional.sql", "002_public_content.sql"]) {
         await pool.query(await readFile(new URL(`../fixtures/${file}`, import.meta.url), "utf8"));

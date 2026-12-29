@@ -8,7 +8,8 @@ const migrations = [
   "004_public_content.sql",
   "005_person_access_status.sql",
   "006_application_sessions.sql",
-  "007_rate_limit_buckets.sql"
+  "007_rate_limit_buckets.sql",
+  "008_audit_outbox.sql"
 ];
 
 export async function applyMigrations(pool) {

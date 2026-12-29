@@ -14,7 +14,7 @@ export async function listInbox(pool, personId, limit = 25) {
          $3, 'notification.inbox.viewed', 'person', $1,
          'notification_inbox', 'read', 'success', clock_timestamp()
        )
-       RETURNING id
+       RETURNING 1 AS inserted
      )
      SELECT a.id, a.request_id, a.purpose, a.channel, a.attempted_at, r.read_at
      FROM notification.attempt a

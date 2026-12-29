@@ -122,6 +122,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         "has_column_privilege('rakshak_outbox_owner', 'outbox.event', 'payload', 'SELECT') AS outbox_owner_can_read_payload, " +
         "has_schema_privilege('rakshak_outbox_owner', 'outbox', 'CREATE') AS outbox_owner_can_create_objects, " +
         "has_column_privilege('rakshak_session_manager', 'platform.app_session', 'token_hash', 'SELECT') AS session_manager_can_read_sessions, " +
+        "has_column_privilege('rakshak_session_manager', 'platform.app_session', 'csrf_token_hash', 'SELECT') AS session_manager_can_read_csrf_hash, " +
         "has_column_privilege('rakshak_session_manager', 'platform.app_session', 'id', 'INSERT') AS session_manager_can_create_sessions, " +
         "has_column_privilege('rakshak_session_manager', 'platform.app_session', 'last_seen_at', 'UPDATE') AS session_manager_can_update_sessions, " +
         "has_table_privilege('rakshak_session_manager', 'platform.app_session', 'DELETE') AS session_manager_cannot_delete_sessions, " +
@@ -159,6 +160,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       assert.equal(access.outbox_owner_can_read_payload, true);
       assert.equal(access.outbox_owner_can_create_objects, false);
       assert.equal(access.session_manager_can_read_sessions, true);
+      assert.equal(access.session_manager_can_read_csrf_hash, true);
       assert.equal(access.session_manager_can_create_sessions, true);
       assert.equal(access.session_manager_can_update_sessions, true);
       assert.equal(access.session_manager_cannot_delete_sessions, false);
@@ -238,12 +240,17 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       assert.match(created.token, /^[A-Za-z0-9_-]{43}$/);
 
       const stored = await pool.query(
-        "SELECT token_hash, idle_expires_at, absolute_expires_at FROM platform.app_session WHERE id = $1",
+        "SELECT token_hash, csrf_token_hash, idle_expires_at, absolute_expires_at FROM platform.app_session WHERE id = $1",
         [created.sessionId]
       );
       assert.equal(stored.rows.length, 1);
       assert.equal(stored.rows[0].token_hash.length, 32);
       assert.notEqual(stored.rows[0].token_hash.toString("base64url"), created.token);
+      assert.equal(stored.rows[0].csrf_token_hash.length, 32);
+      assert.notEqual(stored.rows[0].csrf_token_hash.toString("base64url"), created.csrfToken);
+      assert.match(created.csrfToken, /^[A-Za-z0-9_-]{43}$/);
+      assert.equal(await store.verifyCsrf(created.sessionId, created.csrfToken), true);
+      assert.equal(await store.verifyCsrf(created.sessionId, "B".repeat(43)), false);
 
       currentTime = new Date(currentTime.getTime() + 30_000);
       const resolved = await store.resolve(created.token);
@@ -261,13 +268,17 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       const rotated = await store.rotate(created.token);
       assert.ok(rotated);
       assert.notEqual(rotated.token, created.token);
+      assert.notEqual(rotated.csrfToken, created.csrfToken);
       assert.equal(rotated.expiresAt, created.expiresAt);
       assert.equal(await store.resolve(created.token), null);
+      assert.equal(await store.verifyCsrf(created.sessionId, created.csrfToken), false);
+      assert.equal(await store.verifyCsrf(rotated.sessionId, rotated.csrfToken), true);
       assert.equal((await store.resolve(rotated.token)).sessionId, rotated.sessionId);
 
       assert.equal(await store.revoke(rotated.token), true);
       assert.equal(await store.revoke(rotated.token), false);
       assert.equal(await store.resolve(rotated.token), null);
+      assert.equal(await store.verifyCsrf(rotated.sessionId, rotated.csrfToken), false);
       await assert.rejects(
         pool.query(
           "UPDATE platform.app_session SET replaced_by_session_id = $2 WHERE id = $1",

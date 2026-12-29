@@ -61,26 +61,29 @@ submission and coordinator transition fields; person, membership and actor
 fields supplied in request bodies are removed. The adapter also defines a minimal account summary for the future `GET /api/v1/me` endpoint, returning local memberships and workspaces without external identity or session identifiers. This method is not mounted as an HTTP endpoint yet.
 
 A provider-neutral application session store is now implemented for fictional
-identities. It stores only a hash of a 256-bit random token, binds the session
-to an active local identity link, applies configured idle and absolute expiry,
-rotates sessions transactionally without extending the absolute expiry, and
-records append-only lifecycle events. The session manager role has narrow
-column and table permissions. This store is not mounted on an HTTP server and
-does not create cookies.
+identities. It stores only hashes of a 256-bit random session token and a
+separate CSRF token, binds the session to an active local identity link, applies
+configured idle and absolute expiry, rotates sessions transactionally without
+extending the absolute expiry, and records append-only lifecycle events. The
+session manager role has narrow column and table permissions.
 
-No identity provider, provider callback, login or logout endpoint, cookie,
-cookie parser, CSRF middleware, origin validation, rate limit, account-wide
-revocation or account-linking process has been selected or connected. Before routes are mounted, implement
-the real session adapter and review cookie security, CSRF, origin validation,
-session rotation, revocation, rate limits and account recovery. Keep the route
-factories unmounted until that integration is complete and tested.
+The unmounted browser-security module now provides strict session-cookie
+parsing, host-only session and CSRF cookie builders, a cookie-backed session
+verifier, exact origin allowlisting and session-bound CSRF validation for
+state-changing methods. These are tested helpers only; they do not set browser
+cookies or guard a live HTTP route.
 
-Before wiring the authenticated-route adapter into the HTTP server,
-complete the remaining provider and HTTP security design in
-[Sign-in and session security](SESSION_SECURITY.md). The application session
-tables and provider-neutral lifecycle component now exist, but do not create
-a login cookie or provider callback until the selected provider, cookie,
-CSRF, origin, rate-limit and recovery controls have been reviewed.
+No identity provider, provider callback, login or logout endpoint, configured
+browser origin, rate limit, account-wide revocation or account-linking process
+has been selected or connected. The provider response verifier and HTTP
+composition still need to be implemented and reviewed. Keep the route factories
+unmounted until that integration is complete and tested.
+
+Before wiring the authenticated-route adapter into the HTTP server, complete
+the remaining provider and HTTP security design in
+[Sign-in and session security](SESSION_SECURITY.md). Do not set a login cookie
+or connect the request guard until the selected provider, production origin,
+rate-limit and recovery controls have been reviewed.
 
 ### 3B. Person identity and guardian model
 

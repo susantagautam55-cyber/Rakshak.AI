@@ -1,0 +1,63 @@
+DO $roles$
+BEGIN
+  CREATE ROLE rakshak_organisation_directory_reader NOLOGIN;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END
+$roles$;
+
+DO $roles$
+BEGIN
+  CREATE ROLE rakshak_organisation_membership_reader NOLOGIN;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END
+$roles$;
+
+DO $roles$
+BEGIN
+  CREATE ROLE rakshak_organisation_authoriser NOLOGIN;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END
+$roles$;
+
+GRANT USAGE ON SCHEMA platform, directory
+  TO rakshak_organisation_directory_reader, rakshak_organisation_membership_reader;
+
+GRANT SELECT (id, name, type, status)
+  ON platform.organisation
+  TO rakshak_organisation_directory_reader, rakshak_organisation_membership_reader;
+
+GRANT SELECT (id, organisation_id, name, status)
+  ON directory.facility
+  TO rakshak_organisation_directory_reader, rakshak_organisation_membership_reader;
+
+GRANT SELECT (id, person_id, organisation_id, role, status, starts_at, ends_at)
+  ON platform.membership TO rakshak_organisation_membership_reader;
+
+GRANT rakshak_organisation_membership_reader,
+      rakshak_organisation_directory_reader
+  TO rakshak_organisation_authoriser;
+
+ALTER TABLE platform.organisation ENABLE ROW LEVEL SECURITY;
+CREATE POLICY organisation_active_directory
+  ON platform.organisation
+  FOR SELECT TO rakshak_organisation_directory_reader,
+                   rakshak_organisation_membership_reader,
+                   rakshak_organisation_authoriser
+  USING (status = 'active');
+
+ALTER TABLE directory.facility ENABLE ROW LEVEL SECURITY;
+CREATE POLICY facility_active_directory
+  ON directory.facility
+  FOR SELECT TO rakshak_organisation_directory_reader,
+                   rakshak_organisation_membership_reader,
+                   rakshak_organisation_authoriser
+  USING (status = 'active');
+
+ALTER TABLE platform.membership ENABLE ROW LEVEL SECURITY;
+CREATE POLICY membership_own_person
+  ON platform.membership
+  FOR SELECT TO rakshak_organisation_membership_reader,
+                   rakshak_organisation_authoriser
+  USING (
+    person_id = NULLIF(current_setting('rakshak.person_id', true), '')::uuid
+  );

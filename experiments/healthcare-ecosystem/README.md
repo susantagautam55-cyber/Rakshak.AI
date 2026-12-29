@@ -3,10 +3,10 @@
 See the [healthcare product specification](PRODUCT_SPEC.md) for the public landing page, shared dashboard, role workspaces and first integrated workflow. It describes the target experience, not completed screens.
 
 > **Canonical healthcare direction:** This directory contains the healthcare
-> backend foundation and synthetic interface previews. The initial architecture
-> proposes one healthcare PostgreSQL database with domain-owned schemas,
-> separate migrations and restricted runtime roles. Emergency Core retains
-> separate storage and separately controlled event access.
+> backend foundation and synthetic interface previews. The target design gives
+> each bounded data domain its own database, credentials and migration history.
+> Identity is separate from personal profile, organisation membership and
+> clinical records. Emergency Core retains separate storage and event access.
 >
 > **Consolidation note:** The earlier standalone four-role Express + SQLite
 > application in `experiments/health-ecosystem/` is frozen as a legacy
@@ -21,7 +21,7 @@ See the [healthcare product specification](PRODUCT_SPEC.md) for the public landi
 
 ## Scope
 
-The healthcare ecosystem is a separate Rakshak application and domain boundary. The initial architecture proposes one healthcare PostgreSQL database with domain-owned schemas, migrations and separately scoped runtime permission roles. Physical database separation remains an explicit architecture decision. Emergency Core remains separate, with independently owned storage and restricted event access. The two systems are not one shared database or workflow.
+The healthcare ecosystem is a separate Rakshak application and domain boundary. Each data domain has its own database, migrations and runtime credentials. The application may begin as a modular monolith, while database boundaries remain separate. Local development may use one PostgreSQL service with multiple logical databases; that is not production physical isolation. Emergency Core remains separate, with independently owned storage and restricted event access.
 
 The backend now includes a synthetic-data persistence foundation for identity references, memberships, facilities, blood requests, request history and outbox records. Its protected route factories remain unmounted until real authentication and session security are implemented. The interface pages are still fictional previews. The project does not support real patients, medical records, prescriptions, live provider matching, medicine delivery or emergency dispatch.
 
@@ -40,9 +40,9 @@ The synthetic provider directory and its read-only listing and filtering are ava
 
 ## Data and events
 
-Use the healthcare domain schemas described in `DATABASE_MAPPING.md` within the proposed initial healthcare PostgreSQL database. Do not put Emergency Core tables in that database. Use synthetic identifiers and clearly marked fictional records. The current migrations store only the fields needed for platform identity references, memberships, directory and blood coordination foundations. Do not store real patient health information.
+Use the separate domain databases described in `DATABASE_MAPPING.md`. The current migrations still place several schemas in one synthetic PostgreSQL database; that is transitional test implementation and must be split before any live or partner data is introduced. Use synthetic identifiers and clearly marked fictional records. The current blood workflow does not store real patient health information.
 
-Healthcare Kafka events should use a dedicated namespace, versioned envelopes and separately scoped service identities. Publish only after the related database change is committed, using an outbox when backend integration is introduced. Consumers must tolerate duplicate delivery. Healthcare services must not publish to Emergency Core topics or trigger emergency dispatch.
+Each domain publishes only its own committed events. Write an outbox record in the same local transaction as the owning domain's change, then publish through the healthcare Kafka namespace using a domain service identity. Consumers must tolerate duplicate delivery and write results to their own database. Do not use cross-database transactions. Healthcare services must not publish to Emergency Core dispatch topics or trigger emergency dispatch.
 
 ## Interface
 
@@ -306,6 +306,6 @@ The main landing page includes public news and notices and a fictional workspace
 
 The hospital page contains a static sample queue and facility preparation checklist. The blood coordination page simulates a patient submitting a request and a coordinator handling it. In that one browser session, the patient can select their sample requests while the coordinator has a separate organisation queue. The active sample lifecycle follows the backend state sequence: submitted, acknowledged, coordinating, ready for collection and closed. The preview does not use the healthcare database, create separate user sessions or send notifications. The patient and coordinator screens are not connected to each other across different browsers or devices.
 
-## Future database mapping
+## Database architecture
 
-A design-only mapping from each feature and POV to future PostgreSQL tables, access boundaries and data-minimization gates is in [DATABASE_MAPPING.md](DATABASE_MAPPING.md). It does not add a database, accounts or persistent records to the project.
+The target domain database map and current prototype-to-target migration work are documented in [DATABASE_MAPPING.md](DATABASE_MAPPING.md). The supporting [database boundaries](DATABASE_BOUNDARIES.md), [data classification](DATA_CLASSIFICATION.md) and [database security model](DATABASE_SECURITY_MODEL.md) define ownership and isolation. These documents do not mean future databases have already been provisioned.

@@ -4,16 +4,22 @@ Status: proposed. These records guide Milestone 0; they do not authorize live de
 
 ## ADR-001: Healthcare database boundaries
 
-Status: proposed, decision pending.
+Status: accepted as the target architecture on 29 December 2026. Production deployment topology remains staged.
 
-Recommendation: start the healthcare modular monolith with one PostgreSQL database, domain-owned schemas, separate migrations and scoped runtime roles. Emergency Core remains separate.
+Decision: each bounded data domain owns a separate database, migration history, runtime credentials, access policy, monitoring, backup and restoration procedure. Do not combine identity, person profile, organisation directory, clinical records, blood coordination, appointments, pharmacy, notifications or audit data into one application database.
 
-Alternatives: separate physical databases for selected healthcare domains, or separate databases for every domain.
+Use PostgreSQL as the initial candidate for transactional relational domains. Use private object storage for approved files and Kafka for asynchronous event transport; neither replaces a domain database. Evaluate specialised stores only when an actual workload requires them. Do not select different engines merely for variety.
 
-Consequences: a shared database simplifies initial transactions, backup and operation but shares a failure and recovery boundary. Separate databases can improve independent operation and recovery but introduce additional maintenance and partial-failure handling. A separate database per page is not a useful boundary.
+Keep the application as a modular monolith initially if that is simplest to operate. A domain database boundary does not require a separate network service. Do not create a database per page or role.
 
-Decision owner: project maintainer, with future partner input.
-Evidence required: domain ownership, data classification, recovery targets, operating cost and a synthetic cross-domain workflow. Revisit before any partner deployment.
+Local development may use one PostgreSQL server with separate logical databases and separate runtime credentials. This conserves resources but does not provide physical isolation against a shared-server compromise or outage. Before live data is used, identity, clinical records and Emergency Core must have independent physical or equivalently separately administered deployments. Other domain databases may share managed cluster infrastructure only after threat-model review of credentials, network rules, keys, backups and recovery.
+
+Alternatives considered: one healthcare database with schemas and row-level security; a database per user interface or role; immediate microservices with separate database servers for every feature.
+
+Consequences: no cross-database foreign keys, direct cross-domain table writes or application-wide joins. Each domain uses its own API and versioned events. A change and its outbox event are committed in the same owning database transaction; consumers are idempotent and handle partial failure. Cross-domain processes are eventually consistent and require reconciliation. A compromised domain credential must not grant access to another domain database.
+
+Decision owner: project maintainer.
+Review evidence before deployment: data classification, threat model, domain ownership, recovery targets, synthetic cross-domain workflow, local resource measurements, hosting cost and independent restore tests.
 
 ## ADR-002: Identity provider
 

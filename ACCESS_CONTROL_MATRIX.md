@@ -81,7 +81,20 @@ The Later entries are not implied permissions. They remain denied until a specif
 - Suspended or expired memberships take effect on the next protected request. Existing sessions must not preserve old staff permissions.
 - A user holding multiple memberships must explicitly select an organisation context. The server validates that membership on every protected request.
 
-## 5. Dependent and guardian authorization
+## 5. Database-domain isolation
+
+Database separation is part of the authorization boundary, not a replacement for resource-level authorization.
+
+- Identity, person profile, organisation, clinical, blood, appointment, pharmacy, notification and audit data are owned by separate databases as defined in [DATABASE_BOUNDARIES.md](experiments/healthcare-ecosystem/DATABASE_BOUNDARIES.md).
+- A runtime identity for one domain must not have credentials or grants to another domain's database. Do not use one shared application database account.
+- The identity database resolves an authenticated identity to an opaque person UUID. It does not grant access to clinical, profile or organisation data by itself.
+- Organisation membership and professional verification are checked through the organisation boundary. A clinician role or membership does not grant unrestricted clinical-record access.
+- Clinical reads and writes require the relevant patient relationship, purpose, consent and clinical permission checks in addition to authentication.
+- Cross-domain services use narrow APIs or versioned events. No direct database joins, cross-domain writes or cross-database foreign keys are allowed.
+- If local development uses one PostgreSQL server for resource reasons, each domain still uses a separate logical database, migration set and runtime credential. This is not physical isolation and must not be represented as such.
+- A database identifier or person UUID is only a reference. It is never authorization.
+
+## 6. Dependent and guardian authorization
 
 The application must distinguish a family relationship from permission to act for another person.
 
@@ -110,7 +123,7 @@ The detailed design is in [Person identity and guardian model](experiments/healt
 | Dependent establishes their own login and claims an existing person record | Preserve the existing person UUID; require controlled proof and account-linking checks |
 | Two people submit the same document number | Flag for restricted review; do not automatically merge records |
 
-## 6. Minimum authorization test set
+## 7. Minimum authorization test set
 
 Milestone 2 should include automated HTTP tests, not only unit tests of helper functions.
 
@@ -134,7 +147,7 @@ Milestone 2 should include automated HTTP tests, not only unit tests of helper f
 
 Tests must include guessed and altered resource identifiers (IDOR), cross-organisation access, field over-posting, stale sessions, concurrent requests and missing consent. Each protected API route must have both allowed and denied cases before the route is considered complete.
 
-## 7. Decisions still requiring evidence
+## 8. Decisions still requiring evidence
 
 This matrix is a safe starting point, not a substitute for partner procedures. Before live accounts are enabled, document:
 

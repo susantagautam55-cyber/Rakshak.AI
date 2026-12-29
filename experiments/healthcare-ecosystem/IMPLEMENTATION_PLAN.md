@@ -2,31 +2,36 @@
 
 Status: proposed Milestone 0 plan. This is not approval for live use. Begin with fictional data in an isolated local environment.
 
-## Module structure
+## Module and database ownership
 
-| Module | Owns | Uses |
-| --- | --- | --- |
-| Platform | Person references, identity links and memberships | External identity provider |
-| Directory | Participating organisations and facilities | Platform organisation references |
-| Blood | Requests, assignments and transition history | Platform and directory references |
-| Integration | Notification attempts and delivery adapters | Committed blood events |
-| Outbox | Durable event publication records and publication worker | Kafka |
+| Module | Owns | Database boundary | Uses |
+| --- | --- | --- | --- |
+| Identity | Person UUID, identity links, account state and sessions | Identity database | External identity provider |
+| Person profile | Minimum display profile and contact preferences | Person profile database | Identity reference through the identity API |
+| Organisation | Organisations, facilities, memberships and professional verification | Organisation database | Identity and profile references through APIs |
+| Blood | Requests, assignments and transition history | Blood coordination database | Verified identity and organisation context |
+| Appointments | Slots, capacity, bookings and appointment lifecycle | Appointment database | Verified identity and organisation context |
+| Clinical records | Approved patient care records | Separate clinical records database | Verified identity, care relationship and consent |
+| Pharmacy | Catalogue, stock and fulfilment state | Pharmacy database | Minimal approved order/fulfilment contract |
+| Notifications | Delivery attempts, receipts, inbox and deduplication | Notification database | Minimal domain events |
+| Audit | Minimal security and access events | Separate audit store | Domain outbox feeds |
+| Outbox | Domain-local event publication records | Stored in each owning domain database | Kafka |
 
-Keep modules in one backend deployment initially. Each module exposes application operations to other modules rather than allowing direct writes to its tables. Emergency Core remains a separate application boundary and data store.
+Keep the application in one modular backend deployment initially if that is easiest to operate. Database ownership is still separate; do not allow one module to write directly to another module's tables. Emergency Core remains a separate application and data boundary.
 
 ## Proposed sequence
 
 ### 1. Local foundation
 
-Agree on runtime and dependency versions. Set up a separate healthcare backend entry point, configuration validation, a local PostgreSQL database and a local Kafka environment. Keep the existing experiment intact. Document startup and shutdown steps suitable for a small development machine. Do not require every optional component for basic local development.
+Agree on runtime and dependency versions. Set up the healthcare backend entry point and configuration validation. For local development, use one PostgreSQL service with separately named logical databases and separate credentials for each active domain. Start only the stores and Kafka service needed by the current test. Keep setup suitable for a small development machine; do not require one database container per domain.
 
 ### 2. Persistence
 
-Create migrations in the order described in the relational model. Add fictional fixtures and a repeatable reset procedure for the isolated development database. Verify constraints and transaction rollback before connecting the API.
+Create a separate migration history and least-privilege runtime login for each domain database. The current combined schema migration set is a synthetic prototype and must be split before live use. Add fictional fixtures and a repeatable reset procedure for each isolated logical database. Verify constraints and rollback inside each owning database; use API/event integration tests for cross-domain flows.
 
 ### 3. Application operations
 
-Implement request submission, retrieval, staff acknowledgment and allowed transitions. Keep state rules in the blood module. Commit request changes, history and outbox records together. Test retries and concurrent updates before connecting the interface.
+Implement request submission, retrieval, staff acknowledgment and allowed transitions. Keep state rules in the blood module. Commit blood-request changes, history and the blood outbox record together in the blood database. Do not query identity or organisation tables directly from blood. Resolve the required references through narrow APIs; test retries, idempotency and concurrent updates before connecting the interface.
 
 The first patient operation layer is now present: active facility and blood-service directory reads, transactional request submission, patient-scoped request history and detail, and a route factory for these operations. New submissions check that both selected directory records remain active and that the receiving organisation is a blood service. The patient route factory receives a person context from its caller; it is not a sign-in implementation and is not mounted on the public server. The coordinator service provides an organisation-scoped request queue and detail with transition history. It includes the requesting facility name but omits the patient person ID from the coordinator response. It can also record an allowed workflow transition within the supplied receiving organisation, using a row lock, expected version, transition history and outbox event in one transaction. The hospital service provides facility-scoped request reads and history without patient identity fields. Coordinator and hospital route factories now use a database-backed membership authoriser that checks the verified person, membership, allowed role, organisation or facility scope, status and validity dates. Unit and PostgreSQL integration tests cover valid access and denial cases. The route factories remain unmounted because no real identity-provider verifier, application session or authenticated HTTP composition is connected yet.
 
@@ -138,7 +143,7 @@ Run the acceptance checks, record results and known limitations, and document re
 
 ## Dependencies and decisions
 
-Identity provider, deployment environment, physical database boundaries, Kafka deployment and retention remain architecture decisions. Partner review is needed for cancellation, expiry, assignment and collection semantics. Do not silently choose these policies in code.
+The domain database boundaries are accepted. Production hosting topology, provider selection, physical placement of non-clinical databases, Kafka deployment and retention remain open. The synthetic combined migrations must be split into domain-owned stores before live use. Partner review is needed for cancellation, expiry, assignment and collection semantics. Do not silently choose these policies in code.
 
 ## Completion evidence
 
@@ -148,6 +153,9 @@ Each step should include a small change set, tests or reproducible checks, and a
 
 - [Domain model](DOMAIN_MODEL.md)
 - [Relational model](RELATIONAL_MODEL.md)
+- [Database boundaries](DATABASE_BOUNDARIES.md)
+- [Data classification](DATA_CLASSIFICATION.md)
+- [Database security model](DATABASE_SECURITY_MODEL.md)
 - [API contract](API_CONTRACT.md)
 - [Event contract](EVENT_CONTRACT.md)
 - [Roadmap](../../ROADMAP.md)

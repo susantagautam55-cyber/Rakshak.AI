@@ -15,7 +15,7 @@ This changes the earlier direction that deferred healthcare accounts and databas
 The first platform scope is deliberately limited:
 
 - One maintainable backend organised as domain modules, rather than immediate microservices.
-- PostgreSQL as the proposed durable store for healthcare workflows, with explicit domain ownership. The initial recommendation is one healthcare database with separate schemas and runtime roles, but physical separation by domain remains an explicit Milestone 0 decision.
+- A separate database for each bounded data domain: identity, person profile, organisation directory, clinical records, blood coordination, appointments, pharmacy, notifications and audit. PostgreSQL is the initial candidate for transactional relational stores; private object storage handles approved files and Kafka handles event transport.
 - An established OpenID Connect identity provider, server-side sessions and authorization enforced by the backend.
 - Permanent person records separated from login identities, organisation memberships, professional verification and service identities.
 - Optional government identity documents kept separate from login and application identifiers.
@@ -24,7 +24,7 @@ The first platform scope is deliberately limited:
 - Kafka retained for asynchronous processing, using a transactional outbox and idempotent consumers as the system is integrated.
 - Synthetic test accounts and fictional records until the required reviews and partner arrangements are in place.
 
-The first database is **not** a general electronic medical record system. It will store only the minimum information needed for accounts, organisation membership and the first approved workflow. Broad medical histories, document uploads and clinical data exchange remain out of scope until a specific use case, responsible organisation, lawful basis, retention rules and access controls have been reviewed.
+The first persistent workflow will use the blood-coordination database and only the minimum fields needed for that workflow. Identity, organisation and blood remain separately owned domains; a shared local PostgreSQL service may host separate logical databases during development. The clinical records database is a separate, gated domain and must not be created or populated until a specific use case, responsible organisation, applicable requirements, retention rules and access controls have been reviewed. Document uploads remain out of scope for the first workflow.
 
 ## Platform implementation sequence
 
@@ -36,7 +36,9 @@ The first database is **not** a general electronic medical record system. It wil
 - Review the proposed [Person identity and guardian model](experiments/healthcare-ecosystem/PERSON_IDENTITY_AND_GUARDIAN_MODEL.md), including optional document evidence, dependent access boundaries and open policy decisions.
 - Convert the access-control matrix into a list of required allow and deny API tests, including cross-user and cross-organisation checks.
 - Review the identity-provider candidates, license boundaries, maintenance requirements and resource notes in [IDENTITY_PROVIDER_EVALUATION.md](IDENTITY_PROVIDER_EVALUATION.md). Do not select a provider until a synthetic proof of concept passes.
-- Compare whether each healthcare domain should begin as a separately permissioned schema in one database or as its own physical database. Record the cost, transaction, event-consistency, data-isolation, backup and operating trade-offs.
+- Apply the accepted domain-to-database map in [DATABASE_MAPPING.md](experiments/healthcare-ecosystem/DATABASE_MAPPING.md). Confirm each domain owner, data classification, API boundary, runtime identity, migration owner, backup and recovery requirements.
+- Define which high-sensitivity domains require separate physical deployments before any live data is introduced. Keep local development lightweight with separate logical databases on one local PostgreSQL service where necessary.
+- Record the current combined synthetic migration set as transitional and plan its split into domain-owned migration histories.
 - Identify duplicate or disconnected preview stores. Decide which are retained as workflow references, redesigned for the backend or retired; do not silently treat them as authoritative.
 - Keep existing feature pull requests separate until their changes are reviewed against the agreed architecture.
 - Record unresolved decisions, the person or organisation responsible for resolving them, and the evidence needed to close them.
@@ -45,7 +47,7 @@ The first database is **not** a general electronic medical record system. It wil
 
 ### Current implementation checkpoint
 
-The foundation branch now contains PostgreSQL migrations and a migration runner; transactional patient blood-request submission and request transitions; request history and outbox records; patient-scoped, coordinator-scoped and facility-scoped service operations; public directory, news and notice reads; and fictional workspace previews.
+The foundation branch now contains PostgreSQL migrations and a migration runner; transactional patient blood-request submission and request transitions; request history and outbox records; patient-scoped, coordinator-scoped and facility-scoped service operations; public directory, news and notice reads; and fictional workspace previews. These migrations currently run against one combined synthetic PostgreSQL database with domain schemas. That arrangement is a prototype convenience, not the accepted target architecture; migration histories and runtime credentials must be separated by domain before live or partner data is introduced.
 
 The identity foundation includes a provider-neutral resolver, a trusted route-context builder and an authenticated route-composition adapter. It maps a verified issuer and subject to a local person record, checks local person and login-link status, loads active memberships and revalidates selected staff membership before protected operations. A database-backed authorizer checks organisation and facility scope, role, status and validity.
 
@@ -61,8 +63,8 @@ These additions are partial implementation progress toward Milestones 1–3. The
 
 - Create a dedicated application backend; do not turn the accident-analysis demo API into the healthcare backend by accident.
 - Add configuration handling, health checks, structured logging, migrations and versioned API contracts.
-- Set up disposable PostgreSQL environments for local development and CI.
-- Establish initial domain schemas, least-privilege runtime database roles and migration tooling.
+- Set up one lightweight local PostgreSQL service with separate logical databases and runtime credentials for each domain under active development; CI should use isolated disposable databases.
+- Create domain-owned migrations, least-privilege roles and independent repository adapters. Do not use one runtime credential across all domains.
 - Add an outbox table and a versioned event envelope.
 - Test migrations, transaction rollback, validation and denied-by-default API behaviour.
 
@@ -86,7 +88,7 @@ These additions are partial implementation progress toward Milestones 1–3. The
 
 The first integrated healthcare workflow is the blood-request coordination path, initially using synthetic data and the agreed minimal fields.
 
-- Connect patient intake and the coordinator workspace to one API and one authoritative database workflow.
+- Connect patient intake and the coordinator workspace to one blood-coordination API and its own authoritative database. Keep identity and organisation lookups behind their owning APIs.
 - Implement request creation, organisation routing, ownership, acknowledgment, handover, cancellation and history.
 - Make state visible across separate browser sessions and devices through authenticated server reads.
 - Keep the hospital-slip photo upload out of the first implementation.
@@ -106,7 +108,7 @@ The first integrated healthcare workflow is the blood-request coordination path,
 
 ### Milestone 5 — Expand healthcare domains
 
-- Connect appointments to the same API and persistence principles, with atomic capacity reservation and concurrency tests.
+- Add appointments as a separate domain database with atomic capacity reservation and concurrency tests inside that database.
 - Add verified provider and facility directory management.
 - Add pharmacy workflows only with a defined licensed-provider relationship and agreed scope.
 - Add clinician workflows only with a specific purpose, patient relationship, consent and access policy.

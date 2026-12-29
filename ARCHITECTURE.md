@@ -15,7 +15,7 @@ The next engineering milestone should establish a shared application foundation 
 The central recommendation is:
 
 - Build one backend as a modular monolith first.
-- Use PostgreSQL as the proposed persistence technology for healthcare, with clear ownership and access boundaries for each business domain. The initial recommendation is one healthcare database with domain-owned schemas and roles, while keeping the option of separate physical databases open until Milestone 0 reviews the isolation, operating and recovery trade-offs. Emergency Core keeps its own data store.
+- Use a domain-owned database for each bounded data domain. Identity, person profile, organisation directory, clinical records, blood coordination, appointments, pharmacy, notifications and audit data must not share one application database. Use PostgreSQL for transactional relational domains where it fits; use private object storage for files and Kafka for events. Emergency Core retains its own isolated data boundary.
 - Keep Kafka for asynchronous work after a database transaction. Healthcare and Emergency Core use distinct topic namespaces and service identities; the exact broker deployment remains an operational decision.
 - Use an established OpenID Connect identity provider instead of writing a new authentication server.
 - Enforce permissions on the server for every protected operation.
@@ -23,7 +23,7 @@ The central recommendation is:
 - Complete one end-to-end workflow, initially blood-request coordination, before expanding every portal.
 - Use synthetic data until the required partner, privacy, security, operational and institutional reviews have been completed.
 
-This is intentionally not a microservices-first design. A modular monolith provides clear code and data ownership while keeping deployment and operations manageable for a small development team. Separate services or physically separate databases can be introduced later when a real isolation, scaling, ownership or availability need justifies the added operational cost.
+This is intentionally not a microservices-first design. The application may begin as a modular monolith, but persistence boundaries are separate from day one: each bounded domain owns its database, migrations, runtime credentials and data access layer. Separate databases do not require a separate network service for every domain. Local development may use one PostgreSQL service with several logical databases to conserve resources; this is logical separation, not physical isolation. Production must strengthen isolation for identity, clinical and Emergency Core data.
 
 ## 2. Current repository baseline
 
@@ -43,6 +43,8 @@ The following describes the repository at the time this proposal was prepared. I
 | Legacy healthcare demo | Older Express and SQLite application | It is a frozen reference, not the target system. |
 
 The existing unit and CI tests are useful evidence that specific synthetic code paths behave as expected. They do not prove that identity, privacy, concurrency, integration, failure recovery or real-world safety requirements have been met.
+
+The current healthcare PostgreSQL migration set is a transitional synthetic implementation that places several domain schemas in one database. It must be split into the domain-owned databases described in this architecture before any real patient data, partner integration or live service use. No production domain databases are deployed by this proposal.
 
 ### Repository alignment
 
@@ -65,21 +67,34 @@ flowchart TB
   Public[Public information site] --> Static[Static website hosting]
   Browser -->|HTTPS| Edge[Reverse proxy and TLS]
   Edge --> API[Backend API modular monolith]
-  API <-->|OIDC login and identity| Identity[OpenID Connect provider]
-  API --> Domains[Domain modules and policy checks]
-  Domains --> PG[(PostgreSQL)]
-  Domains -->|Same transaction writes event| Outbox[(Transactional outbox)]
-  Outbox --> Publisher[Outbox publisher]
-  Publisher --> Kafka[(Kafka)]
-  Kafka --> Workers[Background workers]
+  API <-->|OIDC and server-side session| Identity[Identity service]
+  Identity --> IdentityDB[(Identity database)]
+  API --> Profile[Person profile module]
+  Profile --> ProfileDB[(Profile database)]
+  API --> Org[Organisation and directory module]
+  Org --> OrgDB[(Organisation database)]
+  API --> Blood[Blood coordination module]
+  Blood --> BloodDB[(Blood database)]
+  BloodDB -->|Same-domain transaction| BloodOutbox[(Blood outbox)]
+  API --> Appointment[Appointment module]
+  Appointment --> AppointmentDB[(Appointment database)]
+  API --> Clinical[Clinical module - gated future scope]
+  Clinical --> ClinicalDB[(Clinical records database)]
+  API --> Pharmacy[Pharmacy module - gated future scope]
+  Pharmacy --> PharmacyDB[(Pharmacy database)]
+  BloodOutbox --> Publisher[Outbox publisher]
+  Publisher --> Kafka[(Healthcare Kafka namespace)]
+  Kafka --> Workers[Domain workers]
+  Workers --> NotificationDB[(Notification database)]
   Workers --> Adapters[Approved integration adapters]
   Adapters --> Notify[SMS / push / voice providers]
-  API --> Audit[(Append-only audit records)]
-  Emergency[Emergency Core boundary] --> EDB[(Isolated Emergency Core storage)]
+  API --> Audit[(Separate audit store)]
+  Clinical --> Objects[(Private encrypted object storage)]
+  Emergency[Emergency Core boundary] --> EDB[(Isolated Emergency Core database)]
   Emergency --> EKafka[(Restricted Emergency Core topics)]
 ~~~
 
-The diagram is logical rather than a deployment prescription. It does not mean every component must be hosted separately on day one. The important boundaries are that the browser has no direct database or broker access, business records are committed before asynchronous work is published, and Emergency Core has a distinct trust boundary.
+The diagram shows logical ownership, not the number of servers required for local development. Every domain database has its own name, owner, migration set and runtime credentials. The application and workers connect only to databases they are authorised to use. The browser never connects directly to a database or broker. Each domain commits its business change and outbox record in one local transaction; cross-domain work uses APIs or asynchronous events and must handle partial failure. Emergency Core remains separate.
 
 ### 3.1 Browser and frontend
 
@@ -214,35 +229,54 @@ Patient consent is not a replacement for staff authorization, and staff authoriz
 
 ## 5. Data and persistence architecture
 
-### 5.1 PostgreSQL as the application source of truth
+### 5.1 Domain-owned databases and polyglot persistence
 
-Use PostgreSQL as the proposed relational data store for the healthcare platform. The initial implementation recommendation is one healthcare database for the modular monolith, with a separately owned schema, migration set and least-privilege runtime role for each bounded domain. This is a starting point for review, not a final decision that every healthcare feature must share one physical database.
+The target architecture uses a separate database for each bounded data domain. A database boundary follows the records, responsible owner, sensitivity, access pattern and recovery requirement—not the page or role that displays the data. A person may appear in several domains through an opaque person UUID, but those domains do not share a database or unrestricted credentials.
 
-During Milestone 0, compare this with separate physical PostgreSQL databases for domains such as blood coordination, appointments and pharmacy. The decision must consider data sensitivity, organisational ownership, legal and data-location constraints, independent availability and recovery needs, access administration, deployment and backup complexity, cross-domain transactions, event consistency and the team's ability to operate the systems. The UI role or page does not determine the database boundary.
+| Database / store | Owns | Must not become |
+| --- | --- | --- |
+| Identity | Person UUID, external identity links, account state, sessions and recovery metadata | Patient chart, clinician credential store, profile/contact store or organisation membership store |
+| Person profile | Minimum display profile, contact channels and communication preferences | Authentication secrets or clinical history |
+| Organisation and directory | Organisations, facilities, provider listings, staff memberships and professional verification | Login credentials or patient medical records |
+| Clinical records | Approved encounters, observations, allergies, medication statements and clinician-authored notes | Shared profile database or a store every staff role can query |
+| Blood coordination | Requests, organisation references, assignments, transitions, history and blood outbox | Clinical history, inventory, compatibility decisions or proof of blood availability |
+| Appointments | Slots, capacity, requests, reservations and lifecycle | Clinical notes or pharmacy orders |
+| Pharmacy | Catalogue, stock ledger, supplier references, orders and fulfilment state | Prescribing system or unrestricted patient history |
+| Notifications | Recipient references, delivery attempts, receipts, inbox state and deduplication | Diagnoses, clinical notes or document contents |
+| Audit | Minimal append-oriented security and access events | A second copy of business records or a place for secrets |
+| Emergency Core | Its own incident and review data | Healthcare data or a store accessible to healthcare roles |
+| Private object storage | Approved encrypted binary files, when a later workflow requires them | Public file hosting or a substitute for database authorization |
+| Event infrastructure | Versioned event transport through Kafka | Authoritative business-state storage |
 
-Emergency Core is outside the healthcare database either way. Do not select a managed or self-hosted provider until total operating cost, data location, backup and restoration, access controls, maintenance and low-resource development needs have been compared.
+PostgreSQL is the initial candidate for transactional relational databases such as identity, organisation, blood coordination, appointments, pharmacy and clinical records. Separate databases may use the same engine while remaining independent permission and recovery boundaries. This is deliberate: using a different engine for every feature would add operational burden without automatically improving security. Select another database technology only where workload and measured requirements justify it. Private object storage is appropriate for binary files; Kafka is event transport, not a database. A time-series store for future sensor telemetry or an analytics store may be evaluated when those workloads exist. Neither is needed for the first healthcare workflow.
 
-Proposed logical schemas:
+The identity database is separate from the clinical records database and the organisation database. It owns the internal person UUID and mapping from a verified identity-provider issuer and subject to that UUID. It does not own medical data, professional credentials, organisation memberships or general contact information. The profile database owns minimum personal display and contact information. The organisation database owns clinician professional status and organisation relationships. The clinical database owns patient care records.
 
-| Schema | Ownership |
-| --- | --- |
-| platform | Organisations, memberships, service configuration and shared identifiers |
-| directory | Approved facilities, providers and public service listings |
-| care | Patient-controlled request references and approved care workflow metadata |
-| appointments | Appointment requests, slot definitions, reservations and lifecycle events |
-| blood | Blood requests, coordination state, organisation roster references and workflow events |
-| pharmacy | Approved catalogue and future refill workflow metadata |
-| audit | Append-only access and change events |
-| integration | Inbound/outbound integration state and delivery receipts |
-| outbox | Events committed with domain changes |
+A clinician who also uses patient features has one person UUID. Clinician status comes from verified professional information and an active organisation membership. Access to a patient's clinical record additionally requires the defined care relationship, permitted purpose and applicable consent. Being a clinician, knowing a person's UUID or having an account does not grant access. Do not create doctor-owned copies of patient records.
 
-This is a logical starting point, not a final clinical data model. Table design and retention must follow the selected use case and partner review.
+A domain database must have its own migration history, application login identity, least-privilege runtime role, backup and restoration procedure, monitoring and named owner. Migration and administrative credentials must be separate from runtime credentials. Table owners, cluster administrators and superusers must not be used by application code.
 
-If domains initially share one healthcare database or cluster, that is not a reason to give every module unrestricted access. Use separate database roles, schema grants, parameterised queries, migrations and clear data ownership. The application should not use the schema-owner or migration account at runtime. Consider PostgreSQL row-level security as an additional control only after its policies, connection-pool behaviour and tests are understood. It does not replace application authorization.
+### 5.2 Local development and production isolation
 
-If separate physical databases are selected, each domain must own its migrations, runtime credentials, backups, restoration tests and operational health. Cross-domain changes must use documented APIs and versioned events rather than direct writes across databases. Do not attempt a distributed transaction just to make separate data stores appear like one local transaction.
+Local and CI environments must reflect the domain boundaries without requiring a large machine to run many database servers. A developer may run one local PostgreSQL service containing separately named logical databases, with separate login credentials and role grants for identity, organisation, blood and other domains under active development. Each database has its own migrations and tests. CI creates disposable databases or isolated services and removes them after testing.
 
-Emergency Core is not a schema inside the healthcare database. It retains a separately owned database and service boundary. The healthcare runtime role must have no connection credentials or grants for Emergency Core storage. For local or CI testing, one disposable PostgreSQL server may host separate healthcare and Emergency Core databases only when they have separate roles, credentials and test data. Any stronger physical separation needed for an operated service must be decided through the threat model and availability review. Do not create one database per point-of-view page.
+This local arrangement is not physical isolation. A compromise of the shared PostgreSQL server, administrator account, host or storage may expose every logical database on it. Do not describe local logical databases as independent physical security boundaries.
+
+Before real patient or partner data is introduced, production must use independent database deployments or equivalent separately administered boundaries for at least identity, clinical records and Emergency Core. Blood, appointments, pharmacy, notifications and organisation data must each remain separate databases. Whether some non-clinical databases share managed cluster infrastructure is a hosting decision that must preserve separate credentials, network policy, key access, backup and recovery boundaries; the threat model must justify the shared infrastructure.
+
+Do not connect every module directly to every database. Identity validation belongs to the identity boundary; membership and organisation checks belong to the organisation boundary. Domain services receive a trusted server-side principal and request only the narrow cross-domain facts required for an operation. Never trust person IDs, organisation IDs, roles or permissions supplied by the browser.
+
+### 5.3 Cross-domain consistency and event ownership
+
+There are no cross-database foreign keys, direct cross-domain table writes or application-wide database joins. Each domain owns its identifiers and authoritative records. Other domains store only opaque references and minimum snapshots required for their workflow. A reference does not grant access to the referenced record.
+
+A transaction stays inside one owning domain database. When a business change must publish an event, write that domain's outbox row in the same transaction as the business change. A publisher sends committed events to the appropriate Kafka namespace. A consumer validates the event, deduplicates it and commits its own result to its own database. Use stable event IDs, aggregate versions and bounded retries. Design reconciliation for partial failure; do not rely on distributed transactions across domain databases.
+
+A notification worker consumes an eligible minimal event and writes delivery state to the notification database. A delivery receipt does not prove that a person read or accepted the request. A domain workflow changes state only through its own authorised command. Avoid names, phone numbers, diagnoses, free-text notes, slip images and clinical documents in event payloads unless an approved contract proves a field is required.
+
+### 5.4 Emergency Core boundary
+
+Emergency Core remains separately owned. Healthcare runtime roles have no Emergency Core database credentials or grants. Emergency Core has its own service identities and restricted Kafka namespace or topic permissions. Any future one-way exchange requires a versioned minimal contract through a separately controlled gateway. Healthcare events must never create, approve or execute dispatch actions.
 
 ### 5.2 Record lifecycle and audit history
 
@@ -470,7 +504,8 @@ Exit: one agreed architecture baseline, an aligned roadmap and no conflicting de
 - Create a dedicated healthcare/platform backend rather than adding healthcare routes to the accident-analysis experiment.
 - Add environment configuration, health checks, structured logging, migrations and API contracts.
 - Stand up disposable PostgreSQL for local and CI tests.
-- Create initial schemas, runtime database roles and migration tooling.
+- Establish separate logical databases, migration histories and runtime credentials for each domain in local and CI environments. Keep them on one local PostgreSQL service where necessary to conserve resources; do not treat this as production physical isolation.
+- Split the current synthetic combined migration set into domain-owned migration histories before any live or partner data is introduced.
 - Add an outbox table and an initial event envelope, even if no external delivery is enabled.
 - Add automated tests for configuration, migrations, transaction rollback and denied-by-default API behaviour.
 
@@ -491,7 +526,7 @@ Exit: every protected API route has an automated authorization test. No frontend
 
 ### Milestone 3 — One complete blood-coordination workflow
 
-- Connect patient intake and coordinator workspace to the same API and PostgreSQL records.
+- Connect patient intake and coordinator workspace to the same blood-coordination API and authoritative blood database. Resolve identity and organisation references through their owning boundaries; do not use cross-database joins or transactions.
 - Implement request lifecycle, ownership, acknowledgment, handover, cancellation and history.
 - Make updates visible across separate devices and sessions through server reads.
 - Keep the existing no-photo/minimal-data rule unless a reviewed requirement changes it.
@@ -510,7 +545,7 @@ Exit: duplicate publication, consumer restart, delayed processing and provider f
 
 ### Milestone 5 — Expand other healthcare domains
 
-- Bring appointments onto the same API and persistence model.
+- Add appointments through their own API module and appointment database, with atomic capacity reservation inside that database.
 - Add provider directory management and organisation verification.
 - Add pharmacy and clinician features only with defined partner roles, permitted data and workflow boundaries.
 - Retire or clearly archive duplicate preview stores after migration tests.
@@ -542,7 +577,7 @@ These require evidence or partner input rather than guesses:
 9. Which interoperability standard and version, if any, do partner systems require?
 10. What availability, recovery and support commitments can the team realistically operate?
 11. Can the first operated environment safely share Kafka infrastructure across the healthcare and Emergency Core topic boundaries, or is separate broker infrastructure required?
-12. Should the healthcare domains initially use one PostgreSQL database with separately owned schemas and roles, or separate physical databases for selected domains? What evidence justifies the additional operating and recovery burden?
+12. Which domains require independent physical deployments at launch, and which non-clinical databases may share managed cluster infrastructure while retaining separate credentials, network rules, encryption-key access, backups and recovery controls?
 
 Do not resolve these questions by silently hard-coding assumptions into the application.
 

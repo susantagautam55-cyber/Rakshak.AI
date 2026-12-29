@@ -122,3 +122,87 @@ GRANT SELECT (
 ) ON outbox.event TO rakshak_outbox_publisher;
 GRANT UPDATE (published_at)
   ON outbox.event TO rakshak_outbox_publisher;
+
+ALTER TABLE platform.membership ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rakshak_membership_own_person ON platform.membership;
+CREATE POLICY rakshak_membership_own_person ON platform.membership
+  FOR SELECT TO rakshak_membership_reader
+  USING (
+    person_id = NULLIF(current_setting('rakshak.person_id', true), '')::uuid
+  );
+
+ALTER TABLE blood.request ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rakshak_patient_request_read ON blood.request;
+CREATE POLICY rakshak_patient_request_read ON blood.request
+  FOR SELECT TO rakshak_patient_blood
+  USING (
+    patient_person_id = NULLIF(current_setting('rakshak.person_id', true), '')::uuid
+  );
+DROP POLICY IF EXISTS rakshak_patient_request_insert ON blood.request;
+CREATE POLICY rakshak_patient_request_insert ON blood.request
+  FOR INSERT TO rakshak_patient_blood
+  WITH CHECK (
+    patient_person_id = NULLIF(current_setting('rakshak.person_id', true), '')::uuid
+  );
+DROP POLICY IF EXISTS rakshak_coordinator_request_read ON blood.request;
+CREATE POLICY rakshak_coordinator_request_read ON blood.request
+  FOR SELECT TO rakshak_coordinator_blood
+  USING (
+    receiving_organisation_id = NULLIF(current_setting('rakshak.organisation_id', true), '')::uuid
+  );
+DROP POLICY IF EXISTS rakshak_coordinator_request_update ON blood.request;
+CREATE POLICY rakshak_coordinator_request_update ON blood.request
+  FOR UPDATE TO rakshak_coordinator_blood
+  USING (
+    receiving_organisation_id = NULLIF(current_setting('rakshak.organisation_id', true), '')::uuid
+  )
+  WITH CHECK (
+    receiving_organisation_id = NULLIF(current_setting('rakshak.organisation_id', true), '')::uuid
+  );
+DROP POLICY IF EXISTS rakshak_hospital_request_read ON blood.request;
+CREATE POLICY rakshak_hospital_request_read ON blood.request
+  FOR SELECT TO rakshak_hospital_blood_reader
+  USING (
+    hospital_facility_id = NULLIF(current_setting('rakshak.facility_id', true), '')::uuid
+  );
+
+ALTER TABLE blood.transition ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rakshak_patient_transition_read ON blood.transition;
+CREATE POLICY rakshak_patient_transition_read ON blood.transition
+  FOR SELECT TO rakshak_patient_blood
+  USING (EXISTS (SELECT 1 FROM blood.request WHERE blood.request.id = request_id));
+DROP POLICY IF EXISTS rakshak_patient_transition_insert ON blood.transition;
+CREATE POLICY rakshak_patient_transition_insert ON blood.transition
+  FOR INSERT TO rakshak_patient_blood
+  WITH CHECK (EXISTS (SELECT 1 FROM blood.request WHERE blood.request.id = request_id));
+DROP POLICY IF EXISTS rakshak_coordinator_transition_read ON blood.transition;
+CREATE POLICY rakshak_coordinator_transition_read ON blood.transition
+  FOR SELECT TO rakshak_coordinator_blood
+  USING (EXISTS (SELECT 1 FROM blood.request WHERE blood.request.id = request_id));
+DROP POLICY IF EXISTS rakshak_coordinator_transition_insert ON blood.transition;
+CREATE POLICY rakshak_coordinator_transition_insert ON blood.transition
+  FOR INSERT TO rakshak_coordinator_blood
+  WITH CHECK (EXISTS (SELECT 1 FROM blood.request WHERE blood.request.id = request_id));
+DROP POLICY IF EXISTS rakshak_hospital_transition_read ON blood.transition;
+CREATE POLICY rakshak_hospital_transition_read ON blood.transition
+  FOR SELECT TO rakshak_hospital_blood_reader
+  USING (EXISTS (SELECT 1 FROM blood.request WHERE blood.request.id = request_id));
+
+ALTER TABLE outbox.event ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rakshak_patient_outbox_insert ON outbox.event;
+CREATE POLICY rakshak_patient_outbox_insert ON outbox.event
+  FOR INSERT TO rakshak_patient_blood
+  WITH CHECK (EXISTS (SELECT 1 FROM blood.request WHERE blood.request.id = aggregate_id));
+DROP POLICY IF EXISTS rakshak_coordinator_outbox_insert ON outbox.event;
+CREATE POLICY rakshak_coordinator_outbox_insert ON outbox.event
+  FOR INSERT TO rakshak_coordinator_blood
+  WITH CHECK (EXISTS (SELECT 1 FROM blood.request WHERE blood.request.id = aggregate_id));
+DROP POLICY IF EXISTS rakshak_outbox_pending_read ON outbox.event;
+CREATE POLICY rakshak_outbox_pending_read ON outbox.event
+  FOR SELECT TO rakshak_outbox_publisher
+  USING (published_at IS NULL);
+DROP POLICY IF EXISTS rakshak_outbox_mark_published ON outbox.event;
+CREATE POLICY rakshak_outbox_mark_published ON outbox.event
+  FOR UPDATE TO rakshak_outbox_publisher
+  USING (published_at IS NULL)
+  WITH CHECK (published_at IS NOT NULL);

@@ -82,7 +82,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       await pool.query("INSERT INTO content.public_post (id, kind, title, body, state, published_at) VALUES ($1, 'news', 'Private draft', 'Not public', 'draft', now())", [id(403)]);
     });
     await t.test("runtime roles enforce schema, column and publication boundaries", async () => {
-      const roleNames = ["rakshak_identity_resolver", "rakshak_membership_reader", "rakshak_patient_blood", "rakshak_coordinator_blood", "rakshak_hospital_blood_reader", "rakshak_public_content_reader", "rakshak_outbox_publisher", "rakshak_outbox_owner"];
+      const roleNames = ["rakshak_identity_resolver", "rakshak_identity_lookup_owner", "rakshak_membership_reader", "rakshak_patient_blood", "rakshak_coordinator_blood", "rakshak_hospital_blood_reader", "rakshak_public_content_reader", "rakshak_outbox_publisher", "rakshak_outbox_owner"];
       const roles = await pool.query("SELECT rolname, rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolbypassrls FROM pg_roles WHERE rolname = ANY($1::text[])", [roleNames]);
       assert.equal(roles.rows.length, roleNames.length);
       for (const role of roles.rows) {
@@ -101,9 +101,13 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         "has_column_privilege('rakshak_hospital_blood_reader', 'blood.request', 'patient_person_id', 'SELECT') AS hospital_cannot_read_patient_id, " +
         "has_column_privilege('rakshak_hospital_blood_reader', 'blood.request', 'status', 'UPDATE') AS hospital_cannot_update_status, " +
         "has_table_privilege('rakshak_public_content_reader', 'blood.request', 'SELECT') AS public_cannot_read_blood, " +
-        "has_column_privilege('rakshak_identity_resolver', 'platform.identity_link', 'subject', 'SELECT') AS identity_can_resolve_subject, " +
-        "has_column_privilege('rakshak_identity_resolver', 'platform.identity_link', 'status', 'SELECT') AS identity_can_read_link_status, " +
-        "has_column_privilege('rakshak_identity_resolver', 'platform.person', 'access_status', 'SELECT') AS identity_can_read_person_access_status, " +
+        "has_column_privilege('rakshak_identity_resolver', 'platform.identity_link', 'subject', 'SELECT') AS identity_can_directly_read_subject, " +
+        "has_column_privilege('rakshak_identity_resolver', 'platform.identity_link', 'status', 'SELECT') AS identity_can_directly_read_link_status, " +
+        "has_column_privilege('rakshak_identity_resolver', 'platform.person', 'access_status', 'SELECT') AS identity_can_directly_read_person_access_status, " +
+        "has_function_privilege('rakshak_identity_resolver', 'platform.resolve_active_identity(text,text)', 'EXECUTE') AS identity_can_resolve_subject, " +
+        "has_column_privilege('rakshak_identity_lookup_owner', 'platform.identity_link', 'subject', 'SELECT') AS identity_lookup_owner_can_read_subject, " +
+        "has_column_privilege('rakshak_identity_lookup_owner', 'platform.person', 'access_status', 'SELECT') AS identity_lookup_owner_can_read_person_status, " +
+        "has_schema_privilege('rakshak_identity_lookup_owner', 'platform', 'CREATE') AS identity_lookup_owner_can_create_objects, " +
         "has_column_privilege('rakshak_identity_resolver', 'platform.identity_link', 'status', 'UPDATE') AS identity_cannot_change_link_status, " +
         "has_column_privilege('rakshak_identity_resolver', 'platform.person', 'access_status', 'UPDATE') AS identity_cannot_change_person_access_status, " +
         "has_table_privilege('rakshak_identity_resolver', 'blood.request', 'SELECT') AS identity_cannot_read_blood, " +
@@ -124,9 +128,13 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       assert.equal(access.hospital_cannot_read_patient_id, false);
       assert.equal(access.hospital_cannot_update_status, false);
       assert.equal(access.public_cannot_read_blood, false);
+      assert.equal(access.identity_can_directly_read_subject, false);
+      assert.equal(access.identity_can_directly_read_link_status, false);
+      assert.equal(access.identity_can_directly_read_person_access_status, false);
       assert.equal(access.identity_can_resolve_subject, true);
-      assert.equal(access.identity_can_read_link_status, true);
-      assert.equal(access.identity_can_read_person_access_status, true);
+      assert.equal(access.identity_lookup_owner_can_read_subject, true);
+      assert.equal(access.identity_lookup_owner_can_read_person_status, true);
+      assert.equal(access.identity_lookup_owner_can_create_objects, false);
       assert.equal(access.identity_cannot_change_link_status, false);
       assert.equal(access.identity_cannot_change_person_access_status, false);
       assert.equal(access.identity_cannot_read_blood, false);
@@ -144,6 +152,26 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         const published = await client.query("SELECT id FROM content.public_post ORDER BY id");
         assert.equal(published.rows.length, 2);
         await assert.rejects(client.query("SELECT id FROM blood.request"), error => error.code === "42501");
+        await client.query("RESET ROLE");
+        await client.query("SET ROLE rakshak_identity_resolver");
+        await assert.rejects(
+          client.query("SELECT subject FROM platform.identity_link"),
+          error => error.code === "42501"
+        );
+        await assert.rejects(
+          client.query("SELECT access_status FROM platform.person"),
+          error => error.code === "42501"
+        );
+        const resolvedIdentity = await client.query(
+          "SELECT platform.resolve_active_identity($1, $2) AS person_id",
+          ["https://identity.example.test", "patient-subject-001"]
+        );
+        assert.equal(resolvedIdentity.rows[0].person_id, id(1));
+        const unknownIdentity = await client.query(
+          "SELECT platform.resolve_active_identity($1, $2) AS person_id",
+          ["https://identity.example.test", "unknown-subject"]
+        );
+        assert.equal(unknownIdentity.rows[0].person_id, null);
         await client.query("RESET ROLE");
         await client.query("SET ROLE rakshak_hospital_blood_reader");
         await assert.rejects(client.query("SELECT patient_person_id FROM blood.request"), error => error.code === "42501");

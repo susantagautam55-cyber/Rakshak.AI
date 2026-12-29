@@ -284,11 +284,48 @@ ALTER TABLE outbox.event ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS rakshak_patient_outbox_insert ON outbox.event;
 CREATE POLICY rakshak_patient_outbox_insert ON outbox.event
   FOR INSERT TO rakshak_patient_blood
-  WITH CHECK (EXISTS (SELECT 1 FROM blood.request WHERE blood.request.id = aggregate_id));
+  WITH CHECK (
+    event_type = 'healthcare.blood.request.submitted'
+    AND schema_version = 1
+    AND aggregate_version = 1
+    AND payload ->> 'requestId' = aggregate_id::text
+    AND payload ->> 'status' = 'submitted'
+    AND EXISTS (
+      SELECT 1 FROM blood.request
+      WHERE blood.request.id = aggregate_id
+        AND blood.request.patient_person_id =
+          NULLIF(current_setting('rakshak.person_id', true), '')::uuid
+        AND blood.request.status = 'submitted'
+        AND blood.request.version = 1
+    )
+  );
 DROP POLICY IF EXISTS rakshak_coordinator_outbox_insert ON outbox.event;
 CREATE POLICY rakshak_coordinator_outbox_insert ON outbox.event
   FOR INSERT TO rakshak_coordinator_blood
-  WITH CHECK (EXISTS (SELECT 1 FROM blood.request WHERE blood.request.id = aggregate_id));
+  WITH CHECK (
+    schema_version = 1
+    AND payload ->> 'requestId' = aggregate_id::text
+    AND EXISTS (
+      SELECT 1 FROM blood.request
+      WHERE blood.request.id = aggregate_id
+        AND blood.request.receiving_organisation_id =
+          NULLIF(current_setting('rakshak.organisation_id', true), '')::uuid
+        AND event_type = 'healthcare.blood.request.' || blood.request.status
+        AND aggregate_version = blood.request.version
+        AND payload ->> 'status' = blood.request.status
+        AND EXISTS (
+          SELECT 1 FROM platform.membership
+          WHERE platform.membership.person_id =
+            NULLIF(current_setting('rakshak.person_id', true), '')::uuid
+            AND platform.membership.organisation_id =
+              blood.request.receiving_organisation_id
+            AND platform.membership.role = 'coordinator'
+            AND platform.membership.status = 'active'
+            AND platform.membership.starts_at <= now()
+            AND (platform.membership.ends_at IS NULL OR platform.membership.ends_at > now())
+        )
+    )
+  );
 DROP POLICY IF EXISTS rakshak_outbox_pending_read ON outbox.event;
 CREATE POLICY rakshak_outbox_pending_read ON outbox.event
   FOR SELECT TO rakshak_outbox_publisher

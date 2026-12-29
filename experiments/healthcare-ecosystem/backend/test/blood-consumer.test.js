@@ -49,3 +49,20 @@ test("consumer rejects unexpected topics without committing", async () => {
   await assert.rejects(consumer.options.eachMessage({ ...record(), topic: "other" }), /UNEXPECTED_TOPIC/);
   assert.deepEqual(consumer.offsets, []);
 });
+
+test("a failed recipient lookup can be retried before committing", async () => {
+  const consumer = createConsumer();
+  let attempts = 0;
+  await startBloodEventConsumer(consumer, "healthcare.blood", {}, async () => {
+    attempts++;
+    if (attempts === 1) throw new Error("directory unavailable");
+    return [];
+  });
+  await assert.rejects(consumer.options.eachMessage(record()), /directory unavailable/);
+  assert.deepEqual(consumer.offsets, []);
+  await consumer.options.eachMessage(record());
+  assert.equal(attempts, 2);
+  assert.deepEqual(consumer.offsets, [
+    { topic: "healthcare.blood", partition: 0, offset: "9007199254740994" }
+  ]);
+});

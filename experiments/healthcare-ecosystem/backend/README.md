@@ -38,3 +38,11 @@ The fictional fixture file assumes an empty database with both migrations applie
 ## Next verification
 
 Run the Node tests, then apply migrations and fixtures to an isolated PostgreSQL instance. Verify duplicate submissions, concurrent transitions and rollback with real database transactions. Record the results before adding the HTTP interface. Review event ordering, correlation identifiers and publication retry behaviour before connecting Kafka.
+
+## Request and publication tests
+
+The request tests use a scripted pool to check submission, repeated submission, conflicting keys, rollback and version conflicts. The publisher tests check the event envelope, empty batches and failure after an earlier event was sent.
+
+These tests do not replace PostgreSQL integration tests. They do not verify database constraints, concurrent workers or actual message delivery. A successful publish callback is not confirmation that a staff member has seen a request.
+
+Run all tests from this directory with `npm test`.

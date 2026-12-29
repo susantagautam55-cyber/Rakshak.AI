@@ -15,12 +15,16 @@ export async function submitRequest(pool, personId, input) {
          status, version, submission_key)
         VALUES ($1, $2, $3, $4, 'submitted', 1, $5)
         ON CONFLICT (patient_person_id, submission_key) DO NOTHING
-        RETURNING *`,
+        RETURNING id, patient_person_id, hospital_facility_id,
+                  receiving_organisation_id, status, version, submission_key,
+                  created_at, updated_at`,
       [randomUUID(), personId, hospitalFacilityId, receivingOrganisationId, submissionKey]
     );
     if (!inserted.rows.length) {
       const existing = await client.query(
-        "SELECT * FROM blood.request WHERE patient_person_id = $1 AND submission_key = $2",
+        `SELECT id, patient_person_id, hospital_facility_id, receiving_organisation_id,
+                status, version, submission_key, created_at, updated_at
+         FROM blood.request WHERE patient_person_id = $1 AND submission_key = $2`,
         [personId, submissionKey]
       );
       const request = existing.rows[0];
@@ -56,35 +60,31 @@ export async function submitRequest(pool, personId, input) {
   });
 }
 
-async function transitionRequest(pool, requestId, actor, input, organisationId = null) {
+async function transitionRequest(pool, organisationId, requestId, actor, input) {
   return transaction(pool, async client => {
-    const found = organisationId === null
-      ? await client.query("SELECT * FROM blood.request WHERE id = $1 FOR UPDATE", [requestId])
-      : await client.query(
-        "SELECT * FROM blood.request WHERE id = $1 AND receiving_organisation_id = $2 FOR UPDATE",
-        [requestId, organisationId]
-      );
+    const found = await client.query(
+      `SELECT id, receiving_organisation_id, status, version
+       FROM blood.request
+       WHERE id = $1 AND receiving_organisation_id = $2
+       FOR UPDATE`,
+      [requestId, organisationId]
+    );
     const request = found.rows[0];
     if (!request) throw new Error("REQUEST_NOT_FOUND");
     const next = proposeTransition(request, input.nextStatus, input.expectedVersion);
-    const updated = organisationId === null
-      ? await client.query(
-        `UPDATE blood.request SET status = $2, version = $3, updated_at = now()
-         WHERE id = $1 RETURNING *`,
-        [requestId, next.status, next.version]
-      )
-      : await client.query(
-        `UPDATE blood.request SET status = $2, version = $3, updated_at = now()
-         WHERE id = $1 AND receiving_organisation_id = $4 RETURNING *`,
-        [requestId, next.status, next.version, organisationId]
-      );
+    const updated = await client.query(
+      `UPDATE blood.request SET status = $2, version = $3, updated_at = now()
+       WHERE id = $1 AND receiving_organisation_id = $4
+       RETURNING id, receiving_organisation_id, status, version, updated_at`,
+      [requestId, next.status, next.version, organisationId]
+    );
     if (!updated.rows.length) throw new Error("REQUEST_NOT_FOUND");
     await client.query(
       `INSERT INTO blood.transition
         (id, request_id, sequence, actor_person_id, actor_membership_id,
          previous_status, next_status, reason)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [randomUUID(), requestId, next.version, actor.personId, actor.membershipId ?? null,
+      [randomUUID(), requestId, next.version, actor.personId, actor.membershipId,
        request.status, next.status, input.reason ?? null]
     );
     await appendEvent(client, updated.rows[0], "healthcare.blood.request." + next.status, {
@@ -92,10 +92,6 @@ async function transitionRequest(pool, requestId, actor, input, organisationId =
     });
     return updated.rows[0];
   });
-}
-
-export async function recordTransition(pool, requestId, actor, input) {
-  return transitionRequest(pool, requestId, actor, input);
 }
 
 export async function recordOrganisationTransition(pool, organisationId, requestId, actor, input) {
@@ -107,5 +103,5 @@ export async function recordOrganisationTransition(pool, organisationId, request
       typeof actor.membershipId !== "string" || !actor.membershipId.trim()) {
     throw new Error("INVALID_ACTOR");
   }
-  return transitionRequest(pool, requestId, actor, input, organisationId);
+  return transitionRequest(pool, organisationId, requestId, actor, input);
 }

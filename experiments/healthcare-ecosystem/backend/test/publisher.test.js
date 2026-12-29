@@ -64,3 +64,44 @@ test("a later failure rolls back the batch", async () => {
   assert.equal(pool.calls.at(-2).sql, "ROLLBACK");
   assert.equal(pool.calls.at(-1).sql, "RELEASE");
 });
+
+test("a restarted publisher retries events after a partially sent batch", async () => {
+  const events = [event, { ...event, id: "event-002" }];
+  const published = new Set();
+  const deliveries = [];
+  const pool = {
+    async connect() {
+      let pending = [];
+      return {
+        async query(sql, values) {
+          if (sql === "BEGIN") pending = [];
+          if (sql.includes("claim_pending")) {
+            return { rows: events.filter(item => !published.has(item.id)) };
+          }
+          if (sql.includes("mark_published")) {
+            pending.push(values[0]);
+            return { rows: [{ published: true }] };
+          }
+          if (sql === "COMMIT") pending.forEach(id => published.add(id));
+          if (sql === "ROLLBACK") pending = [];
+          return { rows: [] };
+        },
+        release() {}
+      };
+    }
+  };
+
+  await assert.rejects(publishPending(pool, async value => {
+    if (value.eventId === "event-002") throw new Error("broker unavailable");
+    deliveries.push(value.eventId);
+  }), /broker unavailable/);
+  assert.equal(published.size, 0);
+
+  assert.equal(await publishPending(pool, async value => {
+    deliveries.push(value.eventId);
+  }), 2);
+  assert.deepEqual(deliveries, ["event-001", "event-001", "event-002"]);
+  assert.equal(await publishPending(pool, async () => {
+    throw new Error("unexpected publication");
+  }), 0);
+});

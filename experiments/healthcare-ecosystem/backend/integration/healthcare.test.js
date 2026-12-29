@@ -104,7 +104,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         "has_function_privilege('rakshak_outbox_publisher', 'outbox.mark_published(uuid)', 'EXECUTE') AS publisher_can_mark_published, " +
         "has_column_privilege('rakshak_outbox_publisher', 'outbox.event', 'payload', 'UPDATE') AS publisher_cannot_rewrite_payload, " +
         "has_column_privilege('rakshak_outbox_owner', 'outbox.event', 'published_at', 'UPDATE') AS outbox_owner_can_mark_published, " +
-        "has_column_privilege('rakshak_outbox_owner', 'outbox.event', 'payload', 'SELECT') AS outbox_owner_can_read_payload" +
+        "has_column_privilege('rakshak_outbox_owner', 'outbox.event', 'payload', 'SELECT') AS outbox_owner_can_read_payload, " +
         "has_schema_privilege('rakshak_outbox_owner', 'outbox', 'CREATE') AS outbox_owner_can_create_objects"
       );
       const access = privileges.rows[0];

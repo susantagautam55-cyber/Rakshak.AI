@@ -145,53 +145,84 @@ if (updateDialog) {
   loadUpdates("notices");
 }
 
-const workspaceRole = document.querySelector("#workspace-role");
+const workspaceProfile = document.querySelector("#workspace-profile");
+const workspaceSelect = document.querySelector("#workspace-select");
 const workspaceName = document.querySelector("#workspace-name");
 
-if (workspaceRole && workspaceName) {
-  const workspaceMenus = {
+if (workspaceProfile && workspaceSelect && workspaceName) {
+  const accountProfiles = {
+    patient: ["patient"],
+    doctor: ["patient", "doctor"],
+    hospital: ["patient", "hospital"],
+    ambulance: ["patient", "ambulance"],
+    blood_coordination: ["patient", "blood_coordination"],
+    pharmacy: ["patient", "pharmacy"]
+  };
+
+  const workspaceDefinitions = {
     patient: {
-      description: "Your care requests and personal healthcare services.",
-      items: ["Blood requests", "Appointments", "Medicine requests", "Notifications"]
+      label: "Patient",
+      description: "Your personal healthcare services and request history.",
+      items: ["Blood coordination requests", "Request history", "Notifications", "Appointments (planned)", "Provider directory (planned)"]
     },
     doctor: {
-      description: "Your clinical workspace and personal care services.",
-      items: ["Clinical requests", "Appointments", "Notifications", "Personal healthcare"]
+      label: "Doctor",
+      description: "Your professional workspace for approved clinical coordination.",
+      items: ["Assigned professional requests", "Notifications", "Appointment management (planned)", "Switch to patient services"]
     },
     hospital: {
-      description: "Your hospital coordination workspace.",
-      items: ["Blood requests", "Hospital appointments", "Notifications"]
+      label: "Hospital",
+      description: "Your hospital workspace for facility and request coordination.",
+      items: ["Hospital coordination requests", "Notifications", "Facility information (planned)"]
     },
     ambulance: {
-      description: "Your ambulance coordination workspace.",
-      items: ["Response requests", "Transport coordination", "Notifications"]
+      label: "Ambulance",
+      description: "Your coordination workspace for assigned tasks.",
+      items: ["Assigned coordination tasks", "Notifications", "Availability management (planned)"]
     },
-    red_cross: {
-      description: "Your blood request coordination workspace.",
-      items: ["Incoming blood requests", "Request coordination", "Notifications"]
+    blood_coordination: {
+      label: "Blood coordination",
+      description: "Your organisation's workspace for coordinating blood requests.",
+      items: ["Incoming blood requests", "Acknowledge requests", "Update coordination status", "Notifications"]
     },
     pharmacy: {
-      description: "Your medical store workspace.",
-      items: ["Medicine requests", "Availability updates", "Notifications"]
+      label: "Medical store",
+      description: "Your workspace for a verified medical store listing and future coordination.",
+      items: ["Store listing (planned)", "Medicine coordination (planned)", "Notifications"]
     }
   };
 
   function renderWorkspace() {
-    const workspace = workspaceMenus[workspaceRole.value];
-    if (!workspace) return;
+    const definition = workspaceDefinitions[workspaceSelect.value];
+    if (!definition) return;
     const name = workspaceName.value.trim() || "User";
     document.querySelector("#workspace-welcome").textContent = "Welcome, " + name;
-    document.querySelector("#workspace-description").textContent = workspace.description;
+    document.querySelector("#workspace-description").textContent = definition.description;
     const menu = document.querySelector("#workspace-menu");
     menu.replaceChildren();
-    for (const item of workspace.items) {
+    for (const item of definition.items) {
       const entry = document.createElement("li");
       entry.textContent = item;
       menu.appendChild(entry);
     }
   }
 
-  workspaceRole.addEventListener("change", renderWorkspace);
+  function loadAccountWorkspaces() {
+    const available = accountProfiles[workspaceProfile.value] || ["patient"];
+    workspaceSelect.replaceChildren();
+    for (const type of available) {
+      const definition = workspaceDefinitions[type];
+      const option = document.createElement("option");
+      option.value = type;
+      option.textContent = definition.label;
+      workspaceSelect.appendChild(option);
+    }
+    workspaceSelect.value = available[0];
+    renderWorkspace();
+  }
+
+  workspaceProfile.addEventListener("change", loadAccountWorkspaces);
+  workspaceSelect.addEventListener("change", renderWorkspace);
   workspaceName.addEventListener("input", renderWorkspace);
-  renderWorkspace();
+  loadAccountWorkspaces();
 }

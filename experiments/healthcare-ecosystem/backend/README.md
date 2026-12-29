@@ -77,11 +77,11 @@ The backend now includes a database-backed membership authoriser for organisatio
 
 The coordinator and hospital route factories require this authoriser and call it before reading queue data or recording a transition. The coordinator transition actor is taken from the verified membership result, not from a request body. A missing or unrelated membership is denied before the domain service is called.
 
-The current migrations do not yet create separate runtime database roles, table-level grants or row-level security policies. The membership authoriser is an application-layer check, not a substitute for database least-privilege controls. Those controls need a separate reviewed migration and PostgreSQL tests before any real account data is introduced.
+The numbered schema migrations do not create runtime database roles, table-level grants or row-level security policies. Those controls live in the separate security bootstrap file. The membership authoriser is an application-layer check, not a substitute for database least-privilege controls.
 
 The `principal.personId` passed to a route must come from a future verified server-side identity session. It must never be copied from a browser-supplied person ID, URL, query parameter or request body. The selected membership and organisation or facility context must also be resolved by the server. The authoriser does not authenticate a person, validate an identity-provider token, create sessions or decide professional licensing.
 
-These route factories remain unmounted. No identity provider, login/session system or trusted HTTP context builder is connected yet. The authoriser unit tests use a scripted pool; PostgreSQL integration tests for active, revoked, expired and cross-organisation memberships remain required before the routes can be considered for integration. Do not expose the factories through an HTTP listener until the identity session and context builder are implemented and reviewed.
+These route factories remain unmounted. No identity provider, login/session system or trusted HTTP context builder is connected yet. Membership rules have unit tests and isolated PostgreSQL integration coverage for active, revoked, expired and cross-organisation memberships. End-to-end tests with a verified identity session and trusted HTTP context builder are still required before the routes can be considered for integration. Do not expose the factories through an HTTP listener until that work is implemented and reviewed.
 
 ## Database runtime roles and row access
 
@@ -93,13 +93,13 @@ The current roles are:
 - `rakshak_coordinator_blood`: coordinator queue reads and request transitions within the selected receiving organisation.
 - `rakshak_hospital_blood_reader`: read-only blood-request history within the selected facility.
 - `rakshak_public_content_reader`: published news and notices only.
-- `rakshak_outbox_publisher`: reads pending outbox events and can execute one restricted function to mark a pending event as published. It has no direct update privilege on the outbox table.
+- `rakshak_outbox_publisher`: has no direct access to the outbox table. It can execute `outbox.claim_pending(limit)` to claim pending events inside the current transaction and `outbox.mark_published(event_id)` to mark one event as published.
 - `rakshak_outbox_owner`: a non-login function-owner role with access to only the outbox event ID and publication timestamp. It has `BYPASSRLS` solely so the restricted publication function can update the event without exposing general table-update access to the publisher. It must never be granted to an application login.
 - `rakshak_membership_reader`: shared, limited membership lookup privileges inherited by the patient, coordinator and hospital roles.
 
 These roles are `NOLOGIN`. They are permission groups, not connection accounts. Deployment must create separate login identities for the relevant application processes and grant each login only its required group role. Do not give a runtime process the database owner, migration, superuser, `CREATEROLE` or `BYPASSRLS` privileges. Do not share one login across patient, coordinator, hospital, public-content and publisher processes.
 
-The bootstrap script revokes default public access to the healthcare schemas, grants only the listed schema and column permissions, and enables row-level security on membership, blood requests, blood transitions, outbox events and public content. Hospital and coordinator roles cannot select the patient person identifier. The hospital role cannot change request state. The publisher can read pending events and call `outbox.mark_published(event_id)`. The security-definer function is owned by the isolated outbox owner role and only stamps a matching event that is still pending. The publisher cannot update the outbox table directly.
+The bootstrap script revokes default public access to the healthcare schemas, grants only the listed schema and column permissions, and enables row-level security on membership, blood requests, blood transitions, outbox events and public content. Hospital and coordinator roles cannot select the patient person identifier. The hospital role cannot change request state. The publisher has no direct table privileges. Its two security-definer functions are owned by the isolated outbox owner role: `claim_pending(limit)` returns and locks a bounded set of unpublished events for the current transaction, and `mark_published(event_id)` stamps an event only while it remains pending. The owner role has only the outbox columns required by those functions.
 
 The services use `createRequestContextPool` to set a transaction-local person, organisation or facility context. PostgreSQL row policies use that value to scope the rows visible to the role. The context must be built from a verified server-side identity and approved membership. Never populate it from a browser-supplied person ID, organisation ID or facility ID. The current route factories remain unmounted until a trusted identity/session layer is available.
 
@@ -169,7 +169,7 @@ Install the backend dependencies with npm install. Run npm test for the unit tes
 
 For integration testing, set RAKSHAK_TEST_POSTGRES_URL to a PostgreSQL connection URL for an isolated local test server. The test account must be able to create and drop databases. The test creates a randomly named database, applies migrations and fictional fixtures, checks public content, concurrent submissions and competing transitions, then drops that database. Never use a shared or production server.
 
-Run npm run test:integration with the variable set. The test has not yet been run against PostgreSQL. If the process is interrupted, a temporary rakshak_test_ database may remain and require manual cleanup.
+Run npm run test:integration with the variable set. GitHub Actions now runs this test against a disposable PostgreSQL 16 service. The test creates its own random database, applies the schema and security bootstrap, then drops the database. If a local process is interrupted, a temporary rakshak_test_ database may remain and require manual cleanup.
 
 This test does not cover the HTTP interface, real notification delivery, Kafka or all acceptance cases. Those remain separate work.
 

@@ -84,3 +84,63 @@ if (appointmentForm) {
     clinicSelect.focus();
   });
 }
+
+const updateDialog = document.querySelector("#update-detail");
+
+if (updateDialog) {
+  const closeUpdate = document.querySelector("#close-update");
+  const updateTitle = document.querySelector("#update-title");
+  const updateDate = document.querySelector("#update-date");
+  const updateBody = document.querySelector("#update-body");
+  let selectedUpdate = 0;
+
+  closeUpdate.addEventListener("click", () => updateDialog.close());
+  updateDialog.addEventListener("close", () => { selectedUpdate++; });
+
+  async function openUpdate(category, id) {
+    const selection = ++selectedUpdate;
+    updateTitle.textContent = "Loading...";
+    updateDate.textContent = "";
+    updateBody.textContent = "";
+    if (!updateDialog.open) updateDialog.showModal();
+    try {
+      const response = await fetch("/api/public/" + category + "/" + encodeURIComponent(id));
+      if (!response.ok) throw new Error("UPDATE_UNAVAILABLE");
+      const { post } = await response.json();
+      if (selection !== selectedUpdate) return;
+      updateTitle.textContent = post.title;
+      updateDate.textContent = post.published_at ? new Date(post.published_at).toLocaleDateString() : "";
+      updateBody.textContent = post.body;
+    } catch {
+      if (selection !== selectedUpdate) return;
+      updateTitle.textContent = "Update unavailable";
+      updateBody.textContent = "Please try again later.";
+    }
+  }
+
+  async function loadUpdates(category) {
+    const status = document.querySelector("#" + category + "-status");
+    const list = document.querySelector("#" + category + "-list");
+    try {
+      const response = await fetch("/api/public/" + category);
+      if (!response.ok) throw new Error("UPDATES_UNAVAILABLE");
+      const { posts } = await response.json();
+      list.replaceChildren();
+      for (const post of posts) {
+        const item = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = post.title;
+        button.addEventListener("click", () => openUpdate(category, post.id));
+        item.appendChild(button);
+        list.appendChild(item);
+      }
+      status.textContent = posts.length ? "" : "No published updates.";
+    } catch {
+      status.textContent = "Updates are currently unavailable.";
+    }
+  }
+
+  loadUpdates("news");
+  loadUpdates("notices");
+}

@@ -29,6 +29,23 @@ const landingFiles = new Map([
   ["/experiments/healthcare-ecosystem/staff-roster.js", ["experiments/healthcare-ecosystem/staff-roster.js", "text/javascript; charset=utf-8"]]
 ]);
 
+const securityHeaders = Object.freeze({
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Cross-Origin-Opener-Policy": "same-origin"
+});
+
+function sendResponse(res, status, contentType, body) {
+  res.writeHead(status, {
+    ...securityHeaders,
+    "Content-Type": contentType
+  });
+  res.end(body);
+}
+
 export function createPublicServer(pool) {
   const route = createPublicRouter(pool);
   return createServer(async (req, res) => {
@@ -37,16 +54,13 @@ export function createPublicServer(pool) {
       const asset = landingFiles.get(path);
       if (req.method === "GET" && asset) {
         const content = await readFile(new URL("../../../../../" + asset[0], import.meta.url));
-        res.writeHead(200, { "Content-Type": asset[1] });
-        res.end(content);
+        sendResponse(res, 200, asset[1], content);
         return;
       }
       const result = await route(req.method, req.url);
-      res.writeHead(result.status, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(JSON.stringify(result.body));
+      sendResponse(res, result.status, "application/json; charset=utf-8", JSON.stringify(result.body));
     } catch {
-      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(JSON.stringify({ error: "INTERNAL_ERROR" }));
+      sendResponse(res, 500, "application/json; charset=utf-8", JSON.stringify({ error: "INTERNAL_ERROR" }));
     }
   });
 }

@@ -50,6 +50,10 @@ Status: proposed checks for Milestone 0. These are not test results. All fixture
 - The organisation queue displays both references so staff can identify the origin and destination of a request.
 - The coordinator read service returns requests only for the supplied receiving organisation and includes the requesting facility name.
 - The coordinator response does not include the patient's person ID, name or clinical information.
+- A coordinator transition locks and updates only a request belonging to the supplied receiving organisation.
+- A coordinator transition requires the expected request version and a valid next state.
+- A coordinator transition commits the request, history entry and outbox event together, or rolls all three back.
+- The coordinator service receives person and membership references from its caller; a future HTTP route must not be exposed until those references come from the verified signed-in context.
 - Queue entries do not include patient names, blood groups, medical details or document contents in the first workflow.
 - A delivery-provider receipt cannot change a request to acknowledged.
 - Only an explicit coordinator action records acknowledgment and ownership.

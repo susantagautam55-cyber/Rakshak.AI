@@ -77,9 +77,34 @@ The backend now includes a database-backed membership authoriser for organisatio
 
 The coordinator and hospital route factories require this authoriser and call it before reading queue data or recording a transition. The coordinator transition actor is taken from the verified membership result, not from a request body. A missing or unrelated membership is denied before the domain service is called.
 
-The current migrations do not yet create separate runtime database roles, table-level grants or row-level security policies. The membership authoriser is an application-layer check, not a substitute for database least-privilege controls. Those controls need a separate reviewed migration and PostgreSQL tests before any real account data is introduced.\n\nThe `principal.personId` passed to a route must come from a future verified server-side identity session. It must never be copied from a browser-supplied person ID, URL, query parameter or request body. The selected membership and organisation or facility context must also be resolved by the server. The authoriser does not authenticate a person, validate an identity-provider token, create sessions or decide professional licensing.
+The current migrations do not yet create separate runtime database roles, table-level grants or row-level security policies. The membership authoriser is an application-layer check, not a substitute for database least-privilege controls. Those controls need a separate reviewed migration and PostgreSQL tests before any real account data is introduced.
+
+The `principal.personId` passed to a route must come from a future verified server-side identity session. It must never be copied from a browser-supplied person ID, URL, query parameter or request body. The selected membership and organisation or facility context must also be resolved by the server. The authoriser does not authenticate a person, validate an identity-provider token, create sessions or decide professional licensing.
 
 These route factories remain unmounted. No identity provider, login/session system or trusted HTTP context builder is connected yet. The authoriser unit tests use a scripted pool; PostgreSQL integration tests for active, revoked, expired and cross-organisation memberships remain required before the routes can be considered for integration. Do not expose the factories through an HTTP listener until the identity session and context builder are implemented and reviewed.
+
+## Database runtime roles and row access
+
+The separate `security/001_runtime_roles.sql` file creates non-login PostgreSQL permission roles. It is a database bootstrap script, not an application migration. Run it after the numbered migrations using a database administrator or deployment operator with the required role and object privileges. It is scoped to the database to which the operator connects, while PostgreSQL role names themselves exist at the cluster level.
+
+The current roles are:
+
+- `rakshak_patient_blood`: patient blood-request operations, limited to the person context set for the current transaction.
+- `rakshak_coordinator_blood`: coordinator queue reads and request transitions within the selected receiving organisation.
+- `rakshak_hospital_blood_reader`: read-only blood-request history within the selected facility.
+- `rakshak_public_content_reader`: published news and notices only.
+- `rakshak_outbox_publisher`: reads pending outbox events and can update only the publication timestamp.
+- `rakshak_membership_reader`: shared, limited membership lookup privileges inherited by the patient, coordinator and hospital roles.
+
+These roles are `NOLOGIN`. They are permission groups, not connection accounts. Deployment must create separate login identities for the relevant application processes and grant each login only its required group role. Do not give a runtime process the database owner, migration, superuser, `CREATEROLE` or `BYPASSRLS` privileges. Do not share one login across patient, coordinator, hospital, public-content and publisher processes.
+
+The bootstrap script revokes default public access to the healthcare schemas, grants only the listed schema and column permissions, and enables row-level security on membership, blood requests, blood transitions, outbox events and public content. Hospital and coordinator roles cannot select the patient person identifier. The hospital role cannot change request state. The publisher can change only `published_at`, and its row policy limits it to pending events.
+
+The services use `createRequestContextPool` to set a transaction-local person, organisation or facility context. PostgreSQL row policies use that value to scope the rows visible to the role. The context must be built from a verified server-side identity and approved membership. Never populate it from a browser-supplied person ID, organisation ID or facility ID. The current route factories remain unmounted until a trusted identity/session layer is available.
+
+The database owner and superusers can bypass ordinary row policies. Runtime logins must not own the tables and must not have bypass privileges. The bootstrap file grants access to the current allowlist only. When a migration adds tables or columns, review and update the role script and authorization tests explicitly; new privileges must not be assumed.
+
+The PostgreSQL integration test now applies the role script to a disposable database and exercises the patient, coordinator, hospital, public-content and publisher roles. It verifies row scoping, column restrictions and denied writes. The test account needs permission to create and drop an isolated database and to create database roles. This test does not mean the roles have been installed in a deployed environment.
 
 ## Staff queue read model
 

@@ -121,13 +121,13 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         "has_column_privilege('rakshak_outbox_owner', 'outbox.event', 'published_at', 'UPDATE') AS outbox_owner_can_mark_published, " +
         "has_column_privilege('rakshak_outbox_owner', 'outbox.event', 'payload', 'SELECT') AS outbox_owner_can_read_payload, " +
         "has_schema_privilege('rakshak_outbox_owner', 'outbox', 'CREATE') AS outbox_owner_can_create_objects, " +
-        "has_table_privilege('rakshak_session_manager', 'platform.app_session', 'SELECT') AS session_manager_can_read_sessions, " +
-        "has_table_privilege('rakshak_session_manager', 'platform.app_session', 'INSERT') AS session_manager_can_create_sessions, " +
-        "has_table_privilege('rakshak_session_manager', 'platform.app_session', 'UPDATE') AS session_manager_can_update_sessions, " +
+        "has_column_privilege('rakshak_session_manager', 'platform.app_session', 'token_hash', 'SELECT') AS session_manager_can_read_sessions, " +
+        "has_column_privilege('rakshak_session_manager', 'platform.app_session', 'id', 'INSERT') AS session_manager_can_create_sessions, " +
+        "has_column_privilege('rakshak_session_manager', 'platform.app_session', 'last_seen_at', 'UPDATE') AS session_manager_can_update_sessions, " +
         "has_table_privilege('rakshak_session_manager', 'platform.app_session', 'DELETE') AS session_manager_cannot_delete_sessions, " +
-        "has_table_privilege('rakshak_session_manager', 'platform.session_event', 'INSERT') AS session_manager_can_append_events, " +
-        "has_table_privilege('rakshak_session_manager', 'platform.session_event', 'SELECT') AS session_manager_cannot_read_events, " +
-        "has_table_privilege('rakshak_session_manager', 'platform.session_event', 'UPDATE') AS session_manager_cannot_update_events, " +
+        "has_column_privilege('rakshak_session_manager', 'platform.session_event', 'event_type', 'INSERT') AS session_manager_can_append_events, " +
+        "has_column_privilege('rakshak_session_manager', 'platform.session_event', 'id', 'SELECT') AS session_manager_cannot_read_events, " +
+        "has_column_privilege('rakshak_session_manager', 'platform.session_event', 'event_type', 'UPDATE') AS session_manager_cannot_update_events, " +
         "has_table_privilege('rakshak_session_manager', 'platform.session_event', 'DELETE') AS session_manager_cannot_delete_events, " +
         "has_table_privilege('rakshak_session_manager', 'blood.request', 'SELECT') AS session_manager_cannot_read_blood, " +
         "has_table_privilege('rakshak_patient_blood', 'platform.app_session', 'SELECT') AS patient_cannot_read_sessions"

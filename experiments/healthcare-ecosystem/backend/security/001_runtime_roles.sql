@@ -75,7 +75,8 @@ CREATE OR REPLACE FUNCTION platform.consume_rate_limit_bucket(
 RETURNS TABLE (
   attempt_count integer,
   window_started_at timestamptz,
-  window_ends_at timestamptz
+  window_ends_at timestamptz,
+  checked_at timestamptz
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -118,7 +119,7 @@ BEGIN
   DO UPDATE SET attempt_count = existing.attempt_count + 1
   RETURNING attempt_count INTO v_attempt_count;
 
-  RETURN QUERY SELECT v_attempt_count, v_window_started_at, v_window_ends_at;
+  RETURN QUERY SELECT v_attempt_count, v_window_started_at, v_window_ends_at, v_now;
 END
 $function$;
 

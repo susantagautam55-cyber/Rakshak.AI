@@ -101,9 +101,11 @@ Before mounting any patient or staff route, the HTTP application still needs a r
 
 The `createAuthenticatedBloodRoutes` module composes the identity resolver,
 route-context builder and existing patient, coordinator and hospital route
-factories. For each call it resolves the incoming request's verified session,
-builds the appropriate server-side context, and only then calls the route
-factory. The client cannot supply the principal or replace its person ID.
+factories. For protected patient and staff calls it resolves the incoming
+request's verified session, builds the appropriate server-side context, and
+only then calls the route factory. The client cannot supply the principal or
+replace its person ID. The separate `directory` method keeps active facility
+and blood-service directory reads public without requiring a patient session.
 
 The adapter forwards only the allowed patient submission fields
 (`submissionKey`, `hospitalFacilityId` and `receivingOrganisationId`) and

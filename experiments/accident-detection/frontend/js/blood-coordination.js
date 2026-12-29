@@ -146,7 +146,7 @@ function render() {
   const other = recipient === primary ? backup : primary;
   const otherOnDuty = dutyRoster().some(person => person.id === other && person.availability === "on_duty");
   const pending = request && request.pendingHandover;
-  element("handover").disabled = !owner || !onDuty || !otherOnDuty || !!pending || !["acknowledged", "arrangements_ready"].includes(status);
+  element("handover").disabled = !owner || !onDuty || !otherOnDuty || !!pending || !["acknowledged", "coordinating", "ready_for_collection"].includes(status);
   const expired = !!pending && clock >= Date.parse(pending.expiresAt);
   element("acceptHandover").disabled = !pending || expired || pending.toId !== recipient || !onDuty;
   element("expireHandover").disabled = !expired;
@@ -154,7 +154,7 @@ function render() {
   element("handoverStatus").textContent = pending ? "Pending: " + pending.fromId + " → " + pending.toId + " · Expires " + pending.expiresAt : "No pending handover.";
   element("startCoordination").disabled = !owner || !onDuty || !!pending || status !== "acknowledged";
   element("ready").disabled = !owner || !onDuty || !!pending || status !== "coordinating";
-  element("close").disabled = !owner || !onDuty || !!pending || status !== "arrangements_ready";
+  element("close").disabled = !owner || !onDuty || !!pending || status !== "ready_for_collection";
   element("advance").disabled = !request || ["closed", "cancelled"].includes(status);
   element("escalate").disabled = !request || status !== "submitted" || !!request.backupMessage || clock - Date.parse(request.createdAt) < 240000;
   const unattendedDue = !!request && status === "submitted" && !!request.backupMessage && !request.unattendedAt && clock - Date.parse(request.backupMessage.createdAt) >= 240000;

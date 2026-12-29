@@ -128,3 +128,26 @@ For integration testing, set RAKSHAK_TEST_POSTGRES_URL to a PostgreSQL connectio
 Run npm run test:integration with the variable set. The test has not yet been run against PostgreSQL. If the process is interrupted, a temporary rakshak_test_ database may remain and require manual cleanup.
 
 This test does not cover the HTTP interface, real notification delivery, Kafka or all acceptance cases. Those remain separate work.
+
+## Local public content API
+
+The public API is a separate local development server for published news and notices only. It does not provide patient, staff or blood request endpoints.
+
+After installing dependencies and preparing an isolated development database with the migrations and fictional fixtures, set RAKSHAK_PUBLIC_DATABASE_URL to its PostgreSQL connection URL. Then run:
+
+```sh
+npm run start:public
+```
+
+The server listens on 127.0.0.1:3002 by default. Set PORT to change the port.
+
+Available routes:
+
+- GET /api/public/news
+- GET /api/public/notices
+- GET /api/public/news/:id
+- GET /api/public/notices/:id
+
+List routes accept an optional limit from 1 to 100. Detail routes return 404 for missing or unpublished entries. Invalid input returns 400. Database errors return a generic 500 response.
+
+The HTTP tests use a fake pool and a local temporary server. The API has not been tested against PostgreSQL or connected to the existing landing page. This server is not intended for public deployment.

@@ -92,6 +92,14 @@ test("invalid identity values and session policy are rejected", async () => {
     storeFor(state.pool).create({ issuer: "", subject: "subject" }),
     /INVALID_SESSION_IDENTITY/
   );
+  await assert.rejects(
+    storeFor(state.pool).create({ issuer: "   ", subject: "subject" }),
+    /INVALID_SESSION_IDENTITY/
+  );
+  await assert.rejects(
+    storeFor(state.pool).create({ issuer: "https://identity.example.test", subject: "   " }),
+    /INVALID_SESSION_IDENTITY/
+  );
 });
 
 test("malformed tokens are rejected before reaching the database", async () => {

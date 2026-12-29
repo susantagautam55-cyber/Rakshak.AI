@@ -2,6 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createPublicServer } from "../src/http/public-server.js";
 
+function assertSecurityHeaders(response) {
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(response.headers.get("x-frame-options"), "DENY");
+  assert.equal(response.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
+  assert.equal(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
+  assert.equal(response.headers.get("cross-origin-opener-policy"), "same-origin");
+}
+
 test("public HTTP server returns JSON and handles query failures", async () => {
   let fail = false;
   const server = createPublicServer({ async query() {
@@ -13,13 +22,20 @@ test("public HTTP server returns JSON and handles query failures", async () => {
     const base = "http://127.0.0.1:" + server.address().port;
     const response = await fetch(base + "/api/public/news");
     assert.equal(response.status, 200);
+    assertSecurityHeaders(response);
     assert.match(response.headers.get("content-type"), /application\/json/);
     assert.equal((await response.json()).posts[0].title, "Fictional news");
     fail = true;
     const failed = await fetch(base + "/api/public/news");
     assert.equal(failed.status, 500);
+    assertSecurityHeaders(failed);
     assert.deepEqual(await failed.json(), { error: "INTERNAL_ERROR" });
-    assert.equal((await fetch(base + "/missing")).status, 404);
+    const missing = await fetch(base + "/missing");
+    assert.equal(missing.status, 404);
+    assertSecurityHeaders(missing);
+    const unsupported = await fetch(base + "/api/public/news", { method: "POST" });
+    assert.equal(unsupported.status, 405);
+    assertSecurityHeaders(unsupported);
   } finally {
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
@@ -32,6 +48,7 @@ test("local landing page and its assets are served", async () => {
     const base = "http://127.0.0.1:" + server.address().port;
     const page = await fetch(base + "/");
     assert.equal(page.status, 200);
+    assertSecurityHeaders(page);
     assert.match(await page.text(), /News and notices/);
     for (const path of ["/app.js", "/styles.css", "/favicon.svg"]) {
       assert.equal((await fetch(base + path)).status, 200);

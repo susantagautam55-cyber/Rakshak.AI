@@ -16,13 +16,13 @@ function poolWith(rows) {
 test("queue returns a bounded page and cursor", async () => {
   const rows = [
     { id: "a", created_at: "2026-01-02T00:00:00Z" },
-    { id: "b", created_at: "2026-01-01T00:00:00Z" },
+    { id: "b", created_at: "2026-01-01T00:00:00Z", cursor_created_at: "2026-01-01 00:00:00.000123+00" },
     { id: "c", created_at: "2025-12-31T00:00:00Z" }
   ];
   const pool = poolWith(rows);
   const result = await listRequests(pool, "organisation", 2);
   assert.deepEqual(result.requests, rows.slice(0, 2));
-  assert.deepEqual(result.next, { createdAt: rows[1].created_at, id: "b" });
+  assert.deepEqual(result.next, { createdAt: rows[1].cursor_created_at, id: "b" });
   assert.deepEqual(pool.calls[0].params, ["organisation", null, null, 3]);
 });
 

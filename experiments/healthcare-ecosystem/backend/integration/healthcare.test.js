@@ -259,6 +259,16 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         sessionId: "fictional-session-patient",
         expiresAt: "2027-01-01T00:00:00.000Z"
       };
+      const alternateSession = {
+        issuer: "https://identity-alt.example.test",
+        subject: "patient-subject-alt",
+        sessionId: "fictional-session-patient-alt",
+        expiresAt: "2027-01-01T00:00:00.000Z"
+      };
+      await pool.query(
+        "INSERT INTO platform.identity_link (id, person_id, issuer, subject) VALUES ($1, $2, $3, $4)",
+        [randomUUID(), id(1), alternateSession.issuer, alternateSession.subject]
+      );
 
       await pool.query(
         "UPDATE platform.person SET access_status = 'suspended' WHERE id = $1",
@@ -267,6 +277,10 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
       try {
         await assert.rejects(
           resolver.resolve({ session: patientSession }),
+          /IDENTITY_NOT_AVAILABLE/
+        );
+        await assert.rejects(
+          resolver.resolve({ session: alternateSession }),
           /IDENTITY_NOT_AVAILABLE/
         );
       } finally {
@@ -285,6 +299,8 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
           resolver.resolve({ session: patientSession }),
           /IDENTITY_NOT_AVAILABLE/
         );
+        const alternateIdentity = await resolver.resolve({ session: alternateSession });
+        assert.equal(alternateIdentity.principal.personId, id(1));
       } finally {
         await pool.query(
           "UPDATE platform.identity_link SET status = 'active' WHERE issuer = $1 AND subject = $2",

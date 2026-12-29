@@ -37,6 +37,18 @@ Status: proposed checks for Milestone 0. These are not test results. All fixture
 - A version conflict prompts the user to refresh.
 - Existing interface components are reused where practical.
 
+## Coordinator queue
+
+- Every blood request identifies the requesting facility and receiving blood-service organisation.
+- The organisation queue displays both references so staff can identify the origin and destination of a request.
+- Queue entries do not include patient names, blood groups, medical details or document contents in the first workflow.
+- A delivery-provider receipt cannot change a request to acknowledged.
+- Only an explicit coordinator action records acknowledgment and ownership.
+- Handover changes ownership only after the intended on-duty coordinator accepts it.
+- A coordinator can distinguish submitted, acknowledged, arrangements-ready, closed and cancelled states.
+- Arrangements-ready and closed do not imply that a transfusion occurred.
+- A cancelled request remains available in its history with its original facility and receiving-organisation references.
+
 ## Events and recovery
 
 - A committed transition creates a corresponding outbox record.

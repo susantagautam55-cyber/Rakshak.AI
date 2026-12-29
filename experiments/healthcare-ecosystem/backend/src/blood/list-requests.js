@@ -10,7 +10,7 @@ export async function listRequests(pool, receivingOrganisationId, limit = 25, be
   }
   const result = await pool.query(
     `SELECT id, patient_person_id, hospital_facility_id, receiving_organisation_id,
-            status, version, created_at, updated_at
+            status, version, created_at, updated_at, created_at::text AS cursor_created_at
      FROM blood.request
      WHERE receiving_organisation_id = $1
        AND ($2::timestamptz IS NULL OR (created_at, id) < ($2::timestamptz, $3::uuid))
@@ -22,6 +22,6 @@ export async function listRequests(pool, receivingOrganisationId, limit = 25, be
   const last = requests.at(-1);
   return {
     requests,
-    next: hasMore ? { createdAt: last.created_at, id: last.id } : null
+    next: hasMore ? { createdAt: last.cursor_created_at, id: last.id } : null
   };
 }

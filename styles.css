@@ -1396,3 +1396,10 @@ h2 {
 .workspace-note {
   margin: 0;
 }
+
+.workspace-status {
+  min-height: 20px;
+  margin: -4px 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+}

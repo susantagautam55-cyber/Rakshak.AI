@@ -18,6 +18,38 @@ Supported profiles are `patient`, `doctor`, `hospital`, `ambulance`, `blood_coor
 
 This endpoint is a UI preview, not part of the proposed signed-in API. It does not authenticate users, retrieve real memberships, identify an organisation or grant access. It is available through the local public server only.
 
+## Database access boundary
+
+The current backend includes a separate PostgreSQL security bootstrap that
+defines non-login permission roles for patient blood operations, coordinator
+operations, hospital read-only access, public content reading and outbox
+publication. Column grants limit which fields each role can read or change.
+Hospital and coordinator roles do not receive the patient person identifier;
+hospital access is read-only; and the outbox publisher can update only the
+publication timestamp.
+
+Row-level security is enabled for membership, blood requests, transitions,
+outbox events and public content. Patient rows are scoped by the current
+person, coordinator rows by the receiving blood-service organisation, hospital
+rows by the selected facility, and public content by its publication window.
+The backend's request-context database wrapper sets these values only for the
+current database transaction so they do not remain on a pooled connection.
+
+The bootstrap file is not a numbered schema migration and must be applied by
+a privileged deployment operator after reviewing the schema. It creates
+non-login group roles only. Separate application login roles and credentials
+must be provisioned for each runtime process with only the necessary group
+membership. Runtime logins must not own tables or have superuser, role-creation
+or row-security-bypass privileges.
+
+These controls are groundwork, not a deployed authentication system. No
+identity provider, login/session integration, service login credentials or
+deployed database roles are configured. The person, organisation and facility
+context must be created from a verified server-side session and membership
+lookup; it must never come from browser-supplied identifiers. The patient,
+coordinator and hospital route factories remain unmounted until the trusted
+identity context builder and its integration tests exist.
+
 ## Patient blood-request operation layer
 
 The backend now contains a patient service and a separate route factory for the first patient operations:

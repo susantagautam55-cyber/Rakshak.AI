@@ -11,4 +11,6 @@ INSERT INTO directory.facility (id, organisation_id, name, status) VALUES
 
 INSERT INTO platform.membership (id, person_id, organisation_id, role, status, starts_at) VALUES
  ('00000000-0000-4000-8000-000000000301', '00000000-0000-4000-8000-000000000002',
-  '00000000-0000-4000-8000-000000000102', 'coordinator', 'active', '2026-01-01T00:00:00Z');
+  '00000000-0000-4000-8000-000000000102', 'coordinator', 'active', '2026-01-01T00:00:00Z'),
+ ('00000000-0000-4000-8000-000000000302', '00000000-0000-4000-8000-000000000002',
+  '00000000-0000-4000-8000-000000000101', 'hospital_staff', 'active', '2026-01-01T00:00:00Z');

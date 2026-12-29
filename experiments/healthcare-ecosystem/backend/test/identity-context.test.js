@@ -5,6 +5,7 @@ import {
   isVerifiedPrincipal
 } from "../src/platform/identity-context.js";
 import { createRouteContextBuilder } from "../src/platform/route-context-builder.js";
+import { createAuthenticatedBloodRoutes } from "../src/http/authenticated-blood-routes.js";
 
 const now = new Date("2026-12-29T04:45:00.000Z");
 const session = {
@@ -251,3 +252,127 @@ test("the resolver and route builder validate their dependencies", () => {
     { message: "MEMBERSHIP_AUTHORISER_REQUIRED" }
   );
 });
+
+test("authenticated route composition derives identity and strips authority fields from bodies", async () => {
+  const pool = poolStub();
+  const identityResolver = resolverFor(pool);
+  const authoriserCalls = [];
+  const contextBuilder = createRouteContextBuilder({
+    async requireOrganisationMembership(input) {
+      authoriserCalls.push({ type: "organisation", input });
+      return {
+        personId: input.personId,
+        membershipId: input.membershipId,
+        organisationId: input.organisationId,
+        role: "coordinator"
+      };
+    },
+    async requireFacilityMembership(input) {
+      authoriserCalls.push({ type: "facility", input });
+      return {
+        personId: input.personId,
+        membershipId: input.membershipId,
+        organisationId: "hospital-001",
+        facilityId: input.facilityId,
+        role: "hospital_staff"
+      };
+    }
+  });
+  const calls = [];
+  const routes = createAuthenticatedBloodRoutes({
+    identityResolver,
+    contextBuilder,
+    patientRouter: async (method, url, context) => {
+      calls.push({ type: "patient", method, url, context });
+      return { status: 201 };
+    },
+    coordinatorRouter: async (method, url, context) => {
+      calls.push({ type: "coordinator", method, url, context });
+      return { status: 200 };
+    },
+    hospitalRouter: async (method, url, context) => {
+      calls.push({ type: "hospital", method, url, context });
+      return { status: 200 };
+    }
+  });
+
+  const sessionRequest = {
+    headers: { cookie: "session=opaque-value" },
+    body: {
+      personId: "forged-person",
+      membershipId: "forged-membership",
+      submissionKey: "submission-001",
+      hospitalFacilityId: "facility-001",
+      receivingOrganisationId: "blood-service-001"
+    }
+  };
+  assert.equal((await routes.patient("POST", "/api/v1/blood/requests", sessionRequest)).status, 201);
+  assert.equal(calls[0].context.personId, "person-001");
+  assert.deepEqual(calls[0].context.body, {
+    submissionKey: "submission-001",
+    hospitalFacilityId: "facility-001",
+    receivingOrganisationId: "blood-service-001"
+  });
+
+  const coordinatorRequest = {
+    ...sessionRequest,
+    body: {
+      personId: "forged-person",
+      membershipId: "forged-membership",
+      expectedVersion: 2,
+      nextStatus: "coordinating",
+      reason: "Follow-up started"
+    }
+  };
+  await routes.coordinator(
+    "POST",
+    "/api/v1/organisations/current/blood/requests/request-001/transitions",
+    coordinatorRequest,
+    { membershipId: "membership-blood", organisationId: "blood-service-001" }
+  );
+  assert.equal(calls[1].context.principal.personId, "person-001");
+  assert.equal(calls[1].context.membershipId, "membership-blood");
+  assert.equal(calls[1].context.organisationId, "blood-service-001");
+  assert.deepEqual(calls[1].context.body, {
+    expectedVersion: 2,
+    nextStatus: "coordinating",
+    reason: "Follow-up started"
+  });
+
+  await routes.hospital(
+    "GET",
+    "/api/v1/facilities/current/blood/requests",
+    sessionRequest,
+    { membershipId: "membership-hospital", facilityId: "facility-001" }
+  );
+  assert.equal(calls[2].context.principal.personId, "person-001");
+  assert.equal(calls[2].context.membershipId, "membership-hospital");
+  assert.equal(calls[2].context.facilityId, "facility-001");
+  assert.equal(Object.hasOwn(calls[2].context, "body"), false);
+  assert.deepEqual(authoriserCalls.map(call => call.type), ["organisation", "facility"]);
+});
+
+test("authenticated route composition refuses unresolved identities before calling routes", async () => {
+  const pool = poolStub();
+  const identityResolver = resolverFor(pool, {
+    verifySession: async () => { throw new Error("BAD_SESSION"); }
+  });
+  const authoriser = {
+    async requireOrganisationMembership() { throw new Error("SHOULD_NOT_RUN"); },
+    async requireFacilityMembership() { throw new Error("SHOULD_NOT_RUN"); }
+  };
+  let called = false;
+  const routes = createAuthenticatedBloodRoutes({
+    identityResolver,
+    contextBuilder: createRouteContextBuilder(authoriser),
+    patientRouter: async () => { called = true; },
+    coordinatorRouter: async () => { called = true; },
+    hospitalRouter: async () => { called = true; }
+  });
+  await assert.rejects(
+    routes.patient("GET", "/api/v1/blood/requests", {}),
+    { message: "SESSION_NOT_AUTHENTICATED" }
+  );
+  assert.equal(called, false);
+});
+

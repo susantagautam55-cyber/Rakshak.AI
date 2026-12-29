@@ -63,6 +63,13 @@ the required session lifecycle, cookie controls, CSRF, account linking,
 revocation and verification tests. No provider has been selected and no
 session system is live.
 
+The person record is independent of login identity and government documents.
+Every child has their own person UUID. Family relationships do not grant
+access by themselves; future dependent actions require a separately reviewed
+guardian authorization. See
+[Person identity and guardian model](PERSON_IDENTITY_AND_GUARDIAN_MODEL.md).
+No document verification or guardian workflow is implemented.
+
 ## Before a real pilot
 
 A real pilot requires a defined partner and use case, independent clinical and privacy review, applicable legal and institutional approval, and a reviewed plan for consent, access, retention and deletion. Synthetic tests do not establish clinical safety or readiness.

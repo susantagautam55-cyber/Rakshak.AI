@@ -284,9 +284,11 @@ Phase 1 is a source-level simulation milestone. Automated regression tests run l
 
 A design-only boundary for future notification delivery adapters, consent rechecking, durable deduplication, receipt handling and manual fallback is documented in [NOTIFICATION_ADAPTER_DESIGN.md](NOTIFICATION_ADAPTER_DESIGN.md). It is not implemented and does not authorize live messaging.
 
-## Blank POV hub
+## Role workspace previews
 
-The [healthcare POV hub](../accident-detection/frontend/healthcare-hub.html) is a blank static shell for patient, doctor, hospital, pharmacy, blood coordination and responder views. It loads the empty collection shape from `care-hub-store.js`, displays empty states only and does not include seed records, accounts, browser storage or database access. Dedicated [patient](../accident-detection/frontend/patient-pov.html), [doctor](../accident-detection/frontend/doctor-pov.html), [hospital](../accident-detection/frontend/hospital-pov.html), [pharmacy](../accident-detection/frontend/pharmacy-pov.html), [blood coordination](../accident-detection/frontend/blood-pov.html) and [responder](../accident-detection/frontend/responder-pov.html) blank POV pages are linked from the hub.
+The main landing page includes public news and notices and a fictional workspace selector. The existing [healthcare overview](../accident-detection/frontend/healthcare-hub.html), [patient](../accident-detection/frontend/patient-pov.html), [doctor](../accident-detection/frontend/doctor-pov.html), [hospital](../accident-detection/frontend/hospital-pov.html), [pharmacy](../accident-detection/frontend/pharmacy-pov.html), [blood coordination](../accident-detection/frontend/blood-coordination.html) and [responder](../accident-detection/frontend/responder-pov.html) pages are previews, not signed-in workspaces.
+
+The hospital page contains a static sample queue and facility preparation checklist. The blood coordination page simulates a patient submitting a request and a coordinator handling it. In that one browser session, the patient can select their sample requests while the coordinator has a separate organisation queue. The active sample lifecycle follows the backend state sequence: submitted, acknowledged, coordinating, ready for collection and closed. The preview does not use the healthcare database, create separate user sessions or send notifications. The patient and coordinator screens are not connected to each other across different browsers or devices.
 
 ## Future database mapping
 

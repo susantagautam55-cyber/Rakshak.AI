@@ -40,6 +40,19 @@ EXCEPTION WHEN duplicate_object THEN NULL;
 END
 $roles$;
 
+ALTER ROLE rakshak_identity_app WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 10;
+ALTER ROLE rakshak_organisation_app WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 10;
+ALTER ROLE rakshak_blood_patient_app WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 10;
+ALTER ROLE rakshak_blood_coordinator_app WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 10;
+ALTER ROLE rakshak_blood_hospital_app WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 10;
+ALTER ROLE rakshak_blood_outbox_app WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 10;
+
+REVOKE rakshak_identity_runtime, rakshak_organisation_runtime,
+       rakshak_blood_patient_runtime, rakshak_blood_coordinator_runtime,
+       rakshak_blood_hospital_runtime, rakshak_blood_outbox_publisher_runtime
+  FROM rakshak_identity_app, rakshak_organisation_app, rakshak_blood_patient_app,
+       rakshak_blood_coordinator_app, rakshak_blood_hospital_app, rakshak_blood_outbox_app;
+
 GRANT rakshak_identity_runtime TO rakshak_identity_app;
 GRANT rakshak_organisation_runtime TO rakshak_organisation_app;
 GRANT rakshak_blood_patient_runtime TO rakshak_blood_patient_app;

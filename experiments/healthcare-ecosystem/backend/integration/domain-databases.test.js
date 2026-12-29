@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { applyDomainMigrations } from "../src/storage/domain-migrations.js";
@@ -31,7 +32,13 @@ function roleBoundPool(pool, role) {
     "rakshak_blood_patient",
     "rakshak_blood_coordinator",
     "rakshak_blood_hospital_reader",
-    "rakshak_blood_outbox_publisher"
+    "rakshak_blood_outbox_publisher",
+    "rakshak_identity_app",
+    "rakshak_organisation_app",
+    "rakshak_blood_patient_app",
+    "rakshak_blood_coordinator_app",
+    "rakshak_blood_hospital_app",
+    "rakshak_blood_outbox_app"
   ]);
   if (!approved.has(role)) throw new Error("UNAPPROVED_TEST_ROLE");
   return {
@@ -97,6 +104,11 @@ test("identity, organisation and blood domains operate from separate databases",
         assert.equal((await applyDomainMigrations(pools[domain], domain)).length, 2);
         assert.deepEqual(await applyDomainMigrations(pools[domain], domain), []);
       }
+      const runtimeLoginSql = await readFile(
+        new URL("../security/002_runtime_logins.sql", import.meta.url),
+        "utf8"
+      );
+      await admin.query(runtimeLoginSql);
 
       const identity = pools.identity;
       const organisation = pools.organisation;
@@ -139,9 +151,9 @@ test("identity, organisation and blood domains operate from separate databases",
         [coordinatorMembershipId, coordinatorId, bloodOrgId, hospitalMembershipId, hospitalOrgId]
       );
 
-      const identityRuntime = roleBoundPool(identity, "rakshak_identity_resolver");
+      const identityRuntime = roleBoundPool(identity, "rakshak_identity_app");
       const membershipRuntime = roleBoundPool(
-        organisation, "rakshak_organisation_membership_reader"
+        organisation, "rakshak_organisation_app"
       );
       const identityResolver = createIdentityContextResolver({
         identityPool: identityRuntime,
@@ -196,9 +208,9 @@ test("identity, organisation and blood domains operate from separate databases",
       );
 
       const directoryRuntime = roleBoundPool(
-        organisation, "rakshak_organisation_directory_reader"
+        organisation, "rakshak_organisation_app"
       );
-      const patientRuntime = roleBoundPool(blood, "rakshak_blood_patient");
+      const patientRuntime = roleBoundPool(blood, "rakshak_blood_patient_app");
       const patientService = createPatientBloodService({
         bloodPool: patientRuntime,
         organisationPool: directoryRuntime
@@ -226,7 +238,7 @@ test("identity, organisation and blood domains operate from separate databases",
       assert.equal(ownRequests.requests[0].id, submitted.request.id);
 
       const coordinatorService = createBloodCoordinatorService({
-        bloodPool: roleBoundPool(blood, "rakshak_blood_coordinator"),
+        bloodPool: roleBoundPool(blood, "rakshak_blood_coordinator_app"),
         organisationPool: directoryRuntime
       });
       const coordinatorQueue = await coordinatorService.list(bloodOrgId);
@@ -244,7 +256,7 @@ test("identity, organisation and blood domains operate from separate databases",
       assert.equal(changed.status, "acknowledged");
 
       const hospitalService = createHospitalBloodService({
-        bloodPool: roleBoundPool(blood, "rakshak_blood_hospital_reader"),
+        bloodPool: roleBoundPool(blood, "rakshak_blood_hospital_app"),
         organisationPool: directoryRuntime
       });
       const hospitalQueue = await hospitalService.list(facilityId);
@@ -257,6 +269,19 @@ test("identity, organisation and blood domains operate from separate databases",
         (await patientService.detail(personId, submitted.request.id)).request.status,
         "acknowledged"
       );
+
+      const outboxRuntime = roleBoundPool(blood, "rakshak_blood_outbox_app");
+      const pendingEvents = await outboxRuntime.query("SELECT * FROM outbox.claim_pending($1)", [100]);
+      assert.equal(pendingEvents.rows.length >= 2, true);
+      await assert.rejects(
+        outboxRuntime.query("SELECT * FROM outbox.event"),
+        error => error.code === "42501"
+      );
+      const marked = await outboxRuntime.query(
+        "SELECT outbox.mark_published($1) AS published",
+        [pendingEvents.rows[0].id]
+      );
+      assert.equal(marked.rows[0].published, true);
 
       assert.equal(
         (await identity.query("SELECT to_regclass('platform.organisation') AS name")).rows[0].name,
@@ -277,24 +302,24 @@ test("identity, organisation and blood domains operate from separate databases",
 
       const databaseAccess = await admin.query(
         `SELECT
-          has_database_privilege('rakshak_identity_runtime', $1, 'CONNECT') AS identity_own,
-          has_database_privilege('rakshak_identity_runtime', $2, 'CONNECT') AS identity_org,
-          has_database_privilege('rakshak_identity_runtime', $3, 'CONNECT') AS identity_blood,
-          has_database_privilege('rakshak_organisation_runtime', $1, 'CONNECT') AS org_identity,
-          has_database_privilege('rakshak_organisation_runtime', $2, 'CONNECT') AS org_own,
-          has_database_privilege('rakshak_organisation_runtime', $3, 'CONNECT') AS org_blood,
-          has_database_privilege('rakshak_blood_patient_runtime', $1, 'CONNECT') AS patient_identity,
-          has_database_privilege('rakshak_blood_patient_runtime', $2, 'CONNECT') AS patient_org,
-          has_database_privilege('rakshak_blood_patient_runtime', $3, 'CONNECT') AS patient_own,
-          has_database_privilege('rakshak_blood_coordinator_runtime', $1, 'CONNECT') AS coordinator_identity,
-          has_database_privilege('rakshak_blood_coordinator_runtime', $2, 'CONNECT') AS coordinator_org,
-          has_database_privilege('rakshak_blood_coordinator_runtime', $3, 'CONNECT') AS coordinator_own,
-          has_database_privilege('rakshak_blood_hospital_runtime', $1, 'CONNECT') AS hospital_identity,
-          has_database_privilege('rakshak_blood_hospital_runtime', $2, 'CONNECT') AS hospital_org,
-          has_database_privilege('rakshak_blood_hospital_runtime', $3, 'CONNECT') AS hospital_own,
-          has_database_privilege('rakshak_blood_outbox_publisher_runtime', $1, 'CONNECT') AS outbox_identity,
-          has_database_privilege('rakshak_blood_outbox_publisher_runtime', $2, 'CONNECT') AS outbox_org,
-          has_database_privilege('rakshak_blood_outbox_publisher_runtime', $3, 'CONNECT') AS outbox_own`,
+          has_database_privilege('rakshak_identity_app', $1, 'CONNECT') AS identity_own,
+          has_database_privilege('rakshak_identity_app', $2, 'CONNECT') AS identity_org,
+          has_database_privilege('rakshak_identity_app', $3, 'CONNECT') AS identity_blood,
+          has_database_privilege('rakshak_organisation_app', $1, 'CONNECT') AS org_identity,
+          has_database_privilege('rakshak_organisation_app', $2, 'CONNECT') AS org_own,
+          has_database_privilege('rakshak_organisation_app', $3, 'CONNECT') AS org_blood,
+          has_database_privilege('rakshak_blood_patient_app', $1, 'CONNECT') AS patient_identity,
+          has_database_privilege('rakshak_blood_patient_app', $2, 'CONNECT') AS patient_org,
+          has_database_privilege('rakshak_blood_patient_app', $3, 'CONNECT') AS patient_own,
+          has_database_privilege('rakshak_blood_coordinator_app', $1, 'CONNECT') AS coordinator_identity,
+          has_database_privilege('rakshak_blood_coordinator_app', $2, 'CONNECT') AS coordinator_org,
+          has_database_privilege('rakshak_blood_coordinator_app', $3, 'CONNECT') AS coordinator_own,
+          has_database_privilege('rakshak_blood_hospital_app', $1, 'CONNECT') AS hospital_identity,
+          has_database_privilege('rakshak_blood_hospital_app', $2, 'CONNECT') AS hospital_org,
+          has_database_privilege('rakshak_blood_hospital_app', $3, 'CONNECT') AS hospital_own,
+          has_database_privilege('rakshak_blood_outbox_app', $1, 'CONNECT') AS outbox_identity,
+          has_database_privilege('rakshak_blood_outbox_app', $2, 'CONNECT') AS outbox_org,
+          has_database_privilege('rakshak_blood_outbox_app', $3, 'CONNECT') AS outbox_own`,
         names
       );
       assert.deepEqual(databaseAccess.rows[0], {
@@ -305,6 +330,24 @@ test("identity, organisation and blood domains operate from separate databases",
         hospital_identity: false, hospital_org: false, hospital_own: true,
         outbox_identity: false, outbox_org: false, outbox_own: true
       });
+      const loginRoles = await admin.query(
+        "SELECT rolname, rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls " +
+        "FROM pg_roles WHERE rolname = ANY($1::text[])",
+        [[
+          "rakshak_identity_app", "rakshak_organisation_app",
+          "rakshak_blood_patient_app", "rakshak_blood_coordinator_app",
+          "rakshak_blood_hospital_app", "rakshak_blood_outbox_app"
+        ]]
+      );
+      assert.equal(loginRoles.rows.length, 6);
+      for (const role of loginRoles.rows) {
+        assert.equal(role.rolcanlogin, true);
+        assert.equal(role.rolsuper, false);
+        assert.equal(role.rolcreatedb, false);
+        assert.equal(role.rolcreaterole, false);
+        assert.equal(role.rolreplication, false);
+        assert.equal(role.rolbypassrls, false);
+      }
 
       await assert.rejects(
         patientRuntime.query("SELECT * FROM blood.request"),

@@ -29,6 +29,7 @@ The current `verifySession(request)` callback is only the boundary for step 5. I
 The backend now has an isolated session-store component and migration. It does not provide HTTP login routes or issue browser cookies.
 
 - Session tokens are generated from 32 cryptographically random bytes and encoded as base64url. PostgreSQL stores only the SHA-256 digest, never the raw token.
+- A separate 32-byte CSRF token is generated for each session and each rotation. Only its SHA-256 digest is stored; verification checks the active session and compares the digest in constant time.
 - A session is bound to the exact local identity-link row that was verified during sign-in. Creation requires that identity link and its person to be active.
 - Composite PostgreSQL foreign keys keep each session attached to the same person as its identity link. Replacement-session references and lifecycle events are also constrained to that same person, so an event cannot attribute another person's session to the current account.
 - Resolving a session requires the link and person to remain active. It returns the exact issuer and subject values, which the existing identity resolver checks again before creating request context.
@@ -39,7 +40,7 @@ The backend now has an isolated session-store component and migration. It does n
 
 The session manager database role can access only the session tables and the identity fields needed to bind a session to an active login. It cannot read blood requests or update identity links. It cannot read, update or delete session audit events.
 
-The session-store component is not wired into the public HTTP server. Cookie flags, cookie parsing, CSRF tokens, origin validation, rate limiting, provider callbacks, session recovery and account-wide revocation remain future work. Keep all authenticated healthcare routes unmounted.
+The session store and browser-security helpers are not wired into the public HTTP server. The helpers create and clear the host-only cookies, parse the session cookie strictly, resolve it through the session store, and require an exact allowlisted origin plus a valid session-bound CSRF header for state-changing requests. These are tested primitives, not active middleware. Rate limiting, provider callbacks, session recovery and account-wide revocation remain future work. Keep all authenticated healthcare routes unmounted.
 
 Treat the issuer and subject as exact, case-sensitive identity values. The provider adapter must validate the issuer against the provider's discovered issuer value before returning it. After verification, preserve the issuer, subject and application session ID exactly as returned: do not trim, lowercase, case-fold or URI-normalize them. Resolve a person only from the exact issuer-and-subject pair. Do not substitute email, phone number or display name for this pair.
 
@@ -47,7 +48,9 @@ Treat the issuer and subject as exact, case-sensitive identity values. The provi
 
 When an application-managed session cookie is selected, use an opaque, cryptographically random value. Do not put a person ID, role, membership ID, medical information or provider access token in the cookie.
 
-The production cookie should use the `__Host-` prefix, `Secure`, `HttpOnly`, `Path=/` and no `Domain` attribute. Use an intentional `SameSite` setting and HTTPS only. Local HTTP development must use a separate development configuration and must never weaken the production cookie settings.
+The session-cookie helper uses the `__Host-rakshak_session` name with `Secure`, `HttpOnly`, `Path=/`, `SameSite=Lax`, an expiry capped by the session's absolute expiry and no `Domain` attribute. It is intended for HTTPS only. Local HTTP development must use a separate explicit configuration and must never weaken the production cookie settings.
+
+A separate `__Host-rakshak_csrf` cookie carries the random CSRF value so same-origin browser code can copy it into the `X-CSRF-Token` request header. It is deliberately not `HttpOnly`; it is not an authentication credential. It also uses `Secure`, `Path=/`, `SameSite=Lax`, an expiry bounded by the session and no `Domain` attribute. The server validates its value against the hash stored for the current active session.
 
 Store only a one-way hash of the opaque session token in the session store. Never store the raw cookie value. The server should compare hashes using a constant-time comparison where applicable. A session token must be unpredictable and must not be reused after logout or rotation.
 
@@ -68,7 +71,7 @@ The current `platform.app_session` table contains a token hash, local person and
 
 Cookie authentication requires CSRF protection for state-changing requests. SameSite cookies are defence in depth, not the only protection.
 
-For browser-originated writes, require a server-validated CSRF token and check the request origin against an explicit allowlist. Reject missing or unexpected origins for browser state changes. Restrict CORS to the known application origin; do not use wildcard origins with credentials.
+The unmounted browser request guard requires an exact `Origin` value from a configured allowlist and a valid `X-CSRF-Token` bound to the active session for every method other than `GET`, `HEAD` and `OPTIONS`. Missing, opaque, malformed or unexpected origins are rejected. A missing, malformed or invalid CSRF token is rejected. The allowlist accepts origins only, not paths, wildcards or credentials. Restrict CORS to the known application origin; do not use wildcard origins with credentials.
 
 GET requests must not change request status, create assignments, revoke sessions or perform another state-changing operation. Logout should use a state-changing method with the same protections.
 
@@ -98,8 +101,11 @@ Audit records must use local references and correlation IDs. Never record passwo
 - A membership revoked after the session was created is denied on the next staff operation.
 - A session token is rotated and the previous token is rejected.
 - Logout revokes the session, including on another application instance.
-- Missing CSRF tokens and unexpected origins are rejected for browser writes.
+- Duplicate, malformed and oversized session cookies are rejected; only the exact host-only session-cookie name is accepted.
+- Session and CSRF cookie attributes include the required host-only scope, secure transport and expiry bounds.
+- Missing, opaque, malformed and unexpected origins are rejected for browser writes.
+- Missing, malformed, incorrect or expired-session CSRF tokens are rejected; safe read-only methods do not require a CSRF token.
 - Login, callback, refresh, recovery and account-linking endpoints have rate-limit tests.
 - No route becomes reachable through the public preview server before these checks pass.
 
-The identity resolver, route-context builder, authenticated-route composition adapter and provider-neutral application session store are implemented and tested with fictional sessions. The provider adapter, cookies, CSRF, login/logout endpoints, session recovery and deployed login configuration are not implemented. This file describes the work still required; it is not evidence that sign-in is ready.
+The identity resolver, route-context builder, authenticated-route composition adapter, provider-neutral application session store and unmounted browser cookie/request-security helpers are implemented and tested with fictional sessions. The provider adapter, login/logout HTTP endpoints, wiring into the HTTP server, rate limiting, session recovery and deployed login configuration are not implemented. This file describes the work still required; it is not evidence that sign-in is ready.

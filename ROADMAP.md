@@ -24,7 +24,7 @@ The first platform scope is deliberately limited:
 - Kafka retained for asynchronous processing, using a transactional outbox and idempotent consumers as the system is integrated.
 - Synthetic test accounts and fictional records until the required reviews and partner arrangements are in place.
 
-The first persistent workflow will use the blood-coordination database and only the minimum fields needed for that workflow. Identity, organisation and blood remain separately owned domains; a shared local PostgreSQL service may host separate logical databases during development. The clinical records database is a separate, gated domain and must not be created or populated until a specific use case, responsible organisation, applicable requirements, retention rules and access controls have been reviewed. Document uploads remain out of scope for the first workflow.
+The first persistent workflow will use the blood-coordination database and only the minimum fields needed for that workflow. Identity, organisation, blood and notification remain separately owned domains; a shared local PostgreSQL service may host separate logical databases during development. The clinical records database is a separate, gated domain and must not be created or populated until a specific use case, responsible organisation, applicable requirements, retention rules and access controls have been reviewed. Document uploads remain out of scope for the first workflow.
 
 ## Platform implementation sequence
 

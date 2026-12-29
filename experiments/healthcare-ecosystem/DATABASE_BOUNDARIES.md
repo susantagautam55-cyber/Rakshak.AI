@@ -54,7 +54,7 @@ One local PostgreSQL service may host separate logical databases for domains und
 
 This shares a server, administrator, host and storage failure boundary. A shared-server compromise may reach every logical database. Do not call this production-grade physical isolation.
 
-Do not start every future database when working only on blood coordination. Start only identity, organisation and blood stores required by the active synthetic flow.
+Do not start every future database when working only on blood coordination. Start identity, organisation and blood stores for that flow; start the notification store only when running the synthetic notification workflow or its tests.
 
 ## 6. Production isolation gate
 
@@ -64,10 +64,10 @@ No production provider, region, data location or cost has been selected.
 
 ## 7. Current prototype and required transition
 
-The legacy combined-schema backend and regression suite remain for comparison. The new domain migration sets now create separate identity, organisation and blood databases, with separate runtime role sets and no cross-domain foreign keys for person, facility, organisation or membership references. The optional isolated integration test provisions three databases and exercises the split workflow. The other mapped domains remain to be migrated.
+The legacy combined-schema backend and regression suite remain for comparison. The new domain migration sets now create separate identity, organisation, blood and notification databases, with separate runtime role sets and no cross-domain foreign keys for person, facility, organisation or membership references. The optional isolated integration test provisions four databases and exercises the split workflow. The other mapped domains remain to be migrated.
 
 Before live data or partner integration:
-1. Configure separate runtime and migration connection URLs for identity, organisation and blood.
+1. Configure separate runtime and migration connection URLs for identity, organisation, blood and notification.
 2. Create distinct least-privilege login identities in each database and restrict database CONNECT grants at the cluster level.
 3. Add the organisation membership and directory APIs needed by additional workflows.
 4. Split notification and audit stores and then appointments, pharmacy, profile and clinical records as their workflows are designed.

@@ -439,8 +439,12 @@ test("identity, organisation, blood and notification domains operate from separa
         assert.equal(role.rolbypassrls, false);
       }
 
+      const unscopedPatientRequests = await patientRuntime.query(
+        "SELECT * FROM blood.request"
+      );
+      assert.deepEqual(unscopedPatientRequests.rows, []);
       await assert.rejects(
-        patientRuntime.query("SELECT * FROM blood.request"),
+        patientRuntime.query("SELECT * FROM outbox.event"),
         error => error.code === "42501"
       );
       await assert.rejects(

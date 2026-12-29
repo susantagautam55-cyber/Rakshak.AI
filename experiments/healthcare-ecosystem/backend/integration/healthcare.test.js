@@ -429,7 +429,7 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
 
       const keyHash = createHmac("sha256", "integration-test-rate-limit-secret-with-32-bytes")
         .update("auth.login.ip", "utf8")
-        .update("\\0", "utf8")
+        .update("\0", "utf8")
         .update(subject, "utf8")
         .digest();
       const stored = await pool.query(

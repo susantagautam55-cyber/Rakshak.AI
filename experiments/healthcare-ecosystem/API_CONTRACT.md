@@ -1,0 +1,87 @@
+# Healthcare API contract
+
+Status: proposed for Milestone 0. This is a design contract, not a deployed API. Use fictional data only. Paths and response fields may change after partner review.
+
+## Scope
+
+The first API supports a patient submitting their own blood coordination request and participating staff managing the request. It does not determine medical urgency, compatibility, stock or collection. No slip upload or automated calling is included.
+
+## Endpoints
+
+| Method and path | Purpose |
+| --- | --- |
+| GET /api/v1/me | Return the current person reference and available organisation memberships. |
+| GET /api/v1/directory/facilities | List participating hospital facilities. |
+| GET /api/v1/directory/blood-services | List participating blood services. |
+| POST /api/v1/blood/requests | Submit a request for the current person. |
+| GET /api/v1/blood/requests | List the current person's requests or the selected organisation's staff queue, according to the active context. |
+| GET /api/v1/blood/requests/{id} | Return request details and visible transition history. |
+| POST /api/v1/blood/requests/{id}/transitions | Record an allowed workflow transition. |
+| POST /api/v1/blood/requests/{id}/assignments | Assign a receiving organisation staff membership. |
+
+List endpoints use cursor pagination with a bounded page size. The server determines the current person and validates the selected organisation context. Do not accept a patient identity from the submission body.
+
+## Submission
+
+Example request:
+
+```json
+{
+  "submissionKey": "fictional-submission-001",
+  "hospitalFacilityId": "facility-001",
+  "receivingOrganisationId": "service-001"
+}
+```
+
+Return 201 with the request identifier, status, version and timestamps. An identical retry using the same person and submission key returns the existing request with 200. Reusing the key with different content returns 409. The facility and receiving organisation must be participating and active.
+
+```json
+{
+  "id": "request-001",
+  "status": "submitted",
+  "version": 1,
+  "createdAt": "2026-01-01T10:00:00Z",
+  "updatedAt": "2026-01-01T10:00:00Z"
+}
+```
+
+## Transitions
+
+```json
+{
+  "expectedVersion": 1,
+  "nextStatus": "acknowledged",
+  "reason": "Staff reviewed the request"
+}
+```
+
+The server checks the current state, actor and receiving organisation membership. The request update, transition history and outbox event commit together. Return the updated version. A stale version or invalid transition returns 409 without changing the request.
+
+Patient cancellation and staff closure rules require partner confirmation. Do not implement an automatic expiry schedule until the policy is agreed. An explicit acknowledgment is different from notification delivery.
+
+## Response conventions
+
+Use 400 for malformed input, 401 for missing authentication, 403 for an unavailable action, 404 for an unavailable resource, 409 for a state or version conflict, and 500 for an unexpected failure. Return a stable error code and a short user-facing message. Do not expose internal exception details.
+
+```json
+{
+  "error": {
+    "code": "REQUEST_VERSION_CONFLICT",
+    "message": "This request has changed. Refresh and try again."
+  }
+}
+```
+
+## Frontend behaviour
+
+Show pending, empty, success and failure states. Preserve the submission key while retrying the same submission. Refresh the request after a conflict. Show acknowledgment and collection readiness as separate states. Never display a notification receipt as staff acknowledgment.
+
+## Open decisions
+
+Confirm partner roles, queue visibility, cancellation and expiry rules, pagination limits and retention before implementation. Slip upload, contact details, notification escalation and real patient use remain outside this milestone.
+
+## Related documents
+
+- [Domain model](DOMAIN_MODEL.md)
+- [Relational model](RELATIONAL_MODEL.md)
+- [Event contract](EVENT_CONTRACT.md)

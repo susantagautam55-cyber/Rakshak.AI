@@ -1,14 +1,16 @@
 function errorResponse(error) {
+  if (error && error.name === "URIError") {
+    return { status: 400, body: { error: "INVALID_REQUEST_ID" } };
+  }
   const errors = {
     INVALID_INPUT: [400, "INVALID_INPUT"],
     INVALID_LIMIT: [400, "INVALID_LIMIT"],
     INVALID_CURSOR: [400, "INVALID_CURSOR"],
     INVALID_PERSON: [401, "AUTHENTICATION_REQUIRED"],
     DIRECTORY_SELECTION_UNAVAILABLE: [409, "DIRECTORY_SELECTION_UNAVAILABLE"],
-    SUBMISSION_CONFLICT: [409, "SUBMISSION_CONFLICT"],
-    URIError: [400, "INVALID_REQUEST_ID"]
+    SUBMISSION_CONFLICT: [409, "SUBMISSION_CONFLICT"]
   };
-  const [status, code] = errors[error.message] ?? [500, "INTERNAL_ERROR"];
+  const [status, code] = errors[error?.message] ?? [500, "INTERNAL_ERROR"];
   return { status, body: { error: code } };
 }
 

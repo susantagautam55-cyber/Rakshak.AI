@@ -103,6 +103,43 @@ first synthetic workflow.
 - Use row-level security only as additional defence after application
   permissions and connection-pool behavior have been tested.
 
+## Runtime database permissions
+
+The healthcare backend now has a proposed least-privilege role bootstrap in
+`backend/security/001_runtime_roles.sql`. It creates non-login permission
+roles for patient blood operations, coordinator operations, hospital
+read-only access, public content reading and outbox publication. A shared
+membership-reader role is inherited only by the patient, coordinator and
+hospital roles.
+
+The bootstrap file is separate from numbered schema migrations because role
+creation requires elevated database privileges and PostgreSQL roles exist at
+the cluster level. Run it after the schema migrations as a privileged
+deployment operator. Create separate login identities outside this file and
+grant each process only its required permission role. Runtime identities must
+not own the tables or have superuser, role-creation or row-security bypass
+privileges.
+
+The initial grants are column-specific. Hospital and coordinator roles cannot
+read the patient person identifier. Hospital access is read-only. The outbox
+publisher can read pending events and update only the publication timestamp.
+Public content access is limited by row-level security to currently published
+news and notices.
+
+Row-level security is enabled for memberships, blood requests, blood
+transitions, outbox events and public content. Request policies require a
+transaction-local person, receiving-organisation or facility context. The
+backend uses `createRequestContextPool` to set this context on the database
+connection for each transaction, then clears it automatically when the
+transaction ends. The context must be sourced from a verified server-side
+identity and membership process, never from browser input.
+
+The route factories remain unmounted. The current role bootstrap does not
+create login accounts, select an identity provider or deploy database
+credentials. Database owners and superusers can bypass ordinary row policies,
+so they must never be used as application runtime identities. The explicit
+grant list must be reviewed whenever a new table or column is added.
+
 ## Before implementation
 
 - Confirm the first synthetic workflow and its minimum required fields.
@@ -123,9 +160,12 @@ backend contains draft PostgreSQL migrations, query and transaction modules,
 unit tests, and unmounted route factories for the synthetic blood workflow.
 The migration set creates initial `platform`, `directory`, `blood` and `outbox`
 schemas, including person, external identity link, organisation and membership
-records. A database-backed membership authoriser now checks active organisation
-or facility membership and allowed roles before the coordinator and hospital
-route factories access their services.
+records. A database-backed membership authoriser checks active organisation or
+facility membership and allowed roles before coordinator and hospital route
+factories access their services. The separate role bootstrap now defines
+non-login runtime permission groups, column-level grants and row-level policies
+for the blood workflow and public content. PostgreSQL integration tests run
+those roles against an isolated database.
 
 This is not a live account system. There is no selected identity provider,
 verified login session, trusted HTTP context builder, deployed canonical

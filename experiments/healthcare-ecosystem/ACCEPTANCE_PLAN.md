@@ -48,6 +48,8 @@ Status: proposed checks for Milestone 0. These are not test results. All fixture
 
 - Every blood request identifies the requesting facility and receiving blood-service organisation.
 - The organisation queue displays both references so staff can identify the origin and destination of a request.
+- The coordinator read service returns requests only for the supplied receiving organisation and includes the requesting facility name.
+- The coordinator response does not include the patient's person ID, name or clinical information.
 - Queue entries do not include patient names, blood groups, medical details or document contents in the first workflow.
 - A delivery-provider receipt cannot change a request to acknowledged.
 - Only an explicit coordinator action records acknowledgment and ownership.

@@ -118,3 +118,13 @@ The caller supplies the pool. There is no command that connects to a database au
 When adding a migration, append its filename to the manifest in src/storage/migrations.js. Do not edit an already applied migration. The runner does not load fictional fixtures or provide a reset operation.
 
 The migration tests use a fake pool. Real PostgreSQL execution, rollback and concurrent execution remain unverified.
+
+## PostgreSQL integration test
+
+Install the backend dependencies with npm install. Run npm test for the unit tests. The PostgreSQL test is skipped unless RAKSHAK_TEST_POSTGRES_URL is set.
+
+For integration testing, set RAKSHAK_TEST_POSTGRES_URL to a PostgreSQL connection URL for an isolated local test server. The test account must be able to create and drop databases. The test creates a randomly named database, applies migrations and fictional fixtures, checks public content, concurrent submissions and competing transitions, then drops that database. Never use a shared or production server.
+
+Run npm run test:integration with the variable set. The test has not yet been run against PostgreSQL. If the process is interrupted, a temporary rakshak_test_ database may remain and require manual cleanup.
+
+This test does not cover the HTTP interface, real notification delivery, Kafka or all acceptance cases. Those remain separate work.

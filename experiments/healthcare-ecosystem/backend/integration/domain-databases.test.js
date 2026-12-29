@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { applyDomainMigrations } from "../src/storage/domain-migrations.js";
 import { createIdentityContextResolver } from "../src/platform/identity-context.js";
+import { createSessionStore } from "../src/platform/session-store.js";
 import { createMembershipAuthoriser } from "../src/platform/membership-authoriser.js";
 import { createRouteContextBuilder } from "../src/platform/route-context-builder.js";
 import { createPatientBloodService } from "../src/blood/patient-service.js";
@@ -107,7 +108,8 @@ test("identity, organisation, blood and notification domains operate from separa
           connectionString: databaseUrl(adminUrl, names[index]),
           max: 4
         });
-        assert.equal((await applyDomainMigrations(pools[domain], domain)).length, 2);
+        const expectedMigrations = domain === "organisation" ? 2 : 3;
+        assert.equal((await applyDomainMigrations(pools[domain], domain)).length, expectedMigrations);
         assert.deepEqual(await applyDomainMigrations(pools[domain], domain), []);
       }
       const runtimeLoginSql = await readFile(
@@ -162,6 +164,34 @@ test("identity, organisation, blood and notification domains operate from separa
       const membershipRuntime = roleBoundPool(
         organisation, "rakshak_organisation_app"
       );
+      const identitySessions = createSessionStore(identityRuntime, {
+        idleTimeoutMs: 30 * 60 * 1000,
+        absoluteTimeoutMs: 12 * 60 * 60 * 1000
+      });
+      const createdSession = await identitySessions.create({
+        issuer: "https://identity.example.test",
+        subject: "patient-001"
+      });
+      const rotatedSession = await identitySessions.rotate(createdSession.token);
+      assert.ok(rotatedSession);
+      assert.equal(await identitySessions.resolve(createdSession.token), null);
+      assert.equal(await identitySessions.revoke(rotatedSession.token), true);
+      const identityAudit = await identity.query(
+        "SELECT event_type, actor_person_id, resource_type FROM audit_outbox.event ORDER BY event_type"
+      );
+      assert.deepEqual(identityAudit.rows.map(row => row.event_type), [
+        "identity.session.created",
+        "identity.session.revoked",
+        "identity.session.rotated"
+      ]);
+      assert.ok(identityAudit.rows.every(row =>
+        row.actor_person_id === personId && row.resource_type === "app_session"
+      ));
+      await assert.rejects(
+        identityRuntime.query("SELECT * FROM audit_outbox.event"),
+        error => error.code === "42501"
+      );
+
       const identityResolver = createIdentityContextResolver({
         identityPool: identityRuntime,
         organisationPool: membershipRuntime,
@@ -232,6 +262,17 @@ test("identity, organisation, blood and notification domains operate from separa
         receivingOrganisationId: bloodOrgId
       });
       assert.equal(submitted.created, true);
+      const bloodSubmitAudit = await blood.query(
+        "SELECT event_type, actor_person_id, resource_id FROM audit_outbox.event " +
+        "WHERE event_type = 'blood.request.submitted'"
+      );
+      assert.equal(bloodSubmitAudit.rows.length, 1);
+      assert.equal(bloodSubmitAudit.rows[0].actor_person_id, personId);
+      assert.equal(bloodSubmitAudit.rows[0].resource_id, submitted.request.id);
+      await assert.rejects(
+        patientRuntime.query("SELECT * FROM audit_outbox.event"),
+        error => error.code === "42501"
+      );
 
       await blood.query(
         "INSERT INTO blood.request " +
@@ -261,6 +302,20 @@ test("identity, organisation, blood and notification domains operate from separa
         { nextStatus: "acknowledged", expectedVersion: 1 }
       );
       assert.equal(changed.status, "acknowledged");
+      const bloodTransitionAudit = await blood.query(
+        "SELECT event_type, actor_person_id, resource_id, reason_code " +
+        "FROM audit_outbox.event WHERE event_type = 'blood.request.transitioned'"
+      );
+      assert.equal(bloodTransitionAudit.rows.length, 1);
+      assert.equal(bloodTransitionAudit.rows[0].actor_person_id, coordinatorId);
+      assert.equal(bloodTransitionAudit.rows[0].resource_id, submitted.request.id);
+      assert.equal(bloodTransitionAudit.rows[0].reason_code, "acknowledged");
+      await assert.rejects(
+        roleBoundPool(blood, "rakshak_blood_coordinator_app").query(
+          "SELECT * FROM audit_outbox.event"
+        ),
+        error => error.code === "42501"
+      );
 
       const hospitalService = createHospitalBloodService({
         bloodPool: roleBoundPool(blood, "rakshak_blood_hospital_app"),
@@ -335,6 +390,35 @@ test("identity, organisation, blood and notification domains operate from separa
         false
       );
       assert.ok((await listInbox(notificationRecipient, personId))[0].read_at);
+      const notificationAudit = await notification.query(
+        "SELECT event_type, actor_type, actor_person_id, resource_id FROM audit_outbox.event"
+      );
+      assert.equal(notificationAudit.rows.filter(row =>
+        row.event_type === "notification.plan.created"
+      ).length, 1);
+      assert.equal(notificationAudit.rows.filter(row =>
+        row.event_type === "notification.delivery.outcome"
+      ).length, 1);
+      assert.equal(notificationAudit.rows.filter(row =>
+        row.event_type === "notification.inbox.viewed"
+      ).length, 3);
+      const itemReadAudit = notificationAudit.rows.find(row =>
+        row.event_type === "notification.inbox.item_read"
+      );
+      assert.equal(itemReadAudit.actor_person_id, personId);
+      const planAudit = notificationAudit.rows.find(row =>
+        row.event_type === "notification.plan.created"
+      );
+      assert.equal(planAudit.actor_type, "service");
+      assert.equal(planAudit.actor_person_id, null);
+      await assert.rejects(
+        notificationRecipient.query("SELECT * FROM audit_outbox.event"),
+        error => error.code === "42501"
+      );
+      await assert.rejects(
+        notificationWorker.query("SELECT * FROM audit_outbox.event"),
+        error => error.code === "42501"
+      );
       assert.deepEqual(await listInbox(notificationRecipient, otherPersonId), []);
       await assert.rejects(
         markNotificationRead(notificationRecipient, planned.id, otherPersonId),

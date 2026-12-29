@@ -85,6 +85,20 @@ Return 201 with the request identifier, status, version and timestamps. An ident
 
 The server checks the current state, actor and receiving organisation membership. The request update, transition history and outbox event commit together. Return the updated version. A stale version or invalid transition returns 409 without changing the request.
 
+The active request progression is:
+
+| Current state | Allowed next states |
+| --- | --- |
+| submitted | acknowledged, cancelled, expired |
+| acknowledged | coordinating, cancelled, expired |
+| coordinating | ready_for_collection, cancelled, expired |
+| ready_for_collection | closed, cancelled |
+| closed | none |
+| cancelled | none |
+| expired | none |
+
+The `expired` state is represented in the lifecycle model, but an automatic expiry schedule is not enabled. Its timing and operational handling require partner agreement.
+
 Patient cancellation and staff closure rules require partner confirmation. Do not implement an automatic expiry schedule until the policy is agreed. An explicit acknowledgment is different from notification delivery.
 
 ## Response conventions
@@ -102,7 +116,7 @@ Use 400 for malformed input, 401 for missing authentication, 403 for an unavaila
 
 ## Frontend behaviour
 
-Show pending, empty, success and failure states. Preserve the submission key while retrying the same submission. Refresh the request after a conflict. Show acknowledgment and collection readiness as separate states. Never display a notification receipt as staff acknowledgment.
+Show pending, empty, success and failure states. Preserve the submission key while retrying the same submission. Refresh the request after a conflict. Show acknowledgment, coordination underway and collection readiness as separate states. Never display a notification receipt as staff acknowledgment.
 
 ## Open decisions
 

@@ -40,7 +40,7 @@ The synthetic provider directory and its read-only listing and filtering are ava
 
 ## Data and events
 
-Use the separate domain databases described in `DATABASE_MAPPING.md`. The current migrations still place several schemas in one synthetic PostgreSQL database; that is transitional test implementation and must be split before any live or partner data is introduced. Use synthetic identifiers and clearly marked fictional records. The current blood workflow does not store real patient health information.
+Use the separate domain databases described in `DATABASE_MAPPING.md`. New migration histories and runtime pools exist for identity, organisation and blood; the legacy combined-schema migration chain remains only for synthetic regression tests. The blood patient, coordinator, hospital and outbox workloads use separate login identities and CONNECT restrictions. The runtime-login provisioning SQL is not yet applied to a production server. Use fictional records only. The current blood workflow does not store real patient health information.
 
 Each domain publishes only its own committed events. Write an outbox record in the same local transaction as the owning domain's change, then publish through the healthcare Kafka namespace using a domain service identity. Consumers must tolerate duplicate delivery and write results to their own database. Do not use cross-database transactions. Healthcare services must not publish to Emergency Core dispatch topics or trigger emergency dispatch.
 

@@ -36,7 +36,7 @@ The following describes the repository at the time this proposal was prepared. I
 | Patient blood intake | PR #129 proposes tab-scoped browser session storage; that PR remains open and unmerged | The proposed flow is not durable, cross-tab or cross-device, and it does not prove request ownership. |
 | Appointment previews | More than one preview/service path exists; PR #129 proposes a tab-scoped workflow and remains unmerged | These paths are not authoritative server-backed appointment stores. |
 | Healthcare identity | No canonical authentication or authorization service | Synthetic role labels and recipient IDs are not proof of identity. |
-| Healthcare persistence | No canonical application database | The current healthcare workflows are not durable. |
+| Healthcare persistence | Synthetic domain-specific migration and service foundations now exist for identity, organisation and blood coordination; the legacy combined migration set remains for regression tests only | No production databases, deployed runtime credentials or authenticated routes are configured; other healthcare domains remain unimplemented. |
 | Notification planning | Local simulated plans and tracking | No real staff member is contacted; a planned or delivered message is not an acknowledgment. |
 | Emergency Core | Separate Kafka experiment with PostgreSQL storage components | The worker, storage adapters and consumers are not yet one production-ready system. |
 | Accident analysis API | Local Node/Express simulation backend | It has no healthcare authentication or authorization and must not simply become the healthcare API. |
@@ -44,7 +44,7 @@ The following describes the repository at the time this proposal was prepared. I
 
 The existing unit and CI tests are useful evidence that specific synthetic code paths behave as expected. They do not prove that identity, privacy, concurrency, integration, failure recovery or real-world safety requirements have been met.
 
-The current healthcare PostgreSQL migration set is a transitional synthetic implementation that places several domain schemas in one database. It must be split into the domain-owned databases described in this architecture before any real patient data, partner integration or live service use. No production domain databases are deployed by this proposal.
+The earlier combined-schema PostgreSQL migrations remain in the repository only for synthetic regression tests. Separate migration histories and runtime connection pools now exist for identity, organisation and blood coordination. Blood patient, coordinator, hospital and outbox workloads use separate login identities with their own permission groups. The integration test creates three disposable databases and checks the cross-database CONNECT boundary. The runtime login provisioning SQL has been added but has not been applied to a production server; no production databases, passwords, identity provider or protected routes are deployed.
 
 ### Repository alignment
 
@@ -504,8 +504,9 @@ Exit: one agreed architecture baseline, an aligned roadmap and no conflicting de
 - Create a dedicated healthcare/platform backend rather than adding healthcare routes to the accident-analysis experiment.
 - Add environment configuration, health checks, structured logging, migrations and API contracts.
 - Stand up disposable PostgreSQL for local and CI tests.
-- Establish separate logical databases, migration histories and runtime credentials for each domain in local and CI environments. Keep them on one local PostgreSQL service where necessary to conserve resources; do not treat this as production physical isolation.
-- Split the current synthetic combined migration set into domain-owned migration histories before any live or partner data is introduced.
+- Keep the legacy combined migration chain only for synthetic regression tests. Separate identity, organisation and blood migration histories and runtime pools are now present.
+- Apply the domain migrations to disposable local/CI databases and use the new runtime-login provisioning script with passwords set out of band. Do not use the migration identity for runtime operations.
+- Extend the split to profile, notifications, audit and other domains when their services are implemented. Keep local development on one PostgreSQL service where needed; do not treat this as production physical isolation.
 - Add an outbox table and an initial event envelope, even if no external delivery is enabled.
 - Add automated tests for configuration, migrations, transaction rollback and denied-by-default API behaviour.
 

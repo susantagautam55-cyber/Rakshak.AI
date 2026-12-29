@@ -38,7 +38,7 @@ The first persistent workflow will use the blood-coordination database and only 
 - Review the identity-provider candidates, license boundaries, maintenance requirements and resource notes in [IDENTITY_PROVIDER_EVALUATION.md](IDENTITY_PROVIDER_EVALUATION.md). Do not select a provider until a synthetic proof of concept passes.
 - Apply the accepted domain-to-database map in [DATABASE_MAPPING.md](experiments/healthcare-ecosystem/DATABASE_MAPPING.md). Confirm each domain owner, data classification, API boundary, runtime identity, migration owner, backup and recovery requirements.
 - Define which high-sensitivity domains require separate physical deployments before any live data is introduced. Keep local development lightweight with separate logical databases on one local PostgreSQL service where necessary.
-- Record the current combined synthetic migration set as transitional and plan its split into domain-owned migration histories.
+- Keep the legacy combined synthetic migration chain only for regression tests. Separate migration histories now exist for identity, organisation and blood; extend the database split to profile, notifications, audit and remaining domains as those services are implemented.
 - Identify duplicate or disconnected preview stores. Decide which are retained as workflow references, redesigned for the backend or retired; do not silently treat them as authoritative.
 - Keep existing feature pull requests separate until their changes are reviewed against the agreed architecture.
 - Record unresolved decisions, the person or organisation responsible for resolving them, and the evidence needed to close them.
@@ -47,7 +47,7 @@ The first persistent workflow will use the blood-coordination database and only 
 
 ### Current implementation checkpoint
 
-The foundation branch now contains PostgreSQL migrations and a migration runner; transactional patient blood-request submission and request transitions; request history and outbox records; patient-scoped, coordinator-scoped and facility-scoped service operations; public directory, news and notice reads; and fictional workspace previews. These migrations currently run against one combined synthetic PostgreSQL database with domain schemas. That arrangement is a prototype convenience, not the accepted target architecture; migration histories and runtime credentials must be separated by domain before live or partner data is introduced.
+The foundation branch now includes separate PostgreSQL migration histories and runtime connection pools for identity, organisation and blood coordination. The blood database has separate patient, coordinator, hospital and outbox-publisher logins, distinct permission groups, row-level policies and database-level CONNECT restrictions. Blood requests, transitions and their outbox entry are committed within the blood database; directory validation and display-name hydration use the organisation database. The legacy combined-schema migration chain remains for synthetic regression tests only. The new three-database integration test uses disposable synthetic data; it is not a production deployment.
 
 The identity foundation includes a provider-neutral resolver, a trusted route-context builder and an authenticated route-composition adapter. It maps a verified issuer and subject to a local person record, checks local person and login-link status, loads active memberships and revalidates selected staff membership before protected operations. A database-backed authorizer checks organisation and facility scope, role, status and validity.
 
@@ -63,8 +63,9 @@ These additions are partial implementation progress toward Milestones 1–3. The
 
 - Create a dedicated application backend; do not turn the accident-analysis demo API into the healthcare backend by accident.
 - Add configuration handling, health checks, structured logging, migrations and versioned API contracts.
-- Set up one lightweight local PostgreSQL service with separate logical databases and runtime credentials for each domain under active development; CI should use isolated disposable databases.
-- Create domain-owned migrations, least-privilege roles and independent repository adapters. Do not use one runtime credential across all domains.
+- Use one lightweight local PostgreSQL service with separate logical databases for the active domains; CI uses disposable databases. The identity, organisation and blood migration sets and repository adapters are implemented for synthetic tests.
+- Apply the runtime-login provisioning script and set passwords out of band. Keep migration identities separate and do not reuse login names across PostgreSQL domains or blood workloads.
+- Migrate profile, notification and audit storage separately when their domain implementations are ready.
 - Add an outbox table and a versioned event envelope.
 - Test migrations, transaction rollback, validation and denied-by-default API behaviour.
 

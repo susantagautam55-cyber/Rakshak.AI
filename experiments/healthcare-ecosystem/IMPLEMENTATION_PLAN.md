@@ -1,0 +1,57 @@
+# Healthcare implementation plan
+
+Status: proposed Milestone 0 plan. This is not approval for live use. Begin with fictional data in an isolated local environment.
+
+## Module structure
+
+| Module | Owns | Uses |
+| --- | --- | --- |
+| Platform | Person references, identity links and memberships | External identity provider |
+| Directory | Participating organisations and facilities | Platform organisation references |
+| Blood | Requests, assignments and transition history | Platform and directory references |
+| Integration | Notification attempts and delivery adapters | Committed blood events |
+| Outbox | Durable event publication records and publication worker | Kafka |
+
+Keep modules in one backend deployment initially. Each module exposes application operations to other modules rather than allowing direct writes to its tables. Emergency Core remains a separate application boundary and data store.
+
+## Proposed sequence
+
+### 1. Local foundation
+
+Agree on runtime and dependency versions. Set up a separate healthcare backend entry point, configuration validation, a local PostgreSQL database and a local Kafka environment. Keep the existing experiment intact. Document startup and shutdown steps suitable for a small development machine. Do not require every optional component for basic local development.
+
+### 2. Persistence
+
+Create migrations in the order described in the relational model. Add fictional fixtures and a repeatable reset procedure for the isolated development database. Verify constraints and transaction rollback before connecting the API.
+
+### 3. Application operations
+
+Implement request submission, retrieval, staff acknowledgment and allowed transitions. Keep state rules in the blood module. Commit request changes, history and outbox records together. Test retries and concurrent updates before connecting the interface.
+
+### 4. API and interface
+
+Implement the agreed API contract and connect the existing healthcare interface to it. Preserve the general landing page and show role-specific features after identity and membership are established. Avoid a second copy of the interface. Show pending, empty, conflict and failure states.
+
+### 5. Event publication
+
+Publish committed outbox events to the healthcare Kafka topic. Test restart and duplicate delivery with fictional records. Add a notification adapter that records simulated delivery attempts without contacting anyone. Keep staff acknowledgment as an explicit action.
+
+### 6. Review and handoff
+
+Run the acceptance checks, record results and known limitations, and document recovery steps. Review the workflow with the intended partner before changing the scope. No live patient data, calls or partner deployment are authorised by this plan.
+
+## Dependencies and decisions
+
+Identity provider, deployment environment, physical database boundaries, Kafka deployment and retention remain architecture decisions. Partner review is needed for cancellation, expiry, assignment and collection semantics. Do not silently choose these policies in code.
+
+## Completion evidence
+
+Each step should include a small change set, tests or reproducible checks, and a short handoff note. Mark unimplemented or unverified behaviour clearly. The first backend milestone is complete only when a fictional request can be submitted, acknowledged and followed through its lifecycle with durable history and event publication.
+
+## Related documents
+
+- [Domain model](DOMAIN_MODEL.md)
+- [Relational model](RELATIONAL_MODEL.md)
+- [API contract](API_CONTRACT.md)
+- [Event contract](EVENT_CONTRACT.md)
+- [Roadmap](../../ROADMAP.md)

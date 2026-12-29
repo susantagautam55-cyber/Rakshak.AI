@@ -103,6 +103,12 @@ must pass the membership checks again.
 This adapter is not mounted and does not start an HTTP server. The actual
 session verifier and HTTP security controls remain required.
 
+The authenticated composition adapter also defines the response
+projection for `GET /api/v1/me`: local person ID, active memberships,
+organisation/facility labels and available workspace types. External issuer,
+subject, session identifiers and tokens are not returned. The adapter method
+is implemented for this response, but no HTTP route is mounted yet.
+
 ## Patient blood-request operation layer
 
 The backend now contains a patient service and a separate route factory for the first patient operations:

@@ -26,7 +26,11 @@ function transactionPoolWith(responses) {
     },
     release() { calls.push({ statement: "RELEASE" }); }
   };
-  return { calls, async connect() { return client; } };
+  return {
+    calls,
+    async query() { throw new Error("UNEXPECTED_POOL_QUERY"); },
+    async connect() { return client; }
+  };
 }
 
 test("coordinator queue is scoped to the receiving organisation and includes facility names", async () => {
@@ -40,7 +44,7 @@ test("coordinator queue is scoped to the receiving organisation and includes fac
     created_at: "2026-01-01T09:00:00.000Z",
     cursor_created_at: "2026-01-01 09:00:00+00"
   }];
-  const pool = poolWith(rows);
+  const pool = poolWith([rows]);
   const service = createBloodCoordinatorService(pool);
   const result = await service.list("blood-service-001");
 

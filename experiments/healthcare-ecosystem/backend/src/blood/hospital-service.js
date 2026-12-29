@@ -1,6 +1,7 @@
 import { getFacilityRequest } from "./facility-request.js";
 import { listFacilityRequests } from "./list-facility-requests.js";
 import { requestHistory } from "./request-history.js";
+import { createRequestContextPool } from "../storage/request-context-pool.js";
 
 function requireFacilityId(facilityId) {
   if (typeof facilityId !== "string" || !facilityId.trim()) {
@@ -14,14 +15,18 @@ export function createHospitalBloodService(pool) {
   return {
     async list(facilityId, limit = 25, before = null) {
       requireFacilityId(facilityId);
-      return listFacilityRequests(pool, facilityId, limit, before);
+      const scopedPool = typeof pool.connect === "function"
+        ? createRequestContextPool(pool, { facilityId }) : pool;
+      return listFacilityRequests(scopedPool, facilityId, limit, before);
     },
 
     async detail(facilityId, requestId) {
       requireFacilityId(facilityId);
-      const request = await getFacilityRequest(pool, requestId, facilityId);
+      const scopedPool = typeof pool.connect === "function"
+        ? createRequestContextPool(pool, { facilityId }) : pool;
+      const request = await getFacilityRequest(scopedPool, requestId, facilityId);
       if (!request) return null;
-      const history = await requestHistory(pool, requestId);
+      const history = await requestHistory(scopedPool, requestId);
       return { request, history };
     }
   };

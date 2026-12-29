@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { applyDomainMigrations } from "../src/storage/domain-migrations.js";
+import { createRequestContextPool } from "../src/storage/request-context-pool.js";
 import { createIdentityContextResolver } from "../src/platform/identity-context.js";
 import { createSessionStore } from "../src/platform/session-store.js";
 import { createMembershipAuthoriser } from "../src/platform/membership-authoriser.js";
@@ -187,6 +188,30 @@ test("identity, organisation, blood and notification domains operate from separa
       assert.ok(identityAudit.rows.every(row =>
         row.actor_person_id === personId && row.resource_type === "app_session"
       ));
+      const rotationCreatedSource = await identity.query(
+        "SELECT id, occurred_at FROM platform.session_event " +
+        "WHERE session_id = $1 AND event_type = 'created' AND reason = 'rotation'",
+        [rotatedSession.sessionId]
+      );
+      assert.equal(rotationCreatedSource.rows.length, 1);
+      await assert.rejects(
+        identityRuntime.query(
+          `INSERT INTO audit_outbox.event (
+            id, event_type, source_event_id, actor_type, actor_person_id,
+            resource_type, resource_id, operation, outcome, reason_code,
+            occurred_at
+          ) VALUES ($1, 'identity.session.created', $2, 'person', $3,
+                    'app_session', $4, 'create', 'success', 'sign_in', $5)`,
+          [
+            randomUUID(),
+            rotationCreatedSource.rows[0].id,
+            personId,
+            rotatedSession.sessionId,
+            rotationCreatedSource.rows[0].occurred_at
+          ]
+        ),
+        error => error.code === "42501"
+      );
       await assert.rejects(
         identityRuntime.query("SELECT * FROM audit_outbox.event"),
         error => error.code === "42501"
@@ -310,6 +335,34 @@ test("identity, organisation, blood and notification domains operate from separa
       assert.equal(bloodTransitionAudit.rows[0].actor_person_id, coordinatorId);
       assert.equal(bloodTransitionAudit.rows[0].resource_id, submitted.request.id);
       assert.equal(bloodTransitionAudit.rows[0].reason_code, "acknowledged");
+      const submittedSourceEvent = await blood.query(
+        "SELECT id FROM outbox.event " +
+        "WHERE aggregate_id = $1 AND event_type = 'healthcare.blood.request.submitted'",
+        [submitted.request.id]
+      );
+      assert.equal(submittedSourceEvent.rows.length, 1);
+      const coordinatorAuditContext = createRequestContextPool(
+        roleBoundPool(blood, "rakshak_blood_coordinator_app"),
+        { personId: coordinatorId, organisationId: bloodOrgId }
+      );
+      await assert.rejects(
+        coordinatorAuditContext.query(
+          `INSERT INTO audit_outbox.event (
+            id, event_type, source_event_id, actor_type, actor_person_id,
+            resource_type, resource_id, operation, outcome, reason_code,
+            occurred_at
+          ) VALUES ($1, 'blood.request.transitioned', $2, 'person', $3,
+                    'blood_request', $4, 'transition', 'success', 'acknowledged',
+                    clock_timestamp())`,
+          [
+            randomUUID(),
+            submittedSourceEvent.rows[0].id,
+            coordinatorId,
+            submitted.request.id
+          ]
+        ),
+        error => error.code === "42501"
+      );
       await assert.rejects(
         roleBoundPool(blood, "rakshak_blood_coordinator_app").query(
           "SELECT * FROM audit_outbox.event"

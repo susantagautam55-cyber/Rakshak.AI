@@ -75,7 +75,7 @@ Migration 003 adds the read receipt table. Apply it after migrations 001 and 002
 
 The queue reader returns requests for a supplied receiving organisation, newest first. It uses a bounded page size and a cursor containing the exact database timestamp and request ID. The timestamp is kept as text to preserve PostgreSQL precision across pages. The query includes the requesting facility name and does not select the patient's person ID.
 
-The createBloodCoordinatorService wraps the queue reader and the organisation-scoped request detail query. Detail includes the request's transition history. The service is internal and read-only: it has no HTTP route, does not verify staff membership and does not update request state. Its caller must provide an organisation context that has already been established by the application. The service tests use a fake pool; PostgreSQL pagination and concurrent changes still need integration testing.
+The createBloodCoordinatorService wraps the organisation-scoped queue reader and request detail query. Detail includes the request's transition history. Its transition operation locks the request within the supplied receiving organisation, checks the expected version and allowed next state, then writes the request update, transition history and outbox event in one transaction. The service has no HTTP route and does not authenticate staff or verify that the supplied membership is active or belongs to the organisation. The application must establish the person and organisation membership context before calling it. The service tests use fake pools; PostgreSQL pagination and concurrent changes still need integration testing.
 
 ## Request history and detail
 

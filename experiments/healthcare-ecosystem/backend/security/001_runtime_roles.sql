@@ -52,6 +52,8 @@ ALTER ROLE rakshak_public_content_reader NOLOGIN INHERIT NOSUPERUSER NOCREATEDB 
 ALTER ROLE rakshak_outbox_publisher NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE rakshak_outbox_owner NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION BYPASSRLS;
 
+GRANT USAGE ON SCHEMA platform TO rakshak_rate_limit_manager;
+
 REVOKE ALL ON SCHEMA platform, directory, blood, outbox, integration, content FROM PUBLIC;
 REVOKE ALL ON ALL TABLES IN SCHEMA platform, directory, blood, outbox, integration, content FROM PUBLIC;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA platform, directory, blood, outbox, integration, content FROM PUBLIC;

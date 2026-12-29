@@ -120,3 +120,7 @@ canonical modules use in-memory state; no database driver, connection string,
 server-side account system or canonical API is implemented. PR #129 proposes
 additional tab-scoped appointment and blood workflows, but remains open and
 unmerged. Browser state in those previews is not a durable data store.
+
+## Domain model
+
+See [Healthcare domain model](DOMAIN_MODEL.md) for proposed entities, request states and synthetic acceptance examples.

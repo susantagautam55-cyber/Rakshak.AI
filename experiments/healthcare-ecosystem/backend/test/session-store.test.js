@@ -118,7 +118,7 @@ test("CSRF verification is session-bound and rejects malformed credentials befor
   const sessionId = "00000000-0000-4000-8000-000000000099";
 
   assert.equal(await store.verifyCsrf(sessionId, csrfToken), true);
-  assert.equal(await store.verifyCsrf(sessionId, "B".repeat(43)), false);
+  assert.equal(await store.verifyCsrf(sessionId, Buffer.alloc(32, 1).toString("base64url")), false);
   assert.equal(await store.verifyCsrf("not-a-session-id", csrfToken), false);
   assert.equal(await store.verifyCsrf(sessionId, "malformed"), false);
   assert.equal(state.calls.length, 2);

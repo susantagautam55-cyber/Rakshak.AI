@@ -3,7 +3,7 @@ import { workspaceList } from "./workspaces.js";
 
 const verifiedPrincipals = new WeakSet();
 
-const membershipQuery = `
+const membershipQuery = \`
   SELECT
     membership.id,
     membership.organisation_id,
@@ -13,9 +13,8 @@ const membershipQuery = `
     membership.starts_at,
     membership.ends_at,
     COALESCE(
-      json_agg(
-        json_build_object('id', facility.id, 'name', facility.name)
-      ) FILTER (WHERE facility.id IS NOT NULL),
+      json_agg(json_build_object('id', facility.id, 'name', facility.name))
+        FILTER (WHERE facility.id IS NOT NULL),
       '[]'::json
     ) AS facilities
   FROM platform.membership AS membership
@@ -32,7 +31,7 @@ const membershipQuery = `
   GROUP BY membership.id, membership.organisation_id, organisation.name,
            organisation.type, membership.role, membership.starts_at, membership.ends_at
   ORDER BY organisation.name, membership.role, membership.id
-`;
+\`;
 
 function nonEmptyText(value) {
   return typeof value === "string" && value.trim().length > 0;
@@ -58,9 +57,9 @@ function verifiedClaims(session, now) {
 }
 
 function freezeMembership(row) {
-  const facilities = Array.isArray(row.facilities) ? row.facilities.map(item =>
-    Object.freeze({ id: item.id, name: item.name })
-  ) : [];
+  const facilities = Array.isArray(row.facilities)
+    ? row.facilities.map(item => Object.freeze({ id: item.id, name: item.name }))
+    : [];
   return Object.freeze({
     id: row.id,
     organisationId: row.organisation_id,
@@ -74,10 +73,21 @@ function freezeMembership(row) {
   });
 }
 
-export function createIdentityContextResolver({ pool, verifySession, clock = () => new Date() }) {
-  if (!pool || typeof pool.query !== "function" ||
-      typeof pool.connect !== "function") {
-    throw new Error("INVALID_DATABASE_POOL");
+export function createIdentityContextResolver({
+  identityPool,
+  organisationPool,
+  pool,
+  verifySession,
+  clock = () => new Date()
+}) {
+  const identityStore = identityPool ?? pool;
+  const organisationStore = organisationPool ?? pool;
+
+  if (!identityStore || typeof identityStore.query !== "function" ||
+      typeof identityStore.connect !== "function" ||
+      !organisationStore || typeof organisationStore.query !== "function" ||
+      typeof organisationStore.connect !== "function") {
+    throw new Error("INVALID_DOMAIN_DATABASE_POOLS");
   }
   if (typeof verifySession !== "function") throw new Error("SESSION_VERIFIER_REQUIRED");
   if (typeof clock !== "function") throw new Error("INVALID_CLOCK");
@@ -96,15 +106,18 @@ export function createIdentityContextResolver({ pool, verifySession, clock = () 
         throw new Error("SESSION_NOT_AUTHENTICATED");
       }
 
-      const identity = await pool.query(
+      const identity = await identityStore.query(
         "SELECT platform.resolve_active_identity($1, $2) AS person_id",
         [claims.issuer, claims.subject]
       );
       const personId = identity.rows?.[0]?.person_id;
       if (!nonEmptyText(personId)) throw new Error("IDENTITY_NOT_AVAILABLE");
 
-      const scopedPool = createRequestContextPool(pool, { personId });
-      const result = await scopedPool.query(membershipQuery, [personId, now.toISOString()]);
+      const scopedOrganisationPool = createRequestContextPool(organisationStore, { personId });
+      const result = await scopedOrganisationPool.query(membershipQuery, [
+        personId,
+        now.toISOString()
+      ]);
       const memberships = Object.freeze((result.rows ?? []).map(freezeMembership));
       const principal = Object.freeze({
         personId,

@@ -9,36 +9,47 @@ function requirePersonId(personId) {
   if (typeof personId !== "string" || !personId.trim()) throw new Error("INVALID_PERSON");
 }
 
-export function createPatientBloodService(pool) {
-  if (!pool || typeof pool.query !== "function") throw new Error("INVALID_DATABASE_POOL");
+function dependencies(value, options = {}) {
+  if (value && typeof value === "object" && value.bloodPool && value.organisationPool) {
+    return { bloodPool: value.bloodPool, organisationPool: value.organisationPool };
+  }
+  return { bloodPool: value, organisationPool: options.organisationPool ?? value };
+}
+
+export function createPatientBloodService(value, options = {}) {
+  const { bloodPool, organisationPool } = dependencies(value, options);
+  if (!bloodPool || typeof bloodPool.query !== "function" ||
+      !organisationPool || typeof organisationPool.query !== "function") {
+    throw new Error("INVALID_DOMAIN_DATABASE_POOLS");
+  }
 
   return {
     async directory() {
       const [facilities, bloodServices] = await Promise.all([
-        listFacilities(pool),
-        listBloodServices(pool)
+        listFacilities(organisationPool),
+        listBloodServices(organisationPool)
       ]);
       return { facilities, bloodServices };
     },
 
     async submit(personId, input) {
       requirePersonId(personId);
-      const scopedPool = typeof pool.connect === "function"
-        ? createRequestContextPool(pool, { personId }) : pool;
-      return submitRequest(scopedPool, personId, input);
+      const scopedPool = typeof bloodPool.connect === "function"
+        ? createRequestContextPool(bloodPool, { personId }) : bloodPool;
+      return submitRequest(scopedPool, personId, input, organisationPool);
     },
 
     async list(personId, limit = 25, before = null) {
       requirePersonId(personId);
-      const scopedPool = typeof pool.connect === "function"
-        ? createRequestContextPool(pool, { personId }) : pool;
+      const scopedPool = typeof bloodPool.connect === "function"
+        ? createRequestContextPool(bloodPool, { personId }) : bloodPool;
       return listPatientRequests(scopedPool, personId, limit, before);
     },
 
     async detail(personId, requestId) {
       requirePersonId(personId);
-      const scopedPool = typeof pool.connect === "function"
-        ? createRequestContextPool(pool, { personId }) : pool;
+      const scopedPool = typeof bloodPool.connect === "function"
+        ? createRequestContextPool(bloodPool, { personId }) : bloodPool;
       const request = await getPatientRequest(scopedPool, requestId, personId);
       if (!request) return null;
       const history = await requestHistory(scopedPool, requestId);

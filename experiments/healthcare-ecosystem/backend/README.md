@@ -162,7 +162,9 @@ The HTTP tests use a fake pool and a local temporary server. The API has not bee
 
 The local public server now serves the existing root landing page and its main assets alongside the public content API. Open http://127.0.0.1:3002 after starting the server. News and notices load from the same origin. Selecting an entry opens its full text. Empty and unavailable states are shown separately.
 
-The local server only serves the landing page and its main assets, not the other linked project pages. The static site alone has no database API, so it displays an unavailable message for updates. The signed-in dashboard and workspace menus are not connected.
+The local server also serves an explicit allowlist of existing healthcare POV pages and the static assets those pages require. The landing page's workspace preview loads fictional workspace types from GET /api/public/workspace-preview/:profile and provides links to the existing patient, doctor, hospital, ambulance, blood coordination and pharmacy previews. These pages remain separate prototypes; they do not share a signed-in session or provide live services.
+
+The allowlist is intentional. It does not expose arbitrary repository files. The workspace selector is a presentation preview only. The API response is built from fixed fictional memberships and must not be used as an identity or authorization source. The static site alone has no database API, so news and notices display an unavailable message unless the local server is running.
 
 The landing page and HTTP tests have been added but have not been executed in this environment. Verify the complete flow with the isolated PostgreSQL setup before relying on it.
 
@@ -176,3 +178,12 @@ The request body is deliberately small: submission key, hospital facility ID and
 
 The service and route tests use fake pools or stub services. They do not establish PostgreSQL integration or authenticated end-to-end behavior. The route factory is an application boundary ready for later integration, not a live patient submission API.
 
+
+
+## Existing healthcare POV pages
+
+The local development server serves the existing healthcare hub, patient, doctor, hospital, ambulance, pharmacy and blood-coordination pages under their repository paths. Their current styles and browser scripts are served through a fixed file allowlist. The shared workspace preview links to these existing pages rather than creating duplicate role interfaces.
+
+These pages are still independent synthetic previews. They do not share a real account session, and the public workspace preview does not verify a person or organisation. The local static server does not mount the patient blood-request API. The existing preview pages must not be presented as live clinical or blood services.
+
+The public server tests check that the listed pages and required assets are available. They use a fake database pool and do not verify a browser session, PostgreSQL connectivity or real account access.

@@ -120,8 +120,8 @@ grant each process only its required permission role. Runtime identities must
 not own the tables or have superuser, role-creation or row-security bypass
 privileges. The isolated outbox function-owner role is the only application-
 adjacent role with row-security bypass; it is non-login, is not granted to
-runtime identities, and owns a fixed-search-path function that only stamps an
-identified pending event.
+runtime identities, and owns fixed-search-path functions that only claim pending events and stamp
+an identified pending event.
 
 The initial grants are column-specific. Hospital and coordinator roles cannot
 read the patient person identifier. Hospital access is read-only. The outbox

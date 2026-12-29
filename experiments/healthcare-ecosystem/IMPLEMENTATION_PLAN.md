@@ -39,12 +39,19 @@ loads that person's active organisation and facility memberships. It creates
 the available workspace list without treating a browser-selected workspace
 as an authorization decision.
 
-A route-context builder accepts only a principal created by the resolver.
-Patient route context is derived from that person. Coordinator and hospital
-contexts use the selected membership only as a selector, check that it belongs
-to the resolved identity and then revalidate it against the database before
-creating the route context. The identity resolver has its own restricted
-non-login database role.
+A route-context builder accepts only a principal created by the resolver
+and rejects a session that has expired since the initial resolution. Patient
+route context is derived from that person. Coordinator and hospital contexts
+use the selected membership only as a selector, check that it belongs to the
+resolved identity and then revalidate it against the database before creating
+the route context. The identity resolver has its own restricted non-login
+database role.
+
+An authenticated-route composition adapter now calls the identity resolver,
+builds the route context and only then invokes the existing patient,
+coordinator or hospital route factory. It forwards only approved patient
+submission and coordinator transition fields; person, membership and actor
+fields supplied in request bodies are removed.
 
 This is not a sign-in implementation. No identity provider, token/session
 verifier, login or logout endpoint, cookie, session revocation store or

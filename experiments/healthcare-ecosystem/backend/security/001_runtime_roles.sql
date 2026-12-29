@@ -119,7 +119,7 @@ BEGIN
   VALUES (p_key_hash, v_window_started_at, 1, v_window_ends_at)
   ON CONFLICT (key_hash, window_started_at)
   DO UPDATE SET attempt_count = existing.attempt_count + 1
-  RETURNING attempt_count INTO v_attempt_count;
+  RETURNING existing.attempt_count INTO v_attempt_count;
 
   RETURN QUERY SELECT v_attempt_count, v_window_started_at, v_window_ends_at, v_now;
 END

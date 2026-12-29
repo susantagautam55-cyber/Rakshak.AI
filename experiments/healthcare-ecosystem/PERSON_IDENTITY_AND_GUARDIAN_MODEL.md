@@ -79,7 +79,7 @@ A document may help establish identity evidence, but it does not itself grant an
 
 ### Duplicate handling
 
-A matching fingerprint is a duplicate candidate, not proof that two accounts belong to the same person. Do not automatically merge person records, transfer records or reveal another account based only on a matching number.
+A matching fingerprint is a duplicate candidate, not proof that two accounts belong to the same person. Where duplicate detection is justified, calculate a versioned keyed fingerprint from the issuing country, document type and issuer-specific normalized number. Keep the fingerprint key outside the database and separate from encryption keys. Do not impose one global uniqueness constraint across document types or issuing countries: formats, replacement documents and issuer rules differ. Do not reveal whether another account has a matching document. Do not automatically merge person records, transfer records or disclose another account based only on a matching number.
 
 Use a restricted review process that checks the document issuer, document type, current status and evidence available. Any approved merge must preserve audit history and maintain safe references from existing records. The exact merge and correction process remains to be designed.
 

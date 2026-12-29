@@ -144,3 +144,54 @@ if (updateDialog) {
   loadUpdates("news");
   loadUpdates("notices");
 }
+
+const workspaceRole = document.querySelector("#workspace-role");
+const workspaceName = document.querySelector("#workspace-name");
+
+if (workspaceRole && workspaceName) {
+  const workspaceMenus = {
+    patient: {
+      description: "Your care requests and personal healthcare services.",
+      items: ["Blood requests", "Appointments", "Medicine requests", "Notifications"]
+    },
+    doctor: {
+      description: "Your clinical workspace and personal care services.",
+      items: ["Clinical requests", "Appointments", "Notifications", "Personal healthcare"]
+    },
+    hospital: {
+      description: "Your hospital coordination workspace.",
+      items: ["Blood requests", "Hospital appointments", "Notifications"]
+    },
+    ambulance: {
+      description: "Your ambulance coordination workspace.",
+      items: ["Response requests", "Transport coordination", "Notifications"]
+    },
+    red_cross: {
+      description: "Your blood request coordination workspace.",
+      items: ["Incoming blood requests", "Request coordination", "Notifications"]
+    },
+    pharmacy: {
+      description: "Your medical store workspace.",
+      items: ["Medicine requests", "Availability updates", "Notifications"]
+    }
+  };
+
+  function renderWorkspace() {
+    const workspace = workspaceMenus[workspaceRole.value];
+    if (!workspace) return;
+    const name = workspaceName.value.trim() || "User";
+    document.querySelector("#workspace-welcome").textContent = "Welcome, " + name;
+    document.querySelector("#workspace-description").textContent = workspace.description;
+    const menu = document.querySelector("#workspace-menu");
+    menu.replaceChildren();
+    for (const item of workspace.items) {
+      const entry = document.createElement("li");
+      entry.textContent = item;
+      menu.appendChild(entry);
+    }
+  }
+
+  workspaceRole.addEventListener("change", renderWorkspace);
+  workspaceName.addEventListener("input", renderWorkspace);
+  renderWorkspace();
+}

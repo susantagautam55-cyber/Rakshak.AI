@@ -92,3 +92,9 @@ The directory queries return active hospital facilities and active blood service
 The inbox currently returns a bounded recent list, not a complete paginated history. These queries are not HTTP endpoints. A caller must establish the current person before requesting their inbox. No notification delivery or staff acknowledgment is implied by a directory or inbox result.
 
 Directory and inbox tests use a fake pool. Database integration testing remains pending.
+
+## Workspace menu model
+
+The workspace model maps supplied membership records to menu entries and includes patient services. It is a presentation model, not an access decision. The caller must supply the current person's eligible memberships after checking their organisation and effective dates. The role names are provisional and require partner review.
+
+The public landing page, signed-in shell, identity integration and HTTP routes are not connected to this backend yet. The existing interface remains in the separate healthcare experiment. The workspace tests use fictional membership records.

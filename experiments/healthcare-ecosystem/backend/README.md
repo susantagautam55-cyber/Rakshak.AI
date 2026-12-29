@@ -84,3 +84,11 @@ Patient history uses the same bounded cursor approach as the organisation queue.
 These are internal read models. The caller must establish the current person and organisation context before using them. The history reader must only be called after the request has been resolved in that context. No HTTP routes are connected yet.
 
 The new tests use a fake pool. PostgreSQL pagination, timestamp handling and the full request workflow still need integration testing.
+
+## Directory and inbox
+
+The directory queries return active hospital facilities and active blood service organisations. The inbox query returns the latest sent in-app notifications for a supplied person, with read timestamps where available.
+
+The inbox currently returns a bounded recent list, not a complete paginated history. These queries are not HTTP endpoints. A caller must establish the current person before requesting their inbox. No notification delivery or staff acknowledgment is implied by a directory or inbox result.
+
+Directory and inbox tests use a fake pool. Database integration testing remains pending.

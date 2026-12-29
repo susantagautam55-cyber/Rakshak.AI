@@ -93,7 +93,8 @@ reviewed.
 The backend also contains a composition adapter,
 `createAuthenticatedBloodRoutes`, which resolves the incoming server
 request's identity and creates the patient or selected staff context before
-calling the route factory. It forwards only the approved patient submission
+calling protected route factories. Its separate directory method preserves
+public access to active facility and blood-service directory reads. It forwards only the approved patient submission
 or coordinator transition fields. Person IDs, membership IDs and audit actor
 fields supplied in request bodies are not forwarded as authority. The
 coordinator and hospital selection values are treated only as selectors and

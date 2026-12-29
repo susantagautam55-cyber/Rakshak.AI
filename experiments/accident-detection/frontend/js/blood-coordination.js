@@ -57,6 +57,17 @@ function patientEventLabel(event) {
   return null;
 }
 
+function patientStatusText(status) {
+  const messages = {
+    submitted: "Submitted — waiting for a blood-service coordinator to acknowledge your request.",
+    acknowledged: "Acknowledged — a coordinator has accepted the request for follow-up.",
+    arrangements_ready: "Ready for collection — follow the instructions provided by the blood service.",
+    closed: "Coordination closed — this does not confirm that a transfusion occurred.",
+    cancelled: "Cancelled — this request is no longer active."
+  };
+  return messages[status] || "Request status: " + status.replaceAll("_", " ");
+}
+
 function render() {
   const role = element("role").value;
   const isPatient = role === "patient";
@@ -105,7 +116,7 @@ function render() {
   element("coordinatorTools").hidden = isPatient;
   element("submit").disabled = !rosterReady();
   element("cancel").disabled = !request || ["closed", "cancelled"].includes(status);
-  element("patientStatus").textContent = request ? "Request status: " + status.replaceAll("_", " ") : "No request submitted yet.";
+  element("patientStatus").textContent = request ? patientStatusText(status) : "No request submitted yet.";
   element("staffStatus").textContent = message ? status + " · Alert: " + message.deliveryState + " · Response: " + message.responseState : "No alert assigned to this role.";
   const onDuty = dutyRoster().some(person => person.id === recipient && person.availability === "on_duty");
   element("ack").disabled = !onDuty || !message || message.deliveryState !== "delivered" || status !== "submitted";

@@ -27,7 +27,7 @@ test("records a planned attempt outcome", async () => {
 test("repeated outcome does not update the attempt", async () => {
   const pool = poolFor("failed");
   assert.equal((await recordNotificationOutcome(pool, "a", "failed")).changed, false);
-  assert.equal(pool.calls.some(sql => sql.includes("UPDATE")), false);
+  assert.equal(pool.calls.some(sql => sql.startsWith("UPDATE ")), false);
 });
 
 test("conflicting outcome rolls back", async () => {

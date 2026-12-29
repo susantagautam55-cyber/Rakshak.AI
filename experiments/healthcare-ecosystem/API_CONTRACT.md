@@ -238,7 +238,7 @@ Patient cancellation and staff closure rules require partner confirmation. Do no
 
 ## Response conventions
 
-Use 400 for malformed input, 401 for missing authentication, 403 for an unavailable action, 404 for an unavailable resource, 409 for a state or version conflict, and 500 for an unexpected failure. Return a stable error code and a short user-facing message. Do not expose internal exception details.
+Use 400 for malformed input, 401 for missing authentication, 403 for an unavailable action or local account, 404 for an unavailable resource, 409 for a state or version conflict, and 500 for an unexpected failure. A missing, revoked or suspended local identity returns the same generic `ACCOUNT_UNAVAILABLE` code so callers cannot infer whether an account or identity link exists. Return a stable error code and a short user-facing message. Do not expose internal exception details.
 
 ```json
 {

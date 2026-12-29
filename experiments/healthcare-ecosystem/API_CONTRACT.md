@@ -44,6 +44,8 @@ An unmounted `createCoordinatorBloodRouter` factory now describes the intended s
 
 The route factory receives `organisationId`, actor person and membership references through a context supplied by its caller. The factory is not mounted on the public server and is not itself an authentication or membership-verification layer. The route must not be mounted until a signed-in application can establish that the person is an active member of the selected organisation and is permitted to perform the requested action.
 
+The backend also contains an internal `createHospitalBloodService` for read-only outgoing request history. It lists requests by the supplied hospital facility ID and returns one request with its transition history only when the request belongs to that facility. The result includes the receiving blood-service name and omits patient person identifiers. The service has no HTTP route and does not verify that the caller is an approved member of the hospital organisation. A future hospital route must receive a facility context derived from verified organisation membership.
+
 A new request is accepted only when the selected facility and receiving organisation are active and the receiving organisation is a blood service. The request stores the current person ID supplied to the service, a submission key, facility and receiving organisation. It does not accept patient IDs, names, phone numbers, blood group, units, diagnoses or uploaded slips from the request body.
 
 ## Endpoints

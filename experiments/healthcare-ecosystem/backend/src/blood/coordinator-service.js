@@ -1,6 +1,7 @@
 import { getOrganisationRequest } from "./get-request.js";
 import { listRequests } from "./list-requests.js";
 import { requestHistory } from "./request-history.js";
+import { recordOrganisationTransition } from "./requests.js";
 
 function requireOrganisationId(organisationId) {
   if (typeof organisationId !== "string" || !organisationId.trim()) {
@@ -23,6 +24,11 @@ export function createBloodCoordinatorService(pool) {
       if (!request) return null;
       const history = await requestHistory(pool, requestId);
       return { request, history };
+    },
+
+    async transition(organisationId, requestId, actor, input) {
+      requireOrganisationId(organisationId);
+      return recordOrganisationTransition(pool, organisationId, requestId, actor, input);
     }
   };
 }

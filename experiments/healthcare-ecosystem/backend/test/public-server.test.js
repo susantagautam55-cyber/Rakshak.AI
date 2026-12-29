@@ -36,6 +36,34 @@ test("local landing page and its assets are served", async () => {
     for (const path of ["/app.js", "/styles.css", "/favicon.svg"]) {
       assert.equal((await fetch(base + path)).status, 200);
     }
+    const carePages = [
+      "/experiments/accident-detection/frontend/healthcare-hub.html",
+      "/experiments/accident-detection/frontend/patient-pov.html",
+      "/experiments/accident-detection/frontend/doctor-pov.html",
+      "/experiments/accident-detection/frontend/hospital-pov.html",
+      "/experiments/accident-detection/frontend/responder-pov.html",
+      "/experiments/accident-detection/frontend/pharmacy-pov.html",
+      "/experiments/accident-detection/frontend/blood-coordination.html"
+    ];
+    for (const path of carePages) {
+      const response = await fetch(base + path);
+      assert.equal(response.status, 200, path);
+      assert.match(response.headers.get("content-type"), /text\/html/);
+    }
+    for (const path of [
+      "/experiments/accident-detection/frontend/css/healthcare-hub.css",
+      "/experiments/accident-detection/frontend/js/healthcare-hub.js",
+      "/experiments/accident-detection/frontend/js/blood-coordination.js",
+      "/experiments/healthcare-ecosystem/care-hub-store.js",
+      "/experiments/healthcare-ecosystem/message-contract.js",
+      "/experiments/healthcare-ecosystem/blood-request-preview.js",
+      "/experiments/healthcare-ecosystem/notification-plan.js",
+      "/experiments/healthcare-ecosystem/notification-tracking.js",
+      "/experiments/healthcare-ecosystem/notification-queue.js",
+      "/experiments/healthcare-ecosystem/staff-roster.js"
+    ]) {
+      assert.equal((await fetch(base + path)).status, 200, path);
+    }
     const news = await fetch(base + "/api/public/news");
     assert.deepEqual(await news.json(), { posts: [] });
   } finally {

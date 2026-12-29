@@ -62,3 +62,11 @@ Next work: resolve recipients from the workflow, implement delivery state and st
 The outcome recorder changes a planned attempt to sent or failed. Repeating the same outcome is a no-op; a conflicting terminal outcome is rejected. It uses a row lock and transaction, but has only been tested with a fake pool.
 
 This is not a delivery adapter. No notification is actually sent by this module. A sent outcome does not mean that a person read or acknowledged the request. Recipient selection, retries, acknowledgment and integrated database testing remain pending.
+
+## Notification read receipts
+
+The read receipt records the first time a sent in-app notification is marked read. Repeated calls return the original timestamp. A notification must match the supplied recipient and have a sent outcome.
+
+A read receipt is not a blood request acknowledgment. The request status must still be changed through the separate workflow. The caller must establish the recipient identity before invoking this operation. No HTTP endpoint is available yet.
+
+Migration 003 adds the read receipt table. Apply it after migrations 001 and 002 in an isolated development database. The read receipt tests use a fake pool; database integration testing is still pending.

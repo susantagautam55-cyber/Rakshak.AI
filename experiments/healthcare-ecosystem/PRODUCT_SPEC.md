@@ -113,7 +113,7 @@ Use distinct workflow meanings:
 - **Closed:** the coordination process has ended. It does not assert that a transfusion occurred.
 - **Cancelled:** the request was withdrawn before coordination was completed.
 
-The current browser preview now lets a fictional requester choose a sample hospital and receiving blood service. The selected facility and organisation are shown in the coordinator queue and remain attached to the request summary. These are static sample directory values, not a connection to the backend or any real organisation.
+The current browser preview now lets a fictional requester choose a sample hospital and receiving blood service. The selected facility and organisation are shown in the coordinator queue and remain attached to the request summary. The patient view has a request selector for requests created in that single sample requester session, while the coordinator view has a separate organisation queue. Switching between the sample views shows the current status of the selected request. These records are held in browser memory; this is not a connection to the backend, real identity sessions or any real organisation.
 
 ## Delivery sequence
 

@@ -62,6 +62,13 @@ test("local landing page and its assets are served", async () => {
         assert.match(html, /BR-SAMPLE-1001/);
         assert.match(html, /not connected to a hospital/i);
       }
+      if (path.endsWith("/blood-coordination.html")) {
+        const html = await response.text();
+        assert.match(html, /id="sourceFacility"/);
+        assert.match(html, /id="receivingOrganization"/);
+        assert.match(html, /not a live blood service/i);
+        assert.match(html, /Request origin and destination/);
+      }
     }
     for (const path of [
       "/experiments/accident-detection/frontend/css/healthcare-hub.css",

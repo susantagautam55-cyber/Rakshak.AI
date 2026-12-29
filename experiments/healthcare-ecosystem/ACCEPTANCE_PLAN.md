@@ -50,6 +50,10 @@ Status: proposed checks for Milestone 0. These are not test results. All fixture
 - The organisation queue displays both references so staff can identify the origin and destination of a request.
 - The coordinator read service returns requests only for the supplied receiving organisation and includes the requesting facility name.
 - The coordinator response does not include the patient's person ID, name or clinical information.
+- The hospital read service lists only requests associated with the supplied facility.
+- Hospital request detail returns transition history only after the request is found within that facility.
+- Hospital read results include the receiving blood-service name and do not include patient person identifiers.
+- Hospital request views cannot change coordinator-owned workflow states.
 - A coordinator transition locks and updates only a request belonging to the supplied receiving organisation.
 - A coordinator transition requires the expected request version and a valid next state.
 - A coordinator transition commits the request, history entry and outbox event together, or rolls all three back.

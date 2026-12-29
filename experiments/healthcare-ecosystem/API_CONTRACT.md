@@ -57,6 +57,39 @@ lookup; it must never come from browser-supplied identifiers. The patient,
 coordinator and hospital route factories remain unmounted until the trusted
 identity context builder and its integration tests exist.
 
+## Verified identity and route context
+
+The backend now defines a server-side identity-context resolver and route-
+context builder. The session verifier is an injected application adapter; it
+must validate the actual incoming session and return verified issuer, subject,
+session ID and expiry values. The resolver uses issuer and subject to find the
+local person through `platform.identity_link`. It does not use email as the
+account key and does not accept a person ID from the request body, URL or
+query string.
+
+After resolving the local person, the backend reads that person's active,
+in-date memberships and available workspaces under transaction-local database
+context. It always provides the patient workspace and adds organisation or
+facility workspaces from the person's current memberships. A person may have
+more than one workspace or more than one organisation membership.
+
+The route-context builder accepts only a principal created by the resolver.
+For coordinator and hospital operations it checks the selected membership
+against the resolved membership list, then asks the database-backed
+membership authoriser to check it again before producing route context. A
+revoked or expired membership is denied even when an earlier identity result
+still contains it. Patient context is derived only from the verified local
+person identifier.
+
+No identity provider has been selected and no session verifier, login flow,
+cookie, session revocation store or account-linking process is configured.
+The verifier adapter contract is not a working sign-in system. It must verify
+the provider signature, issuer, audience, expiry and not-before claims and
+apply session revocation and rotation rules. Cookie-authenticated state
+changes also need CSRF and origin protections. The patient, coordinator and
+hospital route factories remain unmounted until these pieces are supplied and
+reviewed.
+
 ## Patient blood-request operation layer
 
 The backend now contains a patient service and a separate route factory for the first patient operations:

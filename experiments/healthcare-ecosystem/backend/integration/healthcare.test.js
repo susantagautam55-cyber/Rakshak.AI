@@ -331,6 +331,14 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         error => error.code === "42501"
       );
 
+      await assert.rejects(
+        patientScopedPool.query(
+          "INSERT INTO outbox.event (id, aggregate_id, aggregate_version, event_type, schema_version, payload) VALUES ($1, $2, 1, 'healthcare.blood.request.closed', 1, $3::jsonb)",
+          [id(604), id(501), JSON.stringify({ requestId: id(501), status: "closed" })]
+        ),
+        error => error.code === "42501"
+      );
+
       const coordinatorPool = roleBoundPool(pool, "rakshak_coordinator_blood");
       const coordinatorAuthoriser = createMembershipAuthoriser(coordinatorPool, {
         clock: () => new Date("2026-12-29T04:45:00.000Z")
@@ -357,6 +365,14 @@ test("isolated PostgreSQL healthcare workflow", { skip: !adminUrl }, async t => 
         coordinatorScopedPool.query(
           "INSERT INTO blood.transition (id, request_id, sequence, actor_person_id, actor_membership_id, previous_status, next_status) VALUES ($1, $2, 2, $3, $4, 'submitted', 'acknowledged')",
           [id(603), id(501), id(2), id(302)]
+        ),
+        error => error.code === "42501"
+      );
+
+      await assert.rejects(
+        coordinatorScopedPool.query(
+          "INSERT INTO outbox.event (id, aggregate_id, aggregate_version, event_type, schema_version, payload) VALUES ($1, $2, 1, 'healthcare.blood.request.closed', 1, $3::jsonb)",
+          [id(605), id(501), JSON.stringify({ requestId: id(501), status: "closed" })]
         ),
         error => error.code === "42501"
       );

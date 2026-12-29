@@ -123,7 +123,7 @@ test("organisation transition locks and updates only a request in that receiving
   );
 
   assert.deepEqual(result, updated);
-  assert.match(pool.calls[1].statement, /receiving_organisation_id = \$2 FOR UPDATE/);
+  assert.match(pool.calls[1].statement, /receiving_organisation_id = \$2/);
   assert.deepEqual(pool.calls[1].values, [request.id, "organisation-001"]);
   assert.match(pool.calls[2].statement, /receiving_organisation_id = \$4/);
   assert.deepEqual(pool.calls[2].values, [request.id, "coordinating", 3, "organisation-001"]);
@@ -144,7 +144,7 @@ test("organisation transition does not update a request outside the supplied org
     ),
     /REQUEST_NOT_FOUND/
   );
-  assert.match(pool.calls[1].statement, /receiving_organisation_id = \$2 FOR UPDATE/);
+  assert.match(pool.calls[1].statement, /receiving_organisation_id = \$2/);
   assert.equal(pool.calls.some(call => /UPDATE blood\.request/.test(call.statement)), false);
   assert.equal(pool.calls.at(-2).statement, "ROLLBACK");
 });

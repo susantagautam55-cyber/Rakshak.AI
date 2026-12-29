@@ -13,14 +13,14 @@ The root ARCHITECTURE.md defines the system boundaries. This matrix makes the fi
 5. Patient consent and staff authorization are separate checks. Where both apply, both must pass.
 6. The backend derives the acting person, organisation, role and permissions from the authenticated session and server-side records. It does not trust these values from request bodies, query strings or headers supplied by the browser.
 7. Access is denied when the policy is missing, ambiguous, stale or cannot be evaluated.
-8. Emergency Core is outside this healthcare permission matrix. Healthcare roles and service identities receive no access to Emergency Core records or dispatch-related topics.
+8. Emergency Core is outside this healthcare permission matrix. Healthcare roles and service identities receive no access to Emergency Core records or dispatch-related topics.\n9. A family or guardian relationship does not grant record access by itself. Dependent access requires a separate, current, scoped authorization that is checked by the backend.
 
 ## 2. Actor definitions
 
 | Actor | Required condition | Notes |
 | --- | --- | --- |
 | Public visitor | No login | May read explicitly public directory and information only. |
-| Patient | Authenticated person account | May act on their own requests and consent scopes. A login does not verify clinical identity or a request slip. |
+| Patient | Authenticated person account | May act on their own requests and consent scopes. A login does not verify clinical identity or a request slip. |\n| Guardian or authorized representative | Authenticated person account plus a verified, active and scoped guardian authorization for the specific dependent | Future actor only. A claimed parent relationship or family link is not enough. Each action must be within the recorded scope and effective period. |
 | Blood coordinator | Active membership in a verified blood-service organisation, with the coordinator permission | Access is limited to that organisation's blood workflow and assigned records. |
 | Hospital coordinator | Active membership in a verified hospital, with appointment-management permission | Access is limited to that hospital's facilities, slots and appointment requests. |
 | Clinician | Verified professional status plus an active, relevant organisation or care relationship | Access requires a defined purpose and patient relationship; clinician status alone grants no broad access. |
@@ -78,7 +78,36 @@ The Later entries are not implied permissions. They remain denied until a specif
 - Suspended or expired memberships take effect on the next protected request. Existing sessions must not preserve old staff permissions.
 - A user holding multiple memberships must explicitly select an organisation context. The server validates that membership on every protected request.
 
-## 5. Minimum authorization test set
+## 5. Dependent and guardian authorization
+
+The application must distinguish a family relationship from permission to act for another person.
+
+- A child has an independent person record and person UUID. A parent-based suffix or shared identifier is not an identity model.
+- One dependent may have multiple guardians, and one guardian may be related to multiple dependants.
+- A relationship record is descriptive evidence. It does not grant access to the dependent's account, profile, requests or health information.
+- A separate guardian authorization must identify the guardian and dependent, specify each permitted action and data scope, record its review basis and effective dates, and support revocation and dispute handling.
+- The backend must check that authorization for every protected request. Knowing or guessing the dependent's person ID is not sufficient.
+- Do not assume that one guardian can remove another guardian or make every decision for a child. Authority and disputes require an approved partner and legal process.
+- When a dependent becomes eligible to manage their own account, retain their existing person UUID and link their own login identity to it. Review guardian permissions under the applicable jurisdiction and service policy. Do not hard-code 18 as a universal legal threshold.
+- The first blood workflow remains self-request only. A guardian cannot submit, view or manage a dependent's blood request through the current API. Such access is denied until the workflow, authority evidence, consent, patient-facing visibility and partner procedure are explicitly approved.
+- A guardian must not receive access to unrelated records, all records of a household, or professional/organisation workspaces merely because of the relationship.
+
+The detailed design is in [Person identity and guardian model](experiments/healthcare-ecosystem/PERSON_IDENTITY_AND_GUARDIAN_MODEL.md). No guardian routes, document-verification routes or document-number storage are implemented.
+
+### Required deny tests before dependent workflows
+
+| Test | Expected result |
+| --- | --- |
+| User claims to be a child's parent without a verified authorization | Deny |
+| Guardian reads a dependent record outside the granted scope | Deny |
+| Guardian authorization is expired, revoked or disputed | Deny |
+| Guardian changes the dependent person ID in the request | Deny |
+| Guardian tries to access another dependent not included in the authorization | Deny |
+| One guardian attempts to change another guardian's authority without permission | Deny |
+| Dependent establishes their own login and claims an existing person record | Preserve the existing person UUID; require controlled proof and account-linking checks |
+| Two people submit the same document number | Flag for restricted review; do not automatically merge records |
+
+## 6. Minimum authorization test set
 
 Milestone 2 should include automated HTTP tests, not only unit tests of helper functions.
 
@@ -102,7 +131,7 @@ Milestone 2 should include automated HTTP tests, not only unit tests of helper f
 
 Tests must include guessed and altered resource identifiers (IDOR), cross-organisation access, field over-posting, stale sessions, concurrent requests and missing consent. Each protected API route must have both allowed and denied cases before the route is considered complete.
 
-## 6. Decisions still requiring evidence
+## 7. Decisions still requiring evidence
 
 This matrix is a safe starting point, not a substitute for partner procedures. Before live accounts are enabled, document:
 

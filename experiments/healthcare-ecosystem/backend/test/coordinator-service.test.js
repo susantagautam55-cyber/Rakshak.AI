@@ -14,6 +14,21 @@ function poolWith(responses) {
   };
 }
 
+function transactionPoolWith(responses) {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      const statement = sql.trim();
+      calls.push({ statement, params });
+      if (["BEGIN", "COMMIT", "ROLLBACK"].includes(statement)) return { rows: [] };
+      if (!responses.length) throw new Error("UNEXPECTED_QUERY");
+      return { rows: responses.shift() };
+    },
+    release() { calls.push({ statement: "RELEASE" }); }
+  };
+  return { calls, async connect() { return client; } };
+}
+
 test("coordinator queue is scoped to the receiving organisation and includes facility names", async () => {
   const rows = [{
     id: "request-001",
@@ -81,4 +96,26 @@ test("coordinator service rejects a missing organisation before querying", async
   await assert.rejects(service.list(" "), /INVALID_ORGANISATION/);
   await assert.rejects(service.detail("", "request-004"), /INVALID_ORGANISATION/);
   assert.equal(pool.calls.length, 0);
+});
+test("coordinator service records a workflow transition for its organisation", async () => {
+  const current = {
+    id: "request-005",
+    receiving_organisation_id: "blood-service-001",
+    status: "acknowledged",
+    version: 2
+  };
+  const updated = { ...current, status: "coordinating", version: 3 };
+  const pool = transactionPoolWith([[current], [updated], [], []]);
+  const service = createBloodCoordinatorService(pool);
+  const result = await service.transition(
+    "blood-service-001",
+    "request-005",
+    { personId: "staff-001", membershipId: "membership-001" },
+    { nextStatus: "coordinating", expectedVersion: 2 }
+  );
+
+  assert.deepEqual(result, updated);
+  assert.match(pool.calls[1].statement, /receiving_organisation_id = \$2 FOR UPDATE/);
+  assert.equal(pool.calls[5].statement, "COMMIT");
+  assert.equal(pool.calls[6].statement, "RELEASE");
 });

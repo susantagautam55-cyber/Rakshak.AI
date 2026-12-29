@@ -179,6 +179,7 @@ GRANT EXECUTE ON FUNCTION outbox.claim_pending(integer), outbox.mark_published(u
   TO rakshak_outbox_publisher;
 
 RESET ROLE;
+REVOKE CREATE ON SCHEMA outbox FROM rakshak_outbox_owner;
 REVOKE rakshak_outbox_owner FROM CURRENT_USER;
 
 ALTER TABLE platform.membership ENABLE ROW LEVEL SECURITY;

@@ -1,6 +1,6 @@
 # Healthcare relational model
 
-Status: architecture reference. Migrations 001–006 implement the initial platform, directory, blood-request and application-session structures; future healthcare tables remain proposals. All examples and tests must use fictional data.
+Status: architecture reference. Migrations 001–007 implement the initial platform, directory, blood-request, application-session and rate-limit structures; future healthcare tables remain proposals. All examples and tests must use fictional data.
 
 ## Scope
 
@@ -14,6 +14,7 @@ The first implementation covers person references, organisations, facilities, me
 | platform.identity_link | id, person_id, issuer, subject, status | References person; unique issuer and subject pair; each external login link is active or revoked independently. |
 | platform.app_session | id, identity_link_id, person_id, token_hash, csrf_token_hash, created_at, last_seen_at, idle_expires_at, absolute_expires_at, revoked_at | References one exact identity link and person; stores only hashes of the opaque session and CSRF tokens; composite foreign keys keep the identity and replacement session on the same person; idle expiry cannot exceed absolute expiry. |
 | platform.session_event | id, session_id, person_id, event_type, reason, occurred_at, replaced_by_session_id | Append-only session lifecycle history for creation, rotation and revocation; composite foreign keys bind the event and any replacement reference to the same person as the session. |
+| platform.rate_limit_bucket | key_hash, capacity, refill_window_ms, tokens_remaining, last_refill_at, expires_at | Stores only an HMAC digest for a caller-supplied operation/subject pair and token-bucket state; no raw address or account identifier is stored. Expired buckets are pruned by the restricted database function. |
 | platform.person_document (future) | id, person_id, document_type, issuing_country, encrypted_number, keyed_fingerprint, verification_status | Optional government identity evidence. Sensitive storage and verification policy must be approved before migration. |
 | platform.person_relationship (future) | id, subject_person_id, related_person_id, relationship_type, status, starts_at, ends_at | Records a relationship between two distinct person records; relationship alone grants no access. |
 | platform.guardian_authorization (future) | id, dependent_person_id, guardian_person_id, scopes, status, starts_at, ends_at, review_basis | Separate, scoped and revocable authority for approved dependent actions. Must be rechecked on every protected request. |
@@ -71,10 +72,11 @@ The first blood workflow still assumes the requester is the patient. Dependent r
 
 1. Create platform and directory structures, then person, identity link, organisation, membership and facility.
 2. Add application sessions bound to identity links, hashed tokens and lifecycle events.
-3. Add blood request, transition and assignment structures.
-4. Add outbox and notification attempt structures, followed by notification and public-content support.
-5. Add fictional fixtures and run the acceptance checks in an isolated database.
-6. Review the resulting schema and recovery procedure before enabling persistent application use.
+3. Add privacy-preserving token-bucket rate-limit state and its restricted database function.
+4. Add blood request, transition and assignment structures.
+5. Add outbox and notification attempt structures, followed by notification and public-content support.
+6. Add fictional fixtures and run the acceptance checks in an isolated database.
+7. Review the resulting schema and recovery procedure before enabling persistent application use.
 
 The first migration must not include identity-document storage, document verification, guardian relationships or authorization tables, hospital-slip images, medical history, blood compatibility, inventory or pharmacy records. These are future capabilities and must not be created simply to reserve their names. Introduce them only after their data classification, permissions, verification process, retention and deletion rules have been reviewed.
 

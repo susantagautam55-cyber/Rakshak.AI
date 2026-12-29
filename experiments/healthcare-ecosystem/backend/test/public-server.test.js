@@ -51,7 +51,9 @@ test("local landing page and its assets are served", async () => {
     assertSecurityHeaders(page);
     assert.match(await page.text(), /News and notices/);
     for (const path of ["/app.js", "/styles.css", "/favicon.svg"]) {
-      assert.equal((await fetch(base + path)).status, 200);
+      const response = await fetch(base + path);
+      assert.equal(response.status, 200);
+      assertSecurityHeaders(response);
     }
     const carePages = [
       "/experiments/accident-detection/frontend/healthcare-hub.html",
@@ -65,6 +67,7 @@ test("local landing page and its assets are served", async () => {
     for (const path of carePages) {
       const response = await fetch(base + path);
       assert.equal(response.status, 200, path);
+      assertSecurityHeaders(response);
       assert.match(response.headers.get("content-type"), /text\/html/);
       if (path.endsWith("/patient-pov.html")) {
         const html = await response.text();
@@ -120,9 +123,12 @@ test("local landing page and its assets are served", async () => {
       "/experiments/healthcare-ecosystem/notification-queue.js",
       "/experiments/healthcare-ecosystem/staff-roster.js"
     ]) {
-      assert.equal((await fetch(base + path)).status, 200, path);
+      const response = await fetch(base + path);
+      assert.equal(response.status, 200, path);
+      assertSecurityHeaders(response);
     }
     const news = await fetch(base + "/api/public/news");
+    assertSecurityHeaders(news);
     assert.deepEqual(await news.json(), { posts: [] });
   } finally {
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
@@ -141,6 +147,7 @@ test("public server exposes the fictional workspace preview", async () => {
     const base = "http://127.0.0.1:" + server.address().port;
     const response = await fetch(base + "/api/public/workspace-preview/blood_coordination");
     assert.equal(response.status, 200);
+    assertSecurityHeaders(response);
     assert.deepEqual(await response.json(), {
       workspaces: [
         { type: "patient" },

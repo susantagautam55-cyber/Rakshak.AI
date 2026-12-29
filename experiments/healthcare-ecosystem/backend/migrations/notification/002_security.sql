@@ -29,9 +29,7 @@ $roles$;
 GRANT USAGE ON SCHEMA notification
   TO rakshak_notification_worker, rakshak_notification_recipient;
 
-GRANT INSERT (
-  id, request_id, recipient_person_id, event_id, channel, purpose, status
-) ON notification.attempt TO rakshak_notification_worker;
+GRANT INSERT ON notification.attempt TO rakshak_notification_worker;
 GRANT SELECT (id, status)
   ON notification.attempt TO rakshak_notification_worker;
 GRANT UPDATE (status, attempted_at)
